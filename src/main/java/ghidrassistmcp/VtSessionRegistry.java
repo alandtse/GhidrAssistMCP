@@ -24,7 +24,7 @@ import ghidra.util.task.TaskMonitor;
  * once {@code ProgramManager.openProgram()} is called) — {@code VTController} only tracks a
  * session already opened through the GUI. This registry fills that gap: it is itself the
  * consumer that keeps a {@link DomainObject} checked out, so a session opened via
- * {@code open_program}'s {@code open_vt} action survives across the many separate,
+ * the {@code open_vt_session} tool survives across the many separate,
  * stateless MCP tool calls (eval_python, find_addr_in_version, etc.) that follow it.
  *
  * Deliberately does NOT wrap or construct a {@code VTController} — that class lives under
@@ -115,8 +115,8 @@ public final class VtSessionRegistry {
         return new LinkedHashMap<>(sessionsByPath);
     }
 
-    /** Release every session this registry holds — called when the last CodeBrowser tool
-     * unregisters (see {@link GhidrAssistMCPManager#unregisterTool}), the one reliable
+    /** Release every session this registry holds — called when the MCP runtime shuts down
+     * because neither the project window nor any CodeBrowser still owns it, the one reliable
      * "nothing is using this anymore" signal available to a stateless MCP server. */
     public synchronized void releaseAll() {
         for (String path : new ArrayList<>(sessionsByPath.keySet())) {

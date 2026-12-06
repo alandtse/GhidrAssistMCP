@@ -15,6 +15,8 @@ import ghidra.framework.model.Project;
 import ghidra.framework.plugintool.PluginTool;
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
+import ghidra.util.exception.VersionException;
+import ghidra.util.SystemUtilities;
 import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.GhidrAssistMCPManager;
@@ -35,13 +37,9 @@ public class OpenProgramTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Open a program from the Ghidra project in CodeBrowser, or list all " +
-               "project files (programs and Version Tracking sessions). " +
-               "Use action 'list' to see all project files, 'open' to open a program by name or " +
-               "full path, 'open_vt' to open a Version Tracking session headlessly (no GUI needed) " +
-               "so eval_python's VT helpers (get_vt_sessions/find_addr_in_version/etc.) can see it, " +
-               "or 'close_vt' to release one opened this way. " +
-               "Example: {\"action\": \"open\", \"name\": \"/banks/bank00.bin\"}";
+        return "Open a program from the Ghidra project in CodeBrowser by unique name or full path. " +
+               "Use list_project_files to find available programs. " +
+               "Example: {\"name\": \"/banks/bank00.bin\"}";
     }
 
     @Override
@@ -65,21 +63,23 @@ public class OpenProgramTool implements McpTool {
                 )),
                 Map.entry("name", Map.of(
                     "type", "string",
-                    "description", "Program or Version Tracking session name/full project path " +
-                        "(required for actions 'open'/'open_vt'/'close_vt'). Supports partial name matching for 'open'/'open_vt'."
+                    "description", "Exact project path or unique filename of the program or Version Tracking " +
+                        "session; duplicate filenames require a full path."
                 )),
                 Map.entry("folder", Map.of(
                     "type", "string",
                     "description", "Project folder to search in (e.g. '/' or '/banks'). Default: search all folders."
                 )),
+                Map.entry("allow_upgrade", Map.of("type", "boolean", "default", false,
+                    "description", "Allow Ghidra to upgrade an older program database when opening it.")),
                 Map.entry("suppress_analysis_prompt", Map.of(
                     "type", "boolean",
-                    "description", "For action 'open': set 'Should Ask To Analyze' to false before opening. Default: true.",
+                    "description", "Set 'Should Ask To Analyze' to false before opening. Default: true.",
                     "default", true
                 )),
                 Map.entry("analyze_after_open", Map.of(
                     "type", "boolean",
-                    "description", "For action 'open': submit an analyze_program task after opening. Default: false.",
+                    "description", "Submit an analyze_program task after opening. Default: false.",
                     "default", false
                 )),
                 Map.entry("analysis_mode", Map.of(
@@ -104,15 +104,13 @@ public class OpenProgramTool implements McpTool {
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
                                             GhidrAssistMCPBackend backend) {
-        GhidrAssistMCPManager manager = GhidrAssistMCPManager.getInstance();
-        PluginTool pluginTool = manager.getActiveTool();
-        if (pluginTool == null) {
-            return textResult("No active Ghidra tool/window available.");
+        GhidrAssistMCPManager manager = GhidrAssistMCPManager.findInstance();
+        if (manager == null) {
+            return errorResult("Opening project programs requires the Ghidra GUI application.");
         }
-
-        Project project = pluginTool.getProject();
-        if (project == null) {
-            return textResult("No Ghidra project is open.");
+        Project project = manager.getProject();
+        if (project == null || project.isClosed()) {
+            return errorResult("No Ghidra project is open. Open a project in the project manager first.");
         }
 
         String action = (String) arguments.get("action");
@@ -126,21 +124,71 @@ public class OpenProgramTool implements McpTool {
             case "list":
                 return listPrograms(rootFolder, (String) arguments.get("folder"));
             case "open":
-                return openProgram(rootFolder, arguments, pluginTool, backend);
+                return openProgram(rootFolder, arguments, manager, project, backend);
             case "open_vt":
                 return openVtSession(rootFolder, arguments);
             case "close_vt":
                 return closeVtSession(arguments);
             default:
-                return textResult("Invalid action: " + action + ". Use 'list', 'open', 'open_vt', or 'close_vt'.");
+                return textResult("Invalid action: " + action +
+                    ". Use 'list', 'open', 'open_vt', or 'close_vt'.");
         }
+    }
+
+    /** Open a Version Tracking session headlessly, keeping it alive via
+     * {@link ghidrassistmcp.VtSessionRegistry} so eval_python's VT helpers can reach it
+     * without a human first opening it in Ghidra's Version Tracking GUI tool. */
+    private McpSchema.CallToolResult openVtSession(DomainFolder rootFolder, Map<String, Object> arguments) {
+        String name = (String) arguments.get("name");
+        if (name == null || name.isBlank()) {
+            return errorResult("'name' is required for action 'open_vt'.");
+        }
+
+        List<DomainFile> allFiles = new ArrayList<>();
+        collectAllFiles(rootFolder, allFiles);
+        DomainFile match;
+        try {
+            match = findFile(allFiles, name);
+        } catch (IllegalArgumentException e) {
+            return errorResult(e.getMessage());
+        }
+        if (match == null) {
+            return errorResult("File not found: '" + name + "'. Use list_project_files to see project files.");
+        }
+
+        try {
+            ghidrassistmcp.VtSessionRegistry.getInstance().open(match);
+            return textResult("Opened Version Tracking session '" + match.getName() + "' (" +
+                match.getPathname() + "). It is now visible to eval_python's dbg./reng./" +
+                "get_vt_sessions() VT helpers. Use close_vt_session with name \"" +
+                match.getPathname() + "\" to release it when done.");
+        } catch (IllegalArgumentException e) {
+            return errorResult(e.getMessage());
+        } catch (Exception e) {
+            Msg.error(this, "Failed to open VT session: " + match.getName(), e);
+            return errorResult("Failed to open '" + match.getName() + "': " + e.getMessage());
+        }
+    }
+
+    /** Release a VT session previously opened via 'open_vt'. No-op (reports as such) if it
+     * was never opened through this registry — e.g. it's only open in the GUI. */
+    private McpSchema.CallToolResult closeVtSession(Map<String, Object> arguments) {
+        String name = (String) arguments.get("name");
+        if (name == null || name.isBlank()) {
+            return errorResult("'name' is required for action 'close_vt'.");
+        }
+        boolean closed = ghidrassistmcp.VtSessionRegistry.getInstance().close(name);
+        return textResult(closed
+            ? "Closed Version Tracking session '" + name + "'."
+            : "'" + name + "' was not open via open_vt_session (nothing to close here — " +
+              "it may only be open in the Version Tracking GUI tool, if at all).");
     }
 
     private McpSchema.CallToolResult listPrograms(DomainFolder rootFolder, String folderPath) {
         List<DomainFile> files = new ArrayList<>();
 
         if (folderPath != null && !folderPath.isBlank() && !"/".equals(folderPath)) {
-            DomainFolder folder = rootFolder.getFolder(folderPath.replaceFirst("^/", ""));
+            DomainFolder folder = resolveFolder(rootFolder, folderPath);
             if (folder == null) {
                 return textResult("Folder not found: " + folderPath);
             }
@@ -160,7 +208,7 @@ public class OpenProgramTool implements McpTool {
             sb.append("  (").append(df.getContentType()).append(")\n");
         }
         sb.append("\nTotal: ").append(files.size()).append(" file(s)\n");
-        sb.append("\nUse {\"action\": \"open\", \"name\": \"<pathname>\"} to open one in CodeBrowser.");
+        sb.append("\nUse open_program with {\"name\": \"<pathname>\"} to open one in CodeBrowser.");
 
         return McpSchema.CallToolResult.builder()
             .addTextContent(sb.toString())
@@ -169,61 +217,66 @@ public class OpenProgramTool implements McpTool {
 
     private McpSchema.CallToolResult openProgram(DomainFolder rootFolder,
                                                   Map<String, Object> arguments,
-                                                  PluginTool pluginTool,
+                                                  GhidrAssistMCPManager manager,
+                                                  Project project,
                                                   GhidrAssistMCPBackend backend) {
         String name = (String) arguments.get("name");
         if (name == null || name.isBlank()) {
-            return textResult("'name' is required for action 'open'.");
+            return errorResult("'name' is required for open_program.");
         }
 
-        // Check if already open
-        List<Program> openPrograms = backend.getAllOpenPrograms();
-        for (Program p : openPrograms) {
-            DomainFile domainFile = p.getDomainFile();
-            String pPath = domainFile != null ? domainFile.getPathname() : "";
-            if (p.getName().equalsIgnoreCase(name) || pPath.equalsIgnoreCase(name)) {
-                StringBuilder sb = new StringBuilder();
-                sb.append("Program '").append(p.getName()).append("' is already open in CodeBrowser.\n");
-                sb.append(maybeSubmitAnalysis(p, arguments, backend));
-                return textResult(sb.toString().trim());
-            }
-        }
 
         // Find the file in the project
         List<DomainFile> allFiles = new ArrayList<>();
-        collectFiles(rootFolder, allFiles);
+        String folderPath = (String) arguments.get("folder");
+        DomainFolder searchRoot = resolveFolder(rootFolder, folderPath);
+        if (searchRoot == null) {
+            return errorResult("Project folder not found: " + folderPath);
+        }
+        collectFiles(searchRoot, allFiles);
 
-        DomainFile match = findFile(allFiles, name);
+        DomainFile match;
+        try {
+            match = findFile(allFiles, name);
+        } catch (IllegalArgumentException e) {
+            return errorResult(e.getMessage());
+        }
 
         if (match == null) {
-            return textResult("Program not found: '" + name +
-                "'. Use action 'list' to see available programs.");
+            return errorResult("Program not found: '" + name +
+                "'. Use list_project_files with recursive=true, then open_program with a full project path.");
         }
 
-        // Open it in CodeBrowser
-        ProgramManager pm = pluginTool.getService(ProgramManager.class);
-        if (pm == null) {
-            return textResult("ProgramManager service not available. Is CodeBrowser open?");
+        // Resolve globally and reject duplicate filenames rather than selecting one browser.
+        Program alreadyOpen;
+        try {
+            alreadyOpen = manager.getProgramByName(match.getPathname());
+        } catch (IllegalArgumentException e) {
+            return errorResult(e.getMessage());
         }
+        if (alreadyOpen != null) {
+            PluginTool owner = manager.getToolForProgram(alreadyOpen);
+            if (owner != null) {
+                SystemUtilities.runSwingNow(() -> {
+                    owner.getService(ProgramManager.class).setCurrentProgram(alreadyOpen);
+                    owner.getToolFrame().toFront();
+                });
+            }
+            return textResult("Program '" + alreadyOpen.getName() + "' is already open in CodeBrowser.\n" +
+                maybeSubmitAnalysis(alreadyOpen, arguments, backend));
+        }
+
 
         Program program = null;
         try {
-            ghidra.framework.model.DomainObject domainObject = match.getDomainObject(
-                this, false, false, TaskMonitor.DUMMY);
-            if (!(domainObject instanceof Program)) {
-                String contentType = match.getContentType();
-                domainObject.release(this);
-                return textResult("'" + name + "' is not a Program (content type: " + contentType +
-                    "). The 'open' action only opens Program files — for a Version Tracking " +
-                    "session, use {\"action\": \"open_vt\", \"name\": \"" + name + "\"} instead.");
-            }
-            program = (Program) domainObject;
+            program = (Program) match.getDomainObject(
+                this, getBoolean(arguments, "allow_upgrade", false), false, TaskMonitor.DUMMY);
 
             if (getBoolean(arguments, "suppress_analysis_prompt", true)) {
                 AnalysisUtils.setAskToAnalyze(program, false);
             }
 
-            pm.openProgram(program);
+            manager.openProgramInCodeBrowser(project, program);
 
             StringBuilder sb = new StringBuilder();
             sb.append("Opened '").append(match.getName()).append("' (").append(match.getPathname())
@@ -233,58 +286,18 @@ public class OpenProgramTool implements McpTool {
             sb.append("Should Ask To Analyze: ").append(AnalysisUtils.shouldAskToAnalyze(program)).append("\n");
             sb.append(maybeSubmitAnalysis(program, arguments, backend));
             return textResult(sb.toString().trim());
+        } catch (VersionException e) {
+            String hint = e.isUpgradable() && !getBoolean(arguments, "allow_upgrade", false)
+                ? " Use allow_upgrade=true to open this database with an upgrade." : "";
+            return errorResult("Failed to open '" + match.getPathname() + "': " + e.getMessage() + hint);
         } catch (Exception e) {
             Msg.error(this, "Failed to open program: " + match.getName(), e);
-            return textResult("Failed to open '" + match.getName() + "': " + e.getMessage());
+            return errorResult("Failed to open '" + match.getName() + "': " + e.getMessage());
         } finally {
             if (program != null) {
                 program.release(this);
             }
         }
-    }
-
-    /** Open a Version Tracking session headlessly, keeping it alive via
-     * {@link ghidrassistmcp.VtSessionRegistry} so eval_python's VT helpers can reach it
-     * without a human first opening it in Ghidra's Version Tracking GUI tool. */
-    private McpSchema.CallToolResult openVtSession(DomainFolder rootFolder, Map<String, Object> arguments) {
-        String name = (String) arguments.get("name");
-        if (name == null || name.isBlank()) {
-            return textResult("'name' is required for action 'open_vt'.");
-        }
-
-        List<DomainFile> allFiles = new ArrayList<>();
-        collectFiles(rootFolder, allFiles);
-        DomainFile match = findFile(allFiles, name);
-        if (match == null) {
-            return textResult("File not found: '" + name + "'. Use action 'list' to see available project files.");
-        }
-
-        try {
-            ghidrassistmcp.VtSessionRegistry.getInstance().open(match);
-            return textResult("Opened Version Tracking session '" + match.getName() + "' (" +
-                match.getPathname() + "). It is now visible to eval_python's dbg./reng./" +
-                "get_vt_sessions() VT helpers. Use {\"action\": \"close_vt\", \"name\": \"" +
-                match.getPathname() + "\"} to release it when done.");
-        } catch (IllegalArgumentException e) {
-            return textResult(e.getMessage());
-        } catch (Exception e) {
-            Msg.error(this, "Failed to open VT session: " + match.getName(), e);
-            return textResult("Failed to open '" + match.getName() + "': " + e.getMessage());
-        }
-    }
-
-    /** Release a VT session previously opened via 'open_vt'. No-op (reports as such) if it
-     * was never opened through this registry — e.g. it's only open in the GUI. */
-    private McpSchema.CallToolResult closeVtSession(Map<String, Object> arguments) {
-        String name = (String) arguments.get("name");
-        if (name == null || name.isBlank()) {
-            return textResult("'name' is required for action 'close_vt'.");
-        }
-        boolean closed = ghidrassistmcp.VtSessionRegistry.getInstance().close(name);
-        return textResult(closed
-            ? "Closed Version Tracking session '" + name + "'."
-            : "'" + name + "' was not open via 'open_vt' (nothing to close here — " +
-              "it may only be open in the Version Tracking GUI tool, if at all).");
     }
 
     private String maybeSubmitAnalysis(Program program, Map<String, Object> arguments,
@@ -331,48 +344,71 @@ public class OpenProgramTool implements McpTool {
      * then partial matching. Full pathname (e.g. "/banks/bank00.bin") is tried
      * before plain name so that callers can paste directly from the 'list' output.
      */
-    private DomainFile findFile(List<DomainFile> files, String name) {
-        // Exact pathname match (e.g. "/banks/bank00.bin")
-        for (DomainFile df : files) {
-            if (df.getPathname().equals(name)) {
-                return df;
+    static DomainFile findFile(List<DomainFile> files, String name) {
+        for (int stage = 0; stage < 5; stage++) {
+            List<DomainFile> matches = new ArrayList<>();
+            for (DomainFile file : files) {
+                boolean matched = switch (stage) {
+                    case 0 -> file.getPathname().equals(name);
+                    case 1 -> file.getName().equals(name);
+                    case 2 -> file.getPathname().equalsIgnoreCase(name);
+                    case 3 -> file.getName().equalsIgnoreCase(name);
+                    default -> file.getName().toLowerCase(java.util.Locale.ROOT)
+                        .contains(name.toLowerCase(java.util.Locale.ROOT));
+                };
+                if (matched) {
+                    matches.add(file);
+                }
             }
-        }
-        // Exact name match (e.g. "bank00.bin")
-        for (DomainFile df : files) {
-            if (df.getName().equals(name)) {
-                return df;
-            }
-        }
-        // Case-insensitive pathname match
-        for (DomainFile df : files) {
-            if (df.getPathname().equalsIgnoreCase(name)) {
-                return df;
-            }
-        }
-        // Case-insensitive name match
-        for (DomainFile df : files) {
-            if (df.getName().equalsIgnoreCase(name)) {
-                return df;
-            }
-        }
-        // Partial name match (contains)
-        String lowerName = name.toLowerCase();
-        for (DomainFile df : files) {
-            if (df.getName().toLowerCase().contains(lowerName)) {
-                return df;
+            if (!matches.isEmpty()) {
+                if (matches.size() != 1) {
+                    throw new IllegalArgumentException("Ambiguous program: '" + name +
+                        "'. Use a full project path from list_project_files.");
+                }
+                return matches.get(0);
             }
         }
         return null;
     }
 
+    private static DomainFolder resolveFolder(DomainFolder root, String path) {
+        if (path == null || path.isBlank() || "/".equals(path)) {
+            return root;
+        }
+        DomainFolder current = root;
+        for (String component : path.split("/")) {
+            if (component.isEmpty()) {
+                continue;
+            }
+            current = current.getFolder(component);
+            if (current == null) {
+                return null;
+            }
+        }
+        return current;
+    }
+
+    /** Every project file regardless of type, for Version Tracking sessions. */
+    private void collectAllFiles(DomainFolder folder, List<DomainFile> result) {
+        result.addAll(List.of(folder.getFiles()));
+        for (DomainFolder sub : folder.getFolders()) {
+            collectAllFiles(sub, result);
+        }
+    }
+
     private void collectFiles(DomainFolder folder, List<DomainFile> result) {
         for (DomainFile df : folder.getFiles()) {
-            result.add(df);
+            if (Program.class.isAssignableFrom(df.getDomainObjectClass())) {
+                result.add(df);
+            }
         }
         for (DomainFolder sub : folder.getFolders()) {
             collectFiles(sub, result);
         }
+    }
+
+    private static McpSchema.CallToolResult errorResult(String message) {
+        return McpSchema.CallToolResult.builder().isError(true).addTextContent(message).build();
     }
 
     private static McpSchema.CallToolResult textResult(String message) {

@@ -92,7 +92,7 @@ class GhidraHelpers:
         except: pass
     def get_vt_sessions(self):
         '''Return all open VTSessions: GUI-opened (found across all running Ghidra tools) plus
-        any opened headlessly via open_program's 'open_vt' action (no human needed to have
+        any opened headlessly via the open_vt_session tool (no human needed to have
         opened the Version Tracking GUI tool on them). Ghidra caches one DomainObject instance
         per DomainFile, so a session open both ways is still the same object — identity dedup
         (id()) is sufficient, no path-based matching needed.'''
@@ -125,7 +125,7 @@ class GhidraHelpers:
                                 seen.add(id(sess)); sessions.append(sess)
                         except: pass
             except: pass
-        # Headlessly-opened sessions (open_program action 'open_vt') last, so GUI sessions
+        # Headlessly-opened sessions (open_vt_session tool) last, so GUI sessions
         # keep index priority — get_vt_session(0) stays stable for existing callers.
         try:
             from ghidrassistmcp import VtSessionRegistry
