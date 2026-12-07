@@ -109,6 +109,8 @@ public class GhidrAssistMCPBackend implements McpBackend {
     private volatile boolean agenticMode = false;
     private static final java.util.Set<String> CORE_TOOLS = java.util.Set.of(
         "list_open_programs", "eval_python", "get_task_status", "list_tasks", "cancel_task",
+        // saving inside eval_python fails on its outer transaction, so saves need their own call
+        "save_program",
         // script manager — list/read/write/run Ghidra scripts from MCP
         "list_scripts", "get_script_source", "create_script", "delete_script", "run_script",
         // list/open project programs and VT sessions — bootstrap a session without the GUI

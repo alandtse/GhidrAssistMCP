@@ -142,6 +142,8 @@ public class EvalPythonTool implements McpTool {
             "data you expected to change) rather than trusting the script's own printed output alone. For " +
             "large write workloads, prefer many SMALL calls (each completing in well under a minute) over one " +
             "large one, so an interruption loses at most one small batch instead of the whole run.\n\n" +
+            "SAVING: do not save from inside the script — the outer transaction holds the program lock " +
+            "(\"Unable to lock due to active transaction\"). Call the save_program tool after the eval returns.\n\n" +
             "Globals: currentProgram, currentAddress, monitor, state. Symbol search: prefer " +
             "currentProgram.getSymbolTable().getSymbols('name') or getFunctionManager().getFunctions(True); " +
             "AVOID getSymbolIterator() (unbounded, can stall).\n\n" +
@@ -184,8 +186,8 @@ public class EvalPythonTool implements McpTool {
             "address — translated automatically. Use reng.to_rt/to_static for explicit conversion.\n" +
             "dbg.read_memory returning all zeros usually means cold page not yet captured —\n" +
             "call dbg.refresh_memory(addr, len) first.\n\n" +
-            "Companion MCP tools: `list_scripts`/`run_script` (Script Manager), `list_project_files`/`open_program` " +
-            "(list/open project programs), `open_vt_session`, `save_program`, `import_file`. " +
+            "Companion MCP tools: `save_program`, `list_project_files`/`open_program` (list/open project " +
+            "programs), `open_vt_session`/`close_vt_session`, and `list_scripts`/`run_script` when enabled. " +
             "Debugger session management is all in dbg.* (attach/status/list_sessions/detach).";
     }
 

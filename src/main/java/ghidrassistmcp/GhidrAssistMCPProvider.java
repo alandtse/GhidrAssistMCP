@@ -72,7 +72,7 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
         settings.add(async);
         async.setToolTipText("Long-running tools return a task ID when enabled.");
         settings.add(agentic);
-        agentic.setToolTipText("Expose only eval_python, task, script, and program-opening tools to " +
+        agentic.setToolTipText("Expose only eval_python, save_program, task, script, and program-opening tools to " +
             "save client tokens; other tools are hidden and cannot be called.");
         configuration.add(settings, BorderLayout.NORTH);
         tools.getColumnModel().getColumn(0).setMaxWidth(65);
