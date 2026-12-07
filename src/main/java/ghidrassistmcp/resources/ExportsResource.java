@@ -3,18 +3,16 @@
  */
 package ghidrassistmcp.resources;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import ghidra.program.model.listing.Function;
+import ghidra.program.model.listing.Program;
+import ghidra.program.model.symbol.Symbol;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-
-import ghidra.program.model.listing.Function;
-import ghidra.program.model.listing.Program;
-import ghidra.program.model.symbol.Symbol;
 
 /**
  * Resource that provides the export table from the program.
@@ -96,7 +94,6 @@ public class ExportsResource implements McpResource {
             json.set("exports", exportsArray);
 
             return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(json);
-
         } catch (Exception e) {
             return "{\"error\": \"" + e.getMessage() + "\"}";
         }

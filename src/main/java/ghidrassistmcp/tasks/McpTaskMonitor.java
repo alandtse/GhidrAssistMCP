@@ -1,11 +1,10 @@
 package ghidrassistmcp.tasks;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-
 import ghidra.util.exception.CancelledException;
 import ghidra.util.task.CancelledListener;
 import ghidra.util.task.TaskMonitorAdapter;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class McpTaskMonitor extends TaskMonitorAdapter {
 
@@ -33,8 +32,7 @@ public class McpTaskMonitor extends TaskMonitorAdapter {
 
     @Override
     public boolean isCancelled() {
-        return cancelled || task.getStatus() == McpTask.Status.CANCELLED ||
-            Thread.currentThread().isInterrupted();
+        return cancelled || task.getStatus() == McpTask.Status.CANCELLED || Thread.currentThread().isInterrupted();
     }
 
     @Override

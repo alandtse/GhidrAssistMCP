@@ -1,20 +1,18 @@
 package ghidrassistmcp.tools;
 
+import ghidra.program.model.data.ArrayDataType;
+import ghidra.program.model.data.DataType;
+import ghidra.program.model.data.DataTypeManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import ghidra.program.model.data.ArrayDataType;
-import ghidra.program.model.data.DataType;
-import ghidra.program.model.data.DataTypeManager;
-
 final class DataTypeResolver {
 
     private static final Pattern ARRAY_SUFFIX = Pattern.compile("^(.+)\\[(\\d+)]\\s*$");
 
-    private DataTypeResolver() {
-    }
+    private DataTypeResolver() {}
 
     static Result resolve(DataTypeManager dtm, String dataTypeName, Object arrayCountValue) {
         if (dataTypeName == null || dataTypeName.isBlank()) {
@@ -102,6 +100,7 @@ final class DataTypeResolver {
     }
 
     static final class Result {
+
         final DataType dataType;
         final String errorMessage;
 

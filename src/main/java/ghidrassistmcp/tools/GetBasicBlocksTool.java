@@ -3,9 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.block.BasicBlockModel;
 import ghidra.program.model.block.CodeBlock;
@@ -17,6 +14,8 @@ import ghidra.program.model.listing.Program;
 import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that gets basic blocks and control flow graph for a function.
@@ -40,19 +39,20 @@ public class GetBasicBlocksTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
-            Map.of(
-                "function", new McpSchema.JsonSchema("string", null, null, null, null, null)
-            ),
-            List.of("function"), null, null, null);
+        return new McpSchema.JsonSchema(
+            "object",
+            Map.of("function", new McpSchema.JsonSchema("string", null, null, null, null, null)),
+            List.of("function"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String functionIdentifier = (String) arguments.get("function");
@@ -66,13 +66,16 @@ public class GetBasicBlocksTool implements McpTool {
         }
 
         StringBuilder result = new StringBuilder();
-        result.append("Basic Blocks for: ").append(function.getName(true))
-              .append(" @ ").append(function.getEntryPoint()).append("\n\n");
+        result
+            .append("Basic Blocks for: ")
+            .append(function.getName(true))
+            .append(" @ ")
+            .append(function.getEntryPoint())
+            .append("\n\n");
 
         try {
             BasicBlockModel blockModel = new BasicBlockModel(currentProgram);
-            CodeBlockIterator blocks = blockModel.getCodeBlocksContaining(
-                function.getBody(), TaskMonitor.DUMMY);
+            CodeBlockIterator blocks = blockModel.getCodeBlocksContaining(function.getBody(), TaskMonitor.DUMMY);
 
             int blockCount = 0;
 
@@ -92,8 +95,12 @@ public class GetBasicBlocksTool implements McpTool {
                 boolean hasSucc = false;
                 while (destIter.hasNext()) {
                     CodeBlockReference ref = destIter.next();
-                    result.append("    - ").append(ref.getDestinationAddress())
-                          .append(" (").append(ref.getFlowType()).append(")\n");
+                    result
+                        .append("    - ")
+                        .append(ref.getDestinationAddress())
+                        .append(" (")
+                        .append(ref.getFlowType())
+                        .append(")\n");
                     hasSucc = true;
                 }
                 if (!hasSucc) {
@@ -106,8 +113,12 @@ public class GetBasicBlocksTool implements McpTool {
                 boolean hasPred = false;
                 while (srcIter.hasNext()) {
                     CodeBlockReference ref = srcIter.next();
-                    result.append("    - ").append(ref.getSourceAddress())
-                          .append(" (").append(ref.getFlowType()).append(")\n");
+                    result
+                        .append("    - ")
+                        .append(ref.getSourceAddress())
+                        .append(" (")
+                        .append(ref.getFlowType())
+                        .append(")\n");
                     hasPred = true;
                 }
                 if (!hasPred) {
@@ -120,16 +131,13 @@ public class GetBasicBlocksTool implements McpTool {
             result.append("## Summary\n");
             result.append("- Total Basic Blocks: ").append(blockCount).append("\n");
             result.append("- Function Size: ").append(function.getBody().getNumAddresses()).append(" addresses\n");
-
         } catch (Exception e) {
             return McpSchema.CallToolResult.builder()
                 .addTextContent("Error getting basic blocks: " + e.getMessage())
                 .build();
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     private Function findFunction(Program program, String identifier) {

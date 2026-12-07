@@ -1,9 +1,5 @@
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.AddressSet;
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
@@ -13,6 +9,9 @@ import ghidrassistmcp.McpTool;
 import ghidrassistmcp.tasks.McpTask;
 import ghidrassistmcp.tasks.McpTaskMonitor;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 public class AnalyzeProgramTool implements McpTool {
 
@@ -23,9 +22,11 @@ public class AnalyzeProgramTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Run Ghidra Auto Analysis on the current/specified program or all open programs. " +
+        return (
+            "Run Ghidra Auto Analysis on the current/specified program or all open programs. " +
             "Supports full re-analysis, pending-changes analysis, optional address range restriction, " +
-            "and per-call analysis option overrides.";
+            "and per-call analysis option overrides."
+        );
     }
 
     @Override
@@ -53,34 +54,68 @@ public class AnalyzeProgramTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("scope", Map.of(
-                    "type", "string",
-                    "description", "Program scope to analyze. Default: current",
-                    "enum", List.of("current", "all_open"),
-                    "default", "current"
-                )),
-                Map.entry("mode", Map.of(
-                    "type", "string",
-                    "description", "Analysis mode. 'full' schedules all program bytes/range for re-analysis; 'changes' waits for pending analysis only. Default: full",
-                    "enum", List.of("full", "changes"),
-                    "default", "full"
-                )),
-                Map.entry("start_address", Map.of(
-                    "type", "string",
-                    "description", "Optional range start address for mode='full' on a single program"
-                )),
-                Map.entry("end_address", Map.of(
-                    "type", "string",
-                    "description", "Optional range end address for mode='full' on a single program"
-                )),
-                Map.entry("options", Map.of(
-                    "type", "object",
-                    "description", "Optional analysis option overrides to apply before analysis"
-                ))
+                Map.entry(
+                    "scope",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Program scope to analyze. Default: current",
+                        "enum",
+                        List.of("current", "all_open"),
+                        "default",
+                        "current"
+                    )
+                ),
+                Map.entry(
+                    "mode",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Analysis mode. 'full' schedules all program bytes/range for re-analysis; 'changes' waits for pending analysis only. Default: full",
+                        "enum",
+                        List.of("full", "changes"),
+                        "default",
+                        "full"
+                    )
+                ),
+                Map.entry(
+                    "start_address",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Optional range start address for mode='full' on a single program"
+                    )
+                ),
+                Map.entry(
+                    "end_address",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Optional range end address for mode='full' on a single program"
+                    )
+                ),
+                Map.entry(
+                    "options",
+                    Map.of(
+                        "type",
+                        "object",
+                        "description",
+                        "Optional analysis option overrides to apply before analysis"
+                    )
+                )
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -89,19 +124,30 @@ public class AnalyzeProgramTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         return executeInternal(arguments, currentProgram, backend, null);
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                            GhidrAssistMCPBackend backend, McpTask task) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend,
+        McpTask task
+    ) {
         return executeInternal(arguments, currentProgram, backend, task);
     }
 
-    private McpSchema.CallToolResult executeInternal(Map<String, Object> arguments, Program currentProgram,
-                                                    GhidrAssistMCPBackend backend, McpTask task) {
+    private McpSchema.CallToolResult executeInternal(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend,
+        McpTask task
+    ) {
         List<Program> programs = resolvePrograms(arguments, currentProgram, backend);
         if (programs.isEmpty()) {
             return textResult("No program currently loaded.");
@@ -112,8 +158,10 @@ public class AnalyzeProgramTool implements McpTool {
         String startAddress = (String) arguments.get("start_address");
         String endAddress = (String) arguments.get("end_address");
 
-        if (programs.size() > 1 &&
-            ((startAddress != null && !startAddress.isBlank()) || (endAddress != null && !endAddress.isBlank()))) {
+        if (
+            programs.size() > 1 &&
+            ((startAddress != null && !startAddress.isBlank()) || (endAddress != null && !endAddress.isBlank()))
+        ) {
             return textResult("Address range analysis is only supported for a single target program.");
         }
 
@@ -131,8 +179,11 @@ public class AnalyzeProgramTool implements McpTool {
                 publishProgramProgress(task, program, i, total, "Completed");
             } catch (Exception e) {
                 Msg.error(this, "Analysis failed for " + program.getName(), e);
-                sb.append("Analysis failed for ").append(program.getName()).append(": ")
-                  .append(e.getMessage()).append("\n\n");
+                sb.append("Analysis failed for ")
+                    .append(program.getName())
+                    .append(": ")
+                    .append(e.getMessage())
+                    .append("\n\n");
             }
         }
 
@@ -146,8 +197,12 @@ public class AnalyzeProgramTool implements McpTool {
         if (task == null) {
             return TaskMonitor.DUMMY;
         }
-        return new McpTaskMonitor(task, startPercent(index, total), endPercent(index, total),
-            "Analyzing " + program.getName() + " (" + (index + 1) + "/" + total + ")");
+        return new McpTaskMonitor(
+            task,
+            startPercent(index, total),
+            endPercent(index, total),
+            "Analyzing " + program.getName() + " (" + (index + 1) + "/" + total + ")"
+        );
     }
 
     private void publishProgramProgress(McpTask task, Program program, int index, int total, String status) {
@@ -155,8 +210,7 @@ public class AnalyzeProgramTool implements McpTool {
             return;
         }
         int percent = "Completed".equals(status) ? endPercent(index, total) : startPercent(index, total);
-        task.updateProgress(percent, status + " " + program.getName() +
-            " (" + (index + 1) + "/" + total + ")");
+        task.updateProgress(percent, status + " " + program.getName() + " (" + (index + 1) + "/" + total + ")");
     }
 
     private int startPercent(int index, int total) {
@@ -167,8 +221,11 @@ public class AnalyzeProgramTool implements McpTool {
         return ((index + 1) * 99) / total;
     }
 
-    private List<Program> resolvePrograms(Map<String, Object> arguments, Program currentProgram,
-                                          GhidrAssistMCPBackend backend) {
+    private List<Program> resolvePrograms(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         String scope = (String) arguments.get("scope");
         if ("all_open".equalsIgnoreCase(scope)) {
             if (backend != null) {
@@ -185,8 +242,6 @@ public class AnalyzeProgramTool implements McpTool {
     }
 
     private McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 }

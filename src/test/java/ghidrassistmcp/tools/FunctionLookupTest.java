@@ -2,15 +2,6 @@ package ghidrassistmcp.tools;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-
-import org.junit.jupiter.api.Test;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressFactory;
 import ghidra.program.model.address.AddressSpace;
@@ -23,6 +14,13 @@ import ghidra.program.model.symbol.Symbol;
 import ghidra.program.model.symbol.SymbolIterator;
 import ghidra.program.model.symbol.SymbolTable;
 import ghidra.program.model.symbol.SymbolType;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
 
 class FunctionLookupTest {
 
@@ -52,8 +50,7 @@ class FunctionLookupTest {
         Function thunk = testProgram.function("thunk_FUN_00001000", 0x200, false, null);
         testProgram.function("FUN_00001000", 0x1000, false, null, 0x200);
 
-        assertSame(thunk,
-            FunctionLookup.findByName(testProgram.program, "thunk_FUN_00001000"));
+        assertSame(thunk, FunctionLookup.findByName(testProgram.program, "thunk_FUN_00001000"));
     }
 
     @Test
@@ -67,8 +64,7 @@ class FunctionLookupTest {
         Function external = testProgram.function("memcpy", 0x900, true, libc, 0x100, 0x200);
         testProgram.index("memcpy", external);
 
-        assertSame(matchingThunk,
-            FunctionLookup.findByQualifiedName(testProgram.program, "libc::memcpy"));
+        assertSame(matchingThunk, FunctionLookup.findByQualifiedName(testProgram.program, "libc::memcpy"));
     }
 
     @Test
@@ -82,76 +78,101 @@ class FunctionLookupTest {
     }
 
     private static final class TestProgram {
-        private final AddressSpace addressSpace =
-            new GenericAddressSpace("ram", 64, AddressSpace.TYPE_RAM, 0);
+
+        private final AddressSpace addressSpace = new GenericAddressSpace("ram", 64, AddressSpace.TYPE_RAM, 0);
         private final Map<String, List<Symbol>> indexedSymbols = new HashMap<>();
         private final Map<Address, Function> functionsByAddress = new HashMap<>();
-        private final FunctionManager functionManager = fake(FunctionManager.class,
-            (method, args) -> switch (method.getName()) {
-                case "getFunctionAt" -> functionsByAddress.get(args[0]);
-                default -> unsupported(method);
-            });
-        private final SymbolTable symbolTable = fake(SymbolTable.class,
-            (method, args) -> switch (method.getName()) {
-                case "getSymbols" -> iterator(indexedSymbols.getOrDefault(args[0], List.of()));
-                default -> unsupported(method);
-            });
-        private final AddressFactory addressFactory = fake(AddressFactory.class,
-            (method, args) -> switch (method.getName()) {
-                case "getAddressSpace" -> null;
-                case "getDefaultAddressSpace" -> addressSpace;
-                default -> unsupported(method);
-            });
-        private final Program program = fake(Program.class,
-            (method, args) -> switch (method.getName()) {
-                case "getFunctionManager" -> functionManager;
-                case "getSymbolTable" -> symbolTable;
-                case "getAddressFactory" -> addressFactory;
-                default -> unsupported(method);
-            });
+        private final FunctionManager functionManager = fake(
+            FunctionManager.class,
+            (method, args) ->
+                switch (method.getName()) {
+                    case "getFunctionAt" -> functionsByAddress.get(args[0]);
+                    default -> unsupported(method);
+                }
+        );
+        private final SymbolTable symbolTable = fake(
+            SymbolTable.class,
+            (method, args) ->
+                switch (method.getName()) {
+                    case "getSymbols" -> iterator(indexedSymbols.getOrDefault(args[0], List.of()));
+                    default -> unsupported(method);
+                }
+        );
+        private final AddressFactory addressFactory = fake(
+            AddressFactory.class,
+            (method, args) ->
+                switch (method.getName()) {
+                    case "getAddressSpace" -> null;
+                    case "getDefaultAddressSpace" -> addressSpace;
+                    default -> unsupported(method);
+                }
+        );
+        private final Program program = fake(
+            Program.class,
+            (method, args) ->
+                switch (method.getName()) {
+                    case "getFunctionManager" -> functionManager;
+                    case "getSymbolTable" -> symbolTable;
+                    case "getAddressFactory" -> addressFactory;
+                    default -> unsupported(method);
+                }
+        );
 
-        private Function function(String name, long offset, boolean external,
-                Namespace namespace, long... thunkOffsets) {
+        private Function function(
+            String name,
+            long offset,
+            boolean external,
+            Namespace namespace,
+            long... thunkOffsets
+        ) {
             Address entryPoint = addressSpace.getAddress(offset);
             Address[] thunkAddresses = new Address[thunkOffsets.length];
             for (int i = 0; i < thunkOffsets.length; i++) {
                 thunkAddresses[i] = addressSpace.getAddress(thunkOffsets[i]);
             }
-            Function function = fake(Function.class,
-                (method, args) -> switch (method.getName()) {
-                    case "getName" -> name;
-                    case "getEntryPoint" -> entryPoint;
-                    case "getFunctionThunkAddresses" ->
-                        thunkAddresses.length == 0 ? null : thunkAddresses;
-                    case "getParentNamespace" -> namespace;
-                    case "isExternal" -> external;
-                    default -> unsupported(method);
-                });
+            Function function = fake(
+                Function.class,
+                (method, args) ->
+                    switch (method.getName()) {
+                        case "getName" -> name;
+                        case "getEntryPoint" -> entryPoint;
+                        case "getFunctionThunkAddresses" -> thunkAddresses.length == 0 ? null : thunkAddresses;
+                        case "getParentNamespace" -> namespace;
+                        case "isExternal" -> external;
+                        default -> unsupported(method);
+                    }
+            );
             functionsByAddress.put(entryPoint, function);
             return function;
         }
 
         private void index(String name, Function... functions) {
-            indexedSymbols.put(name, java.util.Arrays.stream(functions)
-                .map(this::symbol)
-                .toList());
+            indexedSymbols.put(name, java.util.Arrays.stream(functions).map(this::symbol).toList());
         }
 
         private Symbol symbol(Function function) {
-            return fake(Symbol.class, (method, args) -> switch (method.getName()) {
-                case "getObject" -> function;
-                case "getSymbolType" -> SymbolType.FUNCTION;
-                default -> unsupported(method);
-            });
+            return fake(
+                Symbol.class,
+                (method, args) ->
+                    switch (method.getName()) {
+                        case "getObject" -> function;
+                        case "getSymbolType" -> SymbolType.FUNCTION;
+                        default -> unsupported(method);
+                    }
+            );
         }
 
         private Namespace namespace(String name, Namespace parent, boolean global) {
-            return fake(Namespace.class, (method, args) -> switch (method.getName()) {
-                case "getName" -> name;
-                case "getParentNamespace" -> parent;
-                case "isGlobal" -> global;
-                default -> unsupported(method);
-            });
+            return fake(
+                Namespace.class,
+                (method, args) ->
+                    switch (method.getName()) {
+                        case "getName" -> name;
+                        case "getParentNamespace" -> parent;
+                        case "isGlobal" -> global;
+                        default -> unsupported(method);
+                    }
+            );
         }
     }
 
@@ -181,18 +202,17 @@ class FunctionLookupTest {
 
     @SuppressWarnings("unchecked")
     private static <T> T fake(Class<T> type, FakeMethodHandler handler) {
-        return (T) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type },
-            (proxy, method, args) -> {
-                if (method.getDeclaringClass() == Object.class) {
-                    return switch (method.getName()) {
-                        case "equals" -> proxy == args[0];
-                        case "hashCode" -> System.identityHashCode(proxy);
-                        case "toString" -> "Fake" + type.getSimpleName();
-                        default -> unsupported(method);
-                    };
-                }
-                return handler.invoke(method, args == null ? new Object[0] : args);
-            });
+        return (T) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type }, (proxy, method, args) -> {
+            if (method.getDeclaringClass() == Object.class) {
+                return switch (method.getName()) {
+                    case "equals" -> proxy == args[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "toString" -> "Fake" + type.getSimpleName();
+                    default -> unsupported(method);
+                };
+            }
+            return handler.invoke(method, args == null ? new Object[0] : args);
+        });
     }
 
     @FunctionalInterface

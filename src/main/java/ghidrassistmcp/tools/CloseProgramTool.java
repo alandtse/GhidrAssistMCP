@@ -1,9 +1,5 @@
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.services.ProgramManager;
 import ghidra.framework.model.DomainFile;
 import ghidra.framework.plugintool.PluginTool;
@@ -13,6 +9,9 @@ import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.GhidrAssistMCPManager;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 public class CloseProgramTool implements McpTool {
 
@@ -23,8 +22,10 @@ public class CloseProgramTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Close an open program in CodeBrowser. If name is omitted, closes the current program. " +
-            "Changed programs require save=true or ignore_changes=true.";
+        return (
+            "Close an open program in CodeBrowser. If name is omitted, closes the current program. " +
+            "Changed programs require save=true or ignore_changes=true."
+        );
     }
 
     @Override
@@ -39,24 +40,46 @@ public class CloseProgramTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("name", Map.of(
-                    "type", "string",
-                    "description", "Open program name or project path to close. If omitted, closes the current program."
-                )),
-                Map.entry("save", Map.of(
-                    "type", "boolean",
-                    "description", "Save the program before closing if it has changes. Default: false.",
-                    "default", false
-                )),
-                Map.entry("ignore_changes", Map.of(
-                    "type", "boolean",
-                    "description", "Close without saving even if the program has changes. Default: false.",
-                    "default", false
-                ))
+                Map.entry(
+                    "name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Open program name or project path to close. If omitted, closes the current program."
+                    )
+                ),
+                Map.entry(
+                    "save",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "Save the program before closing if it has changes. Default: false.",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry(
+                    "ignore_changes",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "Close without saving even if the program has changes. Default: false.",
+                        "default",
+                        false
+                    )
+                )
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -65,8 +88,11 @@ public class CloseProgramTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         GhidrAssistMCPManager manager = GhidrAssistMCPManager.getInstance();
         PluginTool pluginTool = manager.getActiveTool();
         if (pluginTool == null) {
@@ -82,8 +108,10 @@ public class CloseProgramTool implements McpTool {
         boolean save = Boolean.TRUE.equals(arguments.get("save"));
         boolean ignoreChanges = Boolean.TRUE.equals(arguments.get("ignore_changes"));
 
-        Program target = name == null ? programManager.getCurrentProgram() :
-            resolveOpenProgram(programManager.getAllOpenPrograms(), name);
+        Program target =
+            name == null
+                ? programManager.getCurrentProgram()
+                : resolveOpenProgram(programManager.getAllOpenPrograms(), name);
         if (target == null) {
             if (name == null) {
                 return textResult("No current program is open.");
@@ -98,15 +126,24 @@ public class CloseProgramTool implements McpTool {
                 programManager.saveProgram(target);
             } catch (Exception e) {
                 Msg.error(this, "Failed to save program before close: " + label, e);
-                return textResult("Failed to save before closing " + label + ": " +
-                    e.getClass().getSimpleName() + ": " + e.getMessage());
+                return textResult(
+                    "Failed to save before closing " +
+                        label +
+                        ": " +
+                        e.getClass().getSimpleName() +
+                        ": " +
+                        e.getMessage()
+                );
             }
         }
 
         boolean changedAfterSave = target.isChanged();
         if (changedAfterSave && !ignoreChanges) {
-            return textResult("Refusing to close changed program without saving: " + label +
-                "\nPass save=true to save first, or ignore_changes=true to close without saving.");
+            return textResult(
+                "Refusing to close changed program without saving: " +
+                    label +
+                    "\nPass save=true to save first, or ignore_changes=true to close without saving."
+            );
         }
 
         boolean closed;
@@ -114,8 +151,7 @@ public class CloseProgramTool implements McpTool {
             closed = programManager.closeProgram(target, ignoreChanges);
         } catch (Exception e) {
             Msg.error(this, "Failed to close program: " + label, e);
-            return textResult("Failed to close " + label + ": " +
-                e.getClass().getSimpleName() + ": " + e.getMessage());
+            return textResult("Failed to close " + label + ": " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
 
         if (!closed) {
@@ -126,11 +162,22 @@ public class CloseProgramTool implements McpTool {
             backend.clearCache();
         }
 
-        return textResult("Closed program: " + label + "\n" +
-            "Changed Before Close: " + changedBefore + "\n" +
-            "Saved Before Close: " + (changedBefore && save) + "\n" +
-            "Ignored Unsaved Changes: " + (changedAfterSave && ignoreChanges) + "\n" +
-            "Open Programs Remaining: " + programManager.getAllOpenPrograms().length);
+        return textResult(
+            "Closed program: " +
+                label +
+                "\n" +
+                "Changed Before Close: " +
+                changedBefore +
+                "\n" +
+                "Saved Before Close: " +
+                (changedBefore && save) +
+                "\n" +
+                "Ignored Unsaved Changes: " +
+                (changedAfterSave && ignoreChanges) +
+                "\n" +
+                "Open Programs Remaining: " +
+                programManager.getAllOpenPrograms().length
+        );
     }
 
     private Program resolveOpenProgram(Program[] openPrograms, String name) {
@@ -144,12 +191,9 @@ public class CloseProgramTool implements McpTool {
             String path = projectPath(program);
             if (programName.equals(name) || name.equals(path)) {
                 exactMatches.add(program);
-            }
-            else if (programName.equalsIgnoreCase(name) || path.equalsIgnoreCase(name)) {
+            } else if (programName.equalsIgnoreCase(name) || path.equalsIgnoreCase(name)) {
                 caseInsensitiveMatches.add(program);
-            }
-            else if (programName.toLowerCase().contains(lowerName) ||
-                     path.toLowerCase().contains(lowerName)) {
+            } else if (programName.toLowerCase().contains(lowerName) || path.toLowerCase().contains(lowerName)) {
                 partialMatches.add(program);
             }
         }
@@ -187,8 +231,6 @@ public class CloseProgramTool implements McpTool {
     }
 
     private McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 }

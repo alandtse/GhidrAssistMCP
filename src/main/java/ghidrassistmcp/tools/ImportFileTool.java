@@ -7,10 +7,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.io.File;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.services.ProgramManager;
 import ghidra.app.util.importer.MessageLog;
 import ghidra.app.util.importer.ProgramLoader;
@@ -31,6 +27,9 @@ import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.GhidrAssistMCPManager;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.io.File;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that imports a binary file into the active Ghidra project.
@@ -48,13 +47,15 @@ public class ImportFileTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Import a binary file into the current Ghidra project. " +
-               "Supports raw binary imports with configurable language/processor, " +
-               "base address, file offset, and length. " +
-               "SECURITY: This tool can read files from the host file system - " +
-               "it is disabled by default and must be explicitly enabled. " +
-               "Example: {\"file_path\": \"C:/roms/bank00.bin\", \"language\": \"6502:LE:16:default\", " +
-               "\"base_address\": \"0x8000\"}";
+        return (
+            "Import a binary file into the current Ghidra project. " +
+            "Supports raw binary imports with configurable language/processor, " +
+            "base address, file offset, and length. " +
+            "SECURITY: This tool can read files from the host file system - " +
+            "it is disabled by default and must be explicitly enabled. " +
+            "Example: {\"file_path\": \"C:/roms/bank00.bin\", \"language\": \"6502:LE:16:default\", " +
+            "\"base_address\": \"0x8000\"}"
+        );
     }
 
     @Override
@@ -74,37 +75,81 @@ public class ImportFileTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("file_path", Map.of(
-                    "type", "string",
-                    "description", "Absolute path to the binary file on the host file system")),
-                Map.entry("program_name", Map.of(
-                    "type", "string",
-                    "description", "Name for the imported program (defaults to file name)")),
-                Map.entry("language", Map.of(
-                    "type", "string",
-                    "description", "Language ID: processor:endian:size:variant " +
-                                   "(e.g. '6502:LE:16:default', 'x86:LE:32:default', 'ARM:LE:32:v8'). " +
-                                   "If omitted, Ghidra will attempt auto-detection.")),
-                Map.entry("compiler", Map.of(
-                    "type", "string",
-                    "description", "Compiler spec ID (e.g. 'default', 'gcc', 'windows'). Defaults to 'default'.")),
-                Map.entry("base_address", Map.of(
-                    "type", "string",
-                    "description", "Base address in hex (e.g. '0x8000'). Applied after import by setting the program image base.")),
-                Map.entry("folder", Map.of(
-                    "type", "string",
-                    "description", "Destination folder in the Ghidra project (e.g. '/' or '/banks'). Default: '/'.")),
-                Map.entry("open_after_import", Map.of(
-                    "type", "boolean",
-                    "description", "Open the imported program in CodeBrowser after import. Default: true.")),
-                Map.entry("suppress_analysis_prompt", Map.of(
-                    "type", "boolean",
-                    "description", "If open_after_import is true, set 'Should Ask To Analyze' to false before opening. Default: true.",
-                    "default", true))
+                Map.entry(
+                    "file_path",
+                    Map.of("type", "string", "description", "Absolute path to the binary file on the host file system")
+                ),
+                Map.entry(
+                    "program_name",
+                    Map.of("type", "string", "description", "Name for the imported program (defaults to file name)")
+                ),
+                Map.entry(
+                    "language",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Language ID: processor:endian:size:variant " +
+                            "(e.g. '6502:LE:16:default', 'x86:LE:32:default', 'ARM:LE:32:v8'). " +
+                            "If omitted, Ghidra will attempt auto-detection."
+                    )
+                ),
+                Map.entry(
+                    "compiler",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Compiler spec ID (e.g. 'default', 'gcc', 'windows'). Defaults to 'default'."
+                    )
+                ),
+                Map.entry(
+                    "base_address",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Base address in hex (e.g. '0x8000'). Applied after import by setting the program image base."
+                    )
+                ),
+                Map.entry(
+                    "folder",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Destination folder in the Ghidra project (e.g. '/' or '/banks'). Default: '/'."
+                    )
+                ),
+                Map.entry(
+                    "open_after_import",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "Open the imported program in CodeBrowser after import. Default: true."
+                    )
+                ),
+                Map.entry(
+                    "suppress_analysis_prompt",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "If open_after_import is true, set 'Should Ask To Analyze' to false before opening. Default: true.",
+                        "default",
+                        true
+                    )
+                )
             ),
-            List.of("file_path"), null, null, null);
+            List.of("file_path"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -113,8 +158,11 @@ public class ImportFileTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         // --- Resolve the PluginTool and Project ---
         GhidrAssistMCPManager manager = GhidrAssistMCPManager.getInstance();
         PluginTool pluginTool = manager.getActiveTool();
@@ -162,52 +210,87 @@ public class ImportFileTool implements McpTool {
         }
 
         Object openAfterObj = arguments.get("open_after_import");
-        boolean openAfterImport = (openAfterObj == null) || Boolean.TRUE.equals(openAfterObj);
+        boolean openAfterImport = openAfterObj == null || Boolean.TRUE.equals(openAfterObj);
         Object suppressPromptObj = arguments.get("suppress_analysis_prompt");
-        boolean suppressAnalysisPrompt = (suppressPromptObj == null) || Boolean.TRUE.equals(suppressPromptObj);
+        boolean suppressAnalysisPrompt = suppressPromptObj == null || Boolean.TRUE.equals(suppressPromptObj);
 
         // --- Perform import ---
         MessageLog messageLog = new MessageLog();
 
         try {
             if (languageStr != null && !languageStr.isBlank()) {
-                return importWithLanguage(file, project, folderPath, languageStr, compilerStr,
-                    baseAddrStr, programName, openAfterImport, suppressAnalysisPrompt,
-                    messageLog, pluginTool);
+                return importWithLanguage(
+                    file,
+                    project,
+                    folderPath,
+                    languageStr,
+                    compilerStr,
+                    baseAddrStr,
+                    programName,
+                    openAfterImport,
+                    suppressAnalysisPrompt,
+                    messageLog,
+                    pluginTool
+                );
             } else {
-                return importAutoDetect(file, project, folderPath, baseAddrStr, programName,
-                    openAfterImport, suppressAnalysisPrompt, messageLog, pluginTool);
+                return importAutoDetect(
+                    file,
+                    project,
+                    folderPath,
+                    baseAddrStr,
+                    programName,
+                    openAfterImport,
+                    suppressAnalysisPrompt,
+                    messageLog,
+                    pluginTool
+                );
             }
         } catch (ghidra.util.exception.DuplicateNameException e) {
-            return textResult("A program with that name already exists in folder '" + folderPath +
-                "'. Use a different program_name or folder.");
+            return textResult(
+                "A program with that name already exists in folder '" +
+                    folderPath +
+                    "'. Use a different program_name or folder."
+            );
         } catch (Exception e) {
             Msg.error(this, "Import failed", e);
             return textResult("Import failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
-    private McpSchema.CallToolResult importWithLanguage(File file, Project project, String folderPath,
-            String languageStr, String compilerStr, String baseAddrStr, String programName,
-            boolean openAfterImport, boolean suppressAnalysisPrompt, MessageLog messageLog,
-            PluginTool pluginTool) throws Exception {
-
+    private McpSchema.CallToolResult importWithLanguage(
+        File file,
+        Project project,
+        String folderPath,
+        String languageStr,
+        String compilerStr,
+        String baseAddrStr,
+        String programName,
+        boolean openAfterImport,
+        boolean suppressAnalysisPrompt,
+        MessageLog messageLog,
+        PluginTool pluginTool
+    ) throws Exception {
         Language language;
         try {
-            language = DefaultLanguageService.getLanguageService()
-                .getLanguage(new LanguageID(languageStr));
+            language = DefaultLanguageService.getLanguageService().getLanguage(new LanguageID(languageStr));
         } catch (Exception e) {
-            return textResult("Unknown language: " + languageStr + ". " +
-                "Use format 'processor:endian:size:variant' (e.g. '6502:LE:16:default'). " +
-                "Error: " + e.getMessage());
+            return textResult(
+                "Unknown language: " +
+                    languageStr +
+                    ". " +
+                    "Use format 'processor:endian:size:variant' (e.g. '6502:LE:16:default'). " +
+                    "Error: " +
+                    e.getMessage()
+            );
         }
 
         CompilerSpec compilerSpec;
         try {
             compilerSpec = language.getCompilerSpecByID(new CompilerSpecID(compilerStr));
         } catch (Exception e) {
-            return textResult("Unknown compiler spec: " + compilerStr +
-                " for language " + languageStr + ". Error: " + e.getMessage());
+            return textResult(
+                "Unknown compiler spec: " + compilerStr + " for language " + languageStr + ". Error: " + e.getMessage()
+            );
         }
 
         ProgramLoader.Builder loader = ProgramLoader.builder()
@@ -239,16 +322,21 @@ public class ImportFileTool implements McpTool {
                 result.append(openInCodeBrowser(pluginTool, importedProgram, suppressAnalysisPrompt));
             }
 
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(result.toString())
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
         }
     }
 
-    private McpSchema.CallToolResult importAutoDetect(File file, Project project, String folderPath,
-            String baseAddrStr, String programName, boolean openAfterImport,
-            boolean suppressAnalysisPrompt, MessageLog messageLog, PluginTool pluginTool) throws Exception {
-
+    private McpSchema.CallToolResult importAutoDetect(
+        File file,
+        Project project,
+        String folderPath,
+        String baseAddrStr,
+        String programName,
+        boolean openAfterImport,
+        boolean suppressAnalysisPrompt,
+        MessageLog messageLog,
+        PluginTool pluginTool
+    ) throws Exception {
         ProgramLoader.Builder loader = ProgramLoader.builder()
             .source(file)
             .project(project)
@@ -262,8 +350,7 @@ public class ImportFileTool implements McpTool {
 
         try (LoadResults<Program> loadResults = loader.load()) {
             if (loadResults.size() == 0) {
-                return textResult("Import failed - Ghidra could not detect the file format." +
-                    formatLog(messageLog));
+                return textResult("Import failed - Ghidra could not detect the file format." + formatLog(messageLog));
             }
 
             Program importedProgram = getPrimaryProgram(loadResults);
@@ -276,9 +363,7 @@ public class ImportFileTool implements McpTool {
                 result.append(openInCodeBrowser(pluginTool, importedProgram, suppressAnalysisPrompt));
             }
 
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(result.toString())
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
         }
     }
 
@@ -297,33 +382,33 @@ public class ImportFileTool implements McpTool {
         int txId = program.startTransaction("Set Image Base");
         try {
             long addrValue = parseHex(baseAddrStr);
-            Address baseAddr = program.getAddressFactory()
-                .getDefaultAddressSpace().getAddress(addrValue);
+            Address baseAddr = program.getAddressFactory().getDefaultAddressSpace().getAddress(addrValue);
             program.setImageBase(baseAddr, true);
             program.endTransaction(txId, true);
         } catch (Exception e) {
             program.endTransaction(txId, false);
-            Msg.warn(ImportFileTool.class, "Failed to set image base to " +
-                baseAddrStr + ": " + e.getMessage());
+            Msg.warn(ImportFileTool.class, "Failed to set image base to " + baseAddrStr + ": " + e.getMessage());
         }
     }
 
-    private static String openInCodeBrowser(PluginTool pluginTool, Program program,
-                                            boolean suppressAnalysisPrompt) {
+    private static String openInCodeBrowser(PluginTool pluginTool, Program program, boolean suppressAnalysisPrompt) {
         ProgramManager pm = pluginTool.getService(ProgramManager.class);
         if (pm != null) {
             if (suppressAnalysisPrompt) {
                 AnalysisUtils.setAskToAnalyze(program, false);
             }
             pm.openProgram(program);
-            return "  Opened in CodeBrowser: yes\n" +
-                   "  Should Ask To Analyze: " + AnalysisUtils.shouldAskToAnalyze(program) + "\n";
+            return (
+                "  Opened in CodeBrowser: yes\n" +
+                "  Should Ask To Analyze: " +
+                AnalysisUtils.shouldAskToAnalyze(program) +
+                "\n"
+            );
         }
         return "  Opened in CodeBrowser: no (ProgramManager not available)\n";
     }
 
-    private static StringBuilder buildResultMessage(Program program, String folderPath,
-                                                     MessageLog messageLog) {
+    private static StringBuilder buildResultMessage(Program program, String folderPath, MessageLog messageLog) {
         StringBuilder sb = new StringBuilder();
         sb.append("Successfully imported: ").append(program.getName()).append("\n");
         sb.append("  Language: ").append(program.getLanguageID()).append("\n");
@@ -343,9 +428,7 @@ public class ImportFileTool implements McpTool {
     }
 
     private static McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 
     private static long parseHex(String value) {

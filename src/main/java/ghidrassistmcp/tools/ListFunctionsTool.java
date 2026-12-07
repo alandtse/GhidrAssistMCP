@@ -4,15 +4,14 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.FunctionIterator;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that lists functions with optional pattern filtering and pagination.
@@ -37,22 +36,29 @@ public class ListFunctionsTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "pattern", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "case_sensitive", new McpSchema.JsonSchema("boolean", null, null, null, null, null),
-                "offset", new McpSchema.JsonSchema("integer", null, null, null, null, null),
-                "limit", new McpSchema.JsonSchema("integer", null, null, null, null, null)
+                "pattern",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "case_sensitive",
+                new McpSchema.JsonSchema("boolean", null, null, null, null, null),
+                "offset",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null),
+                "limit",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null)
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         // Parse optional parameters
@@ -63,7 +69,7 @@ public class ListFunctionsTool implements McpTool {
         }
 
         int offset = 0;
-        int limit = 100;  // Default limit
+        int limit = 100; // Default limit
 
         if (arguments.get("offset") instanceof Number) {
             offset = ((Number) arguments.get("offset")).intValue();
@@ -73,9 +79,7 @@ public class ListFunctionsTool implements McpTool {
         }
 
         String result = listFunctions(currentProgram, pattern, caseSensitive, offset, limit);
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result).build();
     }
 
     private String listFunctions(Program program, String pattern, boolean caseSensitive, int offset, int limit) {
@@ -86,7 +90,10 @@ public class ListFunctionsTool implements McpTool {
 
         if (hasPattern) {
             result.append("Functions matching pattern: \"").append(pattern).append("\"");
-            result.append(" (case ").append(caseSensitive ? "sensitive" : "insensitive").append(")\n\n");
+            result
+                .append(" (case ")
+                .append(caseSensitive ? "sensitive" : "insensitive")
+                .append(")\n\n");
         } else {
             result.append("Functions in program:\n\n");
         }
@@ -114,10 +121,15 @@ public class ListFunctionsTool implements McpTool {
         // Apply offset and limit
         for (int i = offset; i < matchingFunctions.size() && count < limit; i++) {
             Function function = matchingFunctions.get(i);
-            result.append("- ").append(function.getName(true))
-                  .append(" @ ").append(function.getEntryPoint())
-                  .append(" (").append(function.getParameterCount()).append(" params)")
-                  .append("\n");
+            result
+                .append("- ")
+                .append(function.getName(true))
+                .append(" @ ")
+                .append(function.getEntryPoint())
+                .append(" (")
+                .append(function.getParameterCount())
+                .append(" params)")
+                .append("\n");
             count++;
         }
 

@@ -1,10 +1,7 @@
-/* 
- * 
+/*
+ *
  */
 package ghidrassistmcp.tools;
-
-import java.util.List;
-import java.util.Map;
 
 import ghidra.program.model.data.DataType;
 import ghidra.program.model.listing.Data;
@@ -12,68 +9,76 @@ import ghidra.program.model.listing.DataIterator;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that lists defined data in the program.
  */
 public class ListDataTool implements McpTool {
-    
+
     @Override
     public String getName() {
         return "get_data_vars";
     }
-    
+
     @Override
     public String getDescription() {
         return "List defined data elements in the program";
     }
-    
+
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object", 
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "offset", new McpSchema.JsonSchema("integer", null, null, null, null, null),
-                "limit", new McpSchema.JsonSchema("integer", null, null, null, null, null),
-                "data_type_filter", new McpSchema.JsonSchema("string", null, null, null, null, null)
+                "offset",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null),
+                "limit",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null),
+                "data_type_filter",
+                new McpSchema.JsonSchema("string", null, null, null, null, null)
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
-    
+
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
-        
+
         // Parse optional parameters
         int offset = 0;
         int limit = 100; // Default limit
         String dataTypeFilter = (String) arguments.get("data_type_filter");
-        
+
         if (arguments.get("offset") instanceof Number) {
             offset = ((Number) arguments.get("offset")).intValue();
         }
         if (arguments.get("limit") instanceof Number) {
             limit = ((Number) arguments.get("limit")).intValue();
         }
-        
+
         StringBuilder result = new StringBuilder();
         result.append("Defined Data Elements");
         if (dataTypeFilter != null) {
             result.append(" (filtered by: ").append(dataTypeFilter).append(")");
         }
         result.append(":\n\n");
-        
+
         DataIterator dataIter = currentProgram.getListing().getDefinedData(true);
-        
+
         int count = 0;
         int totalCount = 0;
-        
+
         while (dataIter.hasNext()) {
             Data data = dataIter.next();
-            
+
             // Apply data type filter if specified
             if (dataTypeFilter != null) {
                 DataType dataType = data.getDataType();
@@ -81,14 +86,14 @@ public class ListDataTool implements McpTool {
                     continue;
                 }
             }
-            
+
             totalCount++;
-            
+
             // Apply offset
             if (totalCount <= offset) {
                 continue;
             }
-            
+
             // Apply limit to displayed results only; keep scanning for a true total.
             if (count < limit) {
                 DataType dataType = data.getDataType();
@@ -98,8 +103,7 @@ public class ListDataTool implements McpTool {
                     value = value.substring(0, 47) + "...";
                 }
 
-                result.append("@ ").append(data.getAddress())
-                      .append(" [").append(typeName).append("]");
+                result.append("@ ").append(data.getAddress()).append(" [").append(typeName).append("]");
 
                 if (data.hasStringValue()) {
                     result.append(" String: ").append(value != null ? value : "null");
@@ -116,7 +120,7 @@ public class ListDataTool implements McpTool {
                 count++;
             }
         }
-        
+
         if (totalCount == 0) {
             if (dataTypeFilter != null) {
                 result.append("No data elements found matching filter: ").append(dataTypeFilter);
@@ -129,9 +133,7 @@ public class ListDataTool implements McpTool {
                 result.append(" (offset: ").append(offset).append(")");
             }
         }
-        
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 }

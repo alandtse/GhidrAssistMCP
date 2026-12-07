@@ -3,17 +3,15 @@
  */
 package ghidrassistmcp.resources;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import ghidra.program.model.listing.Function;
+import ghidra.program.model.listing.Program;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-
-import ghidra.program.model.listing.Function;
-import ghidra.program.model.listing.Program;
 
 /**
  * Resource that provides a list of all functions in the program.
@@ -92,7 +90,6 @@ public class FunctionListResource implements McpResource {
             json.set("functions", functionsArray);
 
             return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(json);
-
         } catch (Exception e) {
             return "{\"error\": \"" + e.getMessage() + "\"}";
         }

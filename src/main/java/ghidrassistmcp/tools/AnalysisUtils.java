@@ -1,16 +1,5 @@
 package ghidrassistmcp.tools;
 
-import java.awt.Color;
-import java.awt.Font;
-import java.beans.PropertyEditor;
-import java.io.File;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager;
 import ghidra.framework.options.ActionTrigger;
 import ghidra.framework.options.CustomOption;
@@ -22,6 +11,16 @@ import ghidra.program.model.address.AddressSetView;
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
 import ghidra.util.task.TaskMonitor;
+import java.awt.Color;
+import java.awt.Font;
+import java.beans.PropertyEditor;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import javax.swing.KeyStroke;
 
 final class AnalysisUtils {
@@ -29,8 +28,7 @@ final class AnalysisUtils {
     static final String MODE_FULL = "full";
     static final String MODE_CHANGES = "changes";
 
-    private AnalysisUtils() {
-    }
+    private AnalysisUtils() {}
 
     static AutoAnalysisManager getManager(Program program) {
         return AutoAnalysisManager.getAnalysisManager(program);
@@ -82,8 +80,7 @@ final class AnalysisUtils {
             String defaultValue = safeDefaultValue(options, name);
             String description = safeDescription(options, name);
             boolean isDefault = value.equals(defaultValue);
-            snapshots.add(new OptionSnapshot(name, type.toString(), value, defaultValue,
-                description, isDefault));
+            snapshots.add(new OptionSnapshot(name, type.toString(), value, defaultValue, description, isDefault));
         }
         snapshots.sort(Comparator.comparing(o -> o.name, String.CASE_INSENSITIVE_ORDER));
         return snapshots;
@@ -139,8 +136,13 @@ final class AnalysisUtils {
         }
     }
 
-    static String runAnalysis(Program program, String mode, AddressSetView restrictSet,
-                              Map<String, Object> optionOverrides, TaskMonitor monitor) {
+    static String runAnalysis(
+        Program program,
+        String mode,
+        AddressSetView restrictSet,
+        Map<String, Object> optionOverrides,
+        TaskMonitor monitor
+    ) {
         TaskMonitor activeMonitor = monitor != null ? monitor : TaskMonitor.DUMMY;
         activeMonitor.setMessage("Applying analysis options");
         List<String> optionErrors = applyAnalysisOptions(program, optionOverrides);
@@ -171,13 +173,17 @@ final class AnalysisUtils {
         sb.append("Analysis completed for ").append(program.getName()).append("\n");
         sb.append("  Mode: ").append(normalizedMode).append("\n");
         if (restrictSet != null && !restrictSet.isEmpty()) {
-            sb.append("  Restricted Range: ").append(restrictSet.getMinAddress())
-              .append(" - ").append(restrictSet.getMaxAddress()).append("\n");
+            sb.append("  Restricted Range: ")
+                .append(restrictSet.getMinAddress())
+                .append(" - ")
+                .append(restrictSet.getMaxAddress())
+                .append("\n");
         } else {
             sb.append("  Restricted Range: none\n");
         }
         sb.append("  Option Overrides: ")
-          .append(optionOverrides != null ? optionOverrides.size() : 0).append("\n");
+            .append(optionOverrides != null ? optionOverrides.size() : 0)
+            .append("\n");
         sb.append("  Duration: ").append(elapsed).append("ms\n");
         sb.append("  Analyzed Flag: ").append(isAnalyzed(program)).append("\n");
         sb.append("  Should Ask To Analyze: ").append(shouldAskToAnalyze(program));
@@ -196,12 +202,10 @@ final class AnalysisUtils {
     }
 
     static AddressSet parseRange(Program program, String startAddress, String endAddress) {
-        if ((startAddress == null || startAddress.isBlank()) &&
-            (endAddress == null || endAddress.isBlank())) {
+        if ((startAddress == null || startAddress.isBlank()) && (endAddress == null || endAddress.isBlank())) {
             return null;
         }
-        if (startAddress == null || startAddress.isBlank() ||
-            endAddress == null || endAddress.isBlank()) {
+        if (startAddress == null || startAddress.isBlank() || endAddress == null || endAddress.isBlank()) {
             throw new IllegalArgumentException("Both start_address and end_address are required for range analysis.");
         }
 
@@ -275,38 +279,53 @@ final class AnalysisUtils {
                     setEnum(options, optionName, optionValue.toString());
                     break;
                 case KEYSTROKE_TYPE:
-                    options.putObject(optionName,
-                        (KeyStroke) convertOptionValue(options, optionName, optionType, optionValue));
+                    options.putObject(
+                        optionName,
+                        (KeyStroke) convertOptionValue(options, optionName, optionType, optionValue)
+                    );
                     break;
                 case FONT_TYPE:
-                    options.setFont(optionName,
-                        (Font) convertOptionValue(options, optionName, optionType, optionValue));
+                    options.setFont(
+                        optionName,
+                        (Font) convertOptionValue(options, optionName, optionType, optionValue)
+                    );
                     break;
                 case DATE_TYPE:
-                    options.setDate(optionName,
-                        (Date) convertOptionValue(options, optionName, optionType, optionValue));
+                    options.setDate(
+                        optionName,
+                        (Date) convertOptionValue(options, optionName, optionType, optionValue)
+                    );
                     break;
                 case BYTE_ARRAY_TYPE:
                     options.setByteArray(optionName, asByteArray(options, optionName, optionValue));
                     break;
                 case COLOR_TYPE:
-                    options.setColor(optionName,
-                        (Color) convertOptionValue(options, optionName, optionType, optionValue));
+                    options.setColor(
+                        optionName,
+                        (Color) convertOptionValue(options, optionName, optionType, optionValue)
+                    );
                     break;
                 case FILE_TYPE:
-                    options.setFile(optionName,
-                        (File) convertOptionValue(options, optionName, optionType, optionValue));
+                    options.setFile(
+                        optionName,
+                        (File) convertOptionValue(options, optionName, optionType, optionValue)
+                    );
                     break;
                 case ACTION_TRIGGER:
-                    options.setActionTrigger(optionName,
-                        (ActionTrigger) convertOptionValue(options, optionName, optionType, optionValue));
+                    options.setActionTrigger(
+                        optionName,
+                        (ActionTrigger) convertOptionValue(options, optionName, optionType, optionValue)
+                    );
                     break;
                 case CUSTOM_TYPE:
                     Object customValue = convertOptionValue(options, optionName, optionType, optionValue);
                     if (!(customValue instanceof CustomOption customOption)) {
-                        return "Custom option " + optionName +
+                        return (
+                            "Custom option " +
+                            optionName +
                             " could not be converted. This option requires a registered property editor " +
-                            "or a Ghidra CustomOption string representation.";
+                            "or a Ghidra CustomOption string representation."
+                        );
                     }
                     options.setCustomOption(optionName, customOption);
                     break;
@@ -322,8 +341,12 @@ final class AnalysisUtils {
         }
     }
 
-    private static Object convertOptionValue(Options options, String optionName, OptionType optionType,
-                                             Object optionValue) {
+    private static Object convertOptionValue(
+        Options options,
+        String optionName,
+        OptionType optionType,
+        Object optionValue
+    ) {
         if (optionType.isCompatible(optionValue)) {
             return optionValue;
         }
@@ -347,8 +370,9 @@ final class AnalysisUtils {
 
         Object converted = optionType.convertStringToObject(text);
         if (!optionType.isCompatible(converted)) {
-            throw new IllegalArgumentException("Converted value for " + optionName +
-                " is not compatible with " + optionType + ".");
+            throw new IllegalArgumentException(
+                "Converted value for " + optionName + " is not compatible with " + optionType + "."
+            );
         }
         return converted;
     }
@@ -441,6 +465,7 @@ final class AnalysisUtils {
     }
 
     static class OptionSnapshot {
+
         final String name;
         final String type;
         final String value;
@@ -448,8 +473,14 @@ final class AnalysisUtils {
         final String description;
         final boolean isDefault;
 
-        OptionSnapshot(String name, String type, String value, String defaultValue,
-                       String description, boolean isDefault) {
+        OptionSnapshot(
+            String name,
+            String type,
+            String value,
+            String defaultValue,
+            String description,
+            boolean isDefault
+        ) {
             this.name = name;
             this.type = type;
             this.value = value;

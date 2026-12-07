@@ -3,13 +3,12 @@
  */
 package ghidrassistmcp.resources;
 
+import ghidra.program.model.listing.Program;
+import ghidra.util.Msg;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-
-import ghidra.program.model.listing.Program;
-import ghidra.util.Msg;
 
 /**
  * Registry for MCP resources that can be queried by clients.

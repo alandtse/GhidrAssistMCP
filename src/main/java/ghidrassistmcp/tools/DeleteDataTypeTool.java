@@ -3,12 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.data.CategoryPath;
 import ghidra.program.model.data.DataType;
 import ghidra.program.model.data.DataTypeManager;
@@ -17,6 +11,11 @@ import ghidra.util.Msg;
 import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that deletes a data type from the program's DataTypeManager.
@@ -40,18 +39,27 @@ public class DeleteDataTypeTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Delete a data type by name (optionally scoped by category). " +
-               "If multiple types share the same name in different categories, you must provide category or use a full path name.";
+        return (
+            "Delete a data type by name (optionally scoped by category). " +
+            "If multiple types share the same name in different categories, you must provide category or use a full path name."
+        );
     }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "name", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "category", new McpSchema.JsonSchema("string", null, null, null, null, null)
+                "name",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "category",
+                new McpSchema.JsonSchema("string", null, null, null, null, null)
             ),
-            List.of("name"), null, null, null);
+            List.of("name"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -60,18 +68,18 @@ public class DeleteDataTypeTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram, GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String name = (String) arguments.get("name");
         if (name == null || name.trim().isEmpty()) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("name parameter is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("name parameter is required").build();
         }
         name = name.trim();
 
@@ -87,9 +95,7 @@ public class DeleteDataTypeTool implements McpTool {
 
         ResolveResult resolved = resolveTargetDataType(dtm, name, category);
         if (!resolved.ok) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(resolved.message)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(resolved.message).build();
         }
 
         DataType target = resolved.dataType;
@@ -104,8 +110,13 @@ public class DeleteDataTypeTool implements McpTool {
         try {
             if (target.getDataTypeManager() != dtm) {
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Refusing to delete data type '" + target.getName() + "' because it is not owned by this program's DataTypeManager " +
-                                    "(likely a built-in or archived type). Resolved path: " + safePath(target))
+                    .addTextContent(
+                        "Refusing to delete data type '" +
+                            target.getName() +
+                            "' because it is not owned by this program's DataTypeManager " +
+                            "(likely a built-in or archived type). Resolved path: " +
+                            safePath(target)
+                    )
                     .build();
             }
         } catch (Exception e) {
@@ -118,8 +129,14 @@ public class DeleteDataTypeTool implements McpTool {
             boolean removed = dtm.remove(target);
             if (!removed) {
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Failed to delete data type '" + target.getName() + "' at " + safePath(target) + ". " +
-                                    "It may be built-in, read-only, or still referenced by other types/uses.")
+                    .addTextContent(
+                        "Failed to delete data type '" +
+                            target.getName() +
+                            "' at " +
+                            safePath(target) +
+                            ". " +
+                            "It may be built-in, read-only, or still referenced by other types/uses."
+                    )
                     .build();
             }
 
@@ -134,15 +151,14 @@ public class DeleteDataTypeTool implements McpTool {
         } catch (Exception e) {
             String msg = "Error deleting data type '" + name + "': " + e.getMessage();
             Msg.error(this, msg, e);
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(msg)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(msg).build();
         } finally {
             currentProgram.endTransaction(txId, committed);
         }
     }
 
     private static class ResolveResult {
+
         final boolean ok;
         final DataType dataType;
         final String message;
@@ -216,10 +232,17 @@ public class DeleteDataTypeTool implements McpTool {
         }
 
         StringBuilder msg = new StringBuilder();
-        msg.append("Ambiguous data type name '").append(name).append("': found ")
-           .append(matches.size()).append(" matches in ").append(byCategory.size()).append(" categories.\n")
-           .append("Please provide 'category' to select the exact type, or pass a full path as 'name' (starting with '/').\n\n")
-           .append("Candidate categories:\n");
+        msg.append("Ambiguous data type name '")
+            .append(name)
+            .append("': found ")
+            .append(matches.size())
+            .append(" matches in ")
+            .append(byCategory.size())
+            .append(" categories.\n")
+            .append(
+                "Please provide 'category' to select the exact type, or pass a full path as 'name' (starting with '/').\n\n"
+            )
+            .append("Candidate categories:\n");
 
         int shown = 0;
         for (Map.Entry<String, Integer> e : byCategory.entrySet()) {

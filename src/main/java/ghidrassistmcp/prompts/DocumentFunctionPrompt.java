@@ -3,10 +3,6 @@
  */
 package ghidrassistmcp.prompts;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
@@ -14,6 +10,9 @@ import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.decompiler.DecompilerSession;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Prompt for generating documentation for a function.
@@ -39,11 +38,7 @@ public class DocumentFunctionPrompt implements McpPrompt {
     @Override
     public List<McpSchema.PromptArgument> getArguments() {
         return List.of(
-            new McpSchema.PromptArgument(
-                "function_name",
-                "Name or address of the function to document",
-                true
-            ),
+            new McpSchema.PromptArgument("function_name", "Name or address of the function to document", true),
             new McpSchema.PromptArgument(
                 "format",
                 "Documentation format: doxygen, markdown, or plain (default: doxygen)",
@@ -60,17 +55,21 @@ public class DocumentFunctionPrompt implements McpPrompt {
         if (functionIdentifier == null || functionIdentifier.isEmpty()) {
             return new McpSchema.GetPromptResult(
                 "Error: function_name argument is required",
-                List.of(new McpSchema.PromptMessage(
-                    McpSchema.Role.USER,
-                    new McpSchema.TextContent("Error: function_name argument is required")
-                ))
+                List.of(
+                    new McpSchema.PromptMessage(
+                        McpSchema.Role.USER,
+                        new McpSchema.TextContent("Error: function_name argument is required")
+                    )
+                )
             );
         }
 
         StringBuilder context = new StringBuilder();
         context.append("# Function Documentation Request\n\n");
-        context.append("Please generate comprehensive documentation for the following function in **")
-               .append(format).append("** format.\n\n");
+        context
+            .append("Please generate comprehensive documentation for the following function in **")
+            .append(format)
+            .append("** format.\n\n");
 
         if (program != null) {
             Function function = findFunction(program, functionIdentifier);
@@ -89,8 +88,12 @@ public class DocumentFunctionPrompt implements McpPrompt {
                     context.append("No parameters.\n\n");
                 } else {
                     for (var param : params) {
-                        context.append("- **").append(param.getName()).append("** (")
-                               .append(param.getDataType().getName()).append(")\n");
+                        context
+                            .append("- **")
+                            .append(param.getName())
+                            .append("** (")
+                            .append(param.getDataType().getName())
+                            .append(")\n");
                     }
                     context.append("\n");
                 }
@@ -106,7 +109,6 @@ public class DocumentFunctionPrompt implements McpPrompt {
                     context.append(decompiled);
                     context.append("\n```\n\n");
                 }
-
             } else {
                 context.append("**Error**: Function '").append(functionIdentifier).append("' not found.\n\n");
             }
@@ -118,7 +120,9 @@ public class DocumentFunctionPrompt implements McpPrompt {
         context.append("Generate documentation that includes:\n\n");
         context.append("1. **Brief Description**: One-line summary of what the function does\n");
         context.append("2. **Detailed Description**: Full explanation of the function's purpose and behavior\n");
-        context.append("3. **Parameters**: Description of each parameter, its purpose, valid values, and constraints\n");
+        context.append(
+            "3. **Parameters**: Description of each parameter, its purpose, valid values, and constraints\n"
+        );
         context.append("4. **Return Value**: What the function returns and when\n");
         context.append("5. **Side Effects**: Any global state modifications or I/O operations\n");
         context.append("6. **Preconditions**: Requirements that must be met before calling\n");
@@ -142,15 +146,9 @@ public class DocumentFunctionPrompt implements McpPrompt {
         }
 
         List<McpSchema.PromptMessage> messages = new ArrayList<>();
-        messages.add(new McpSchema.PromptMessage(
-            McpSchema.Role.USER,
-            new McpSchema.TextContent(context.toString())
-        ));
+        messages.add(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(context.toString())));
 
-        return new McpSchema.GetPromptResult(
-            "Document function: " + functionIdentifier,
-            messages
-        );
+        return new McpSchema.GetPromptResult("Document function: " + functionIdentifier, messages);
     }
 
     private Function findFunction(Program program, String identifier) {
@@ -173,8 +171,9 @@ public class DocumentFunctionPrompt implements McpPrompt {
 
     private String decompileFunction(Program program, Function function) {
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
             if (results.decompileCompleted()) {
                 return results.getDecompiledFunction().getC();
             }

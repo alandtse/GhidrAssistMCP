@@ -4,19 +4,17 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.ArrayList;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import ghidrassistmcp.decompiler.DecompilerService;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Batch version of {@code rename_symbol}.
@@ -59,23 +57,34 @@ public class RenameSymbolBatchTool implements McpTool {
     public McpSchema.JsonSchema getInputSchema() {
         // NOTE: McpSchema.JsonSchema doesn't have an 'items' field, so we represent arrays using raw Maps.
         Map<String, Object> renameItemProps = new HashMap<>();
-        renameItemProps.put("target_type", Map.of(
-            "type", "string",
-            "description", "What kind of symbol to rename",
-            "enum", List.of("function", "data", "variable")
-        ));
-        renameItemProps.put("identifier", Map.of(
-            "type", "string",
-            "description", "Target identifier (function: old function name; data: address string; variable: function name)"
-        ));
-        renameItemProps.put("new_name", Map.of(
-            "type", "string",
-            "description", "New symbol name (functions may be qualified like Namespace::Func)"
-        ));
-        renameItemProps.put("variable_name", Map.of(
-            "type", "string",
-            "description", "Required when target_type is 'variable': old local name to rename"
-        ));
+        renameItemProps.put(
+            "target_type",
+            Map.of(
+                "type",
+                "string",
+                "description",
+                "What kind of symbol to rename",
+                "enum",
+                List.of("function", "data", "variable")
+            )
+        );
+        renameItemProps.put(
+            "identifier",
+            Map.of(
+                "type",
+                "string",
+                "description",
+                "Target identifier (function: old function name; data: address string; variable: function name)"
+            )
+        );
+        renameItemProps.put(
+            "new_name",
+            Map.of("type", "string", "description", "New symbol name (functions may be qualified like Namespace::Func)")
+        );
+        renameItemProps.put(
+            "variable_name",
+            Map.of("type", "string", "description", "Required when target_type is 'variable': old local name to rename")
+        );
 
         Map<String, Object> renameItemSchema = new HashMap<>();
         renameItemSchema.put("type", "object");
@@ -96,9 +105,7 @@ public class RenameSymbolBatchTool implements McpTool {
     @SuppressWarnings("unchecked")
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         Object renamesObj = arguments.get("renames");
@@ -174,13 +181,19 @@ public class RenameSymbolBatchTool implements McpTool {
         }
 
         // Apply variable renames in batches per function (one decompile pass per function).
-        for (Map.Entry<String, List<RenameSymbolCore.VariableRenameRequest>> entry : variableRenamesByFunction.entrySet()) {
+        for (Map.Entry<
+            String,
+            List<RenameSymbolCore.VariableRenameRequest>
+        > entry : variableRenamesByFunction.entrySet()) {
             String functionName = entry.getKey();
             List<RenameSymbolCore.VariableRenameRequest> reqs = entry.getValue();
 
-            Map<Integer, RenameSymbolCore.RenameResult> perIndex =
-                RenameSymbolCore.renameVariablesBatch(currentProgram, functionName, reqs,
-                    decompilerService);
+            Map<Integer, RenameSymbolCore.RenameResult> perIndex = RenameSymbolCore.renameVariablesBatch(
+                currentProgram,
+                functionName,
+                reqs,
+                decompilerService
+            );
 
             for (RenameSymbolCore.VariableRenameRequest req : reqs) {
                 ObjectNode node = itemNodes.get(req.index);
@@ -207,8 +220,6 @@ public class RenameSymbolBatchTool implements McpTool {
         root.put("failed", failed);
         root.set("results", results);
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(root.toPrettyString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(root.toPrettyString()).build();
     }
 }

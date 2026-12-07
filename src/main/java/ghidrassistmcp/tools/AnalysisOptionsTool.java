@@ -1,5 +1,10 @@
 package ghidrassistmcp.tools;
 
+import ghidra.framework.preferences.Preferences;
+import ghidra.program.model.listing.Program;
+import ghidrassistmcp.GhidrAssistMCPBackend;
+import ghidrassistmcp.McpTool;
+import io.modelcontextprotocol.spec.McpSchema;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
@@ -9,12 +14,6 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
-
-import ghidra.framework.preferences.Preferences;
-import ghidra.program.model.listing.Program;
-import ghidrassistmcp.GhidrAssistMCPBackend;
-import ghidrassistmcp.McpTool;
-import io.modelcontextprotocol.spec.McpSchema;
 
 public class AnalysisOptionsTool implements McpTool {
 
@@ -27,8 +26,10 @@ public class AnalysisOptionsTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "List, set, reset, save, and apply Ghidra Auto Analysis options. " +
-            "Plugin-provided Auto Analyzers appear here when their analyzers are registered for the program.";
+        return (
+            "List, set, reset, save, and apply Ghidra Auto Analysis options. " +
+            "Plugin-provided Auto Analyzers appear here when their analyzers are registered for the program."
+        );
     }
 
     @Override
@@ -43,44 +44,85 @@ public class AnalysisOptionsTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("action", Map.of(
-                    "type", "string",
-                    "description", "Operation to perform",
-                    "enum", List.of("list", "set", "reset", "save_preset", "apply_preset", "list_presets", "delete_preset")
-                )),
-                Map.entry("filter", Map.of(
-                    "type", "string",
-                    "description", "For action='list': optional case-insensitive substring filter for option names"
-                )),
-                Map.entry("offset", Map.of(
-                    "type", "integer",
-                    "description", "For action='list': number of matching options to skip. Default: 0",
-                    "default", 0,
-                    "minimum", 0
-                )),
-                Map.entry("limit", Map.of(
-                    "type", "integer",
-                    "description", "For action='list': maximum options to return. Default: 200",
-                    "default", 200,
-                    "minimum", 1
-                )),
-                Map.entry("options", Map.of(
-                    "type", "object",
-                    "description", "For action='set' or 'save_preset': mapping of analysis option names to values"
-                )),
-                Map.entry("option_names", Map.of(
-                    "type", "array",
-                    "description", "For action='reset' or 'save_preset': list of analysis option names",
-                    "items", Map.of("type", "string")
-                )),
-                Map.entry("preset_name", Map.of(
-                    "type", "string",
-                    "description", "Preset name for save_preset/apply_preset/delete_preset"
-                ))
+                Map.entry(
+                    "action",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Operation to perform",
+                        "enum",
+                        List.of("list", "set", "reset", "save_preset", "apply_preset", "list_presets", "delete_preset")
+                    )
+                ),
+                Map.entry(
+                    "filter",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='list': optional case-insensitive substring filter for option names"
+                    )
+                ),
+                Map.entry(
+                    "offset",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='list': number of matching options to skip. Default: 0",
+                        "default",
+                        0,
+                        "minimum",
+                        0
+                    )
+                ),
+                Map.entry(
+                    "limit",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='list': maximum options to return. Default: 200",
+                        "default",
+                        200,
+                        "minimum",
+                        1
+                    )
+                ),
+                Map.entry(
+                    "options",
+                    Map.of(
+                        "type",
+                        "object",
+                        "description",
+                        "For action='set' or 'save_preset': mapping of analysis option names to values"
+                    )
+                ),
+                Map.entry(
+                    "option_names",
+                    Map.of(
+                        "type",
+                        "array",
+                        "description",
+                        "For action='reset' or 'save_preset': list of analysis option names",
+                        "items",
+                        Map.of("type", "string")
+                    )
+                ),
+                Map.entry(
+                    "preset_name",
+                    Map.of("type", "string", "description", "Preset name for save_preset/apply_preset/delete_preset")
+                )
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -89,8 +131,11 @@ public class AnalysisOptionsTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         String action = (String) arguments.get("action");
         if (action == null || action.isBlank()) {
             return textResult("action is required.");
@@ -112,8 +157,11 @@ public class AnalysisOptionsTool implements McpTool {
             case "save_preset" -> savePreset(arguments, currentProgram);
             case "apply_preset" -> applyPreset(arguments, currentProgram, backend);
             case "delete_preset" -> deletePreset(arguments);
-            default -> textResult("Invalid action: " + action +
-                ". Use list, set, reset, save_preset, apply_preset, list_presets, or delete_preset.");
+            default -> textResult(
+                "Invalid action: " +
+                    action +
+                    ". Use list, set, reset, save_preset, apply_preset, list_presets, or delete_preset."
+            );
         };
     }
 
@@ -124,7 +172,8 @@ public class AnalysisOptionsTool implements McpTool {
         int limit = numberArg(arguments.get("limit"), 200);
 
         List<AnalysisUtils.OptionSnapshot> allOptions = AnalysisUtils.listAnalysisOptions(program);
-        List<AnalysisUtils.OptionSnapshot> matches = allOptions.stream()
+        List<AnalysisUtils.OptionSnapshot> matches = allOptions
+            .stream()
             .filter(o -> normalizedFilter == null || o.name.toLowerCase().contains(normalizedFilter))
             .toList();
 
@@ -149,8 +198,11 @@ public class AnalysisOptionsTool implements McpTool {
             }
         }
 
-        sb.append("\nShowing ").append(Math.max(0, end - offset))
-          .append(" of ").append(matches.size()).append(" matching option(s)");
+        sb.append("\nShowing ")
+            .append(Math.max(0, end - offset))
+            .append(" of ")
+            .append(matches.size())
+            .append(" matching option(s)");
         if (offset > 0) {
             sb.append(" (offset ").append(offset).append(")");
         }
@@ -159,8 +211,11 @@ public class AnalysisOptionsTool implements McpTool {
         return textResult(sb.toString());
     }
 
-    private McpSchema.CallToolResult setOptions(Map<String, Object> arguments, Program program,
-                                                GhidrAssistMCPBackend backend) {
+    private McpSchema.CallToolResult setOptions(
+        Map<String, Object> arguments,
+        Program program,
+        GhidrAssistMCPBackend backend
+    ) {
         Map<String, Object> options = AnalysisUtils.objectMap(arguments.get("options"));
         if (options == null || options.isEmpty()) {
             return textResult("options object is required for action='set'.");
@@ -176,8 +231,11 @@ public class AnalysisOptionsTool implements McpTool {
         return textResult("Set " + options.size() + " analysis option(s) for " + program.getName() + ".");
     }
 
-    private McpSchema.CallToolResult resetOptions(Map<String, Object> arguments, Program program,
-                                                  GhidrAssistMCPBackend backend) {
+    private McpSchema.CallToolResult resetOptions(
+        Map<String, Object> arguments,
+        Program program,
+        GhidrAssistMCPBackend backend
+    ) {
         List<String> names = AnalysisUtils.stringList(arguments.get("option_names"));
         List<String> errors = AnalysisUtils.resetAnalysisOptions(program, names);
         if (!errors.isEmpty()) {
@@ -235,8 +293,11 @@ public class AnalysisOptionsTool implements McpTool {
         }
     }
 
-    private McpSchema.CallToolResult applyPreset(Map<String, Object> arguments, Program program,
-                                                 GhidrAssistMCPBackend backend) {
+    private McpSchema.CallToolResult applyPreset(
+        Map<String, Object> arguments,
+        Program program,
+        GhidrAssistMCPBackend backend
+    ) {
         String presetName = normalizePresetName(arguments.get("preset_name"));
         if (presetName == null) {
             return textResult("preset_name is required.");
@@ -254,14 +315,22 @@ public class AnalysisOptionsTool implements McpTool {
 
         List<String> errors = AnalysisUtils.applyAnalysisOptions(program, options);
         if (!errors.isEmpty()) {
-            return textResult("Failed to apply analysis preset '" + presetName + "':\n- " +
-                String.join("\n- ", errors));
+            return textResult(
+                "Failed to apply analysis preset '" + presetName + "':\n- " + String.join("\n- ", errors)
+            );
         }
         if (backend != null) {
             backend.clearCache();
         }
-        return textResult("Applied analysis preset '" + presetName + "' to " + program.getName() +
-            " (" + options.size() + " option(s)).");
+        return textResult(
+            "Applied analysis preset '" +
+                presetName +
+                "' to " +
+                program.getName() +
+                " (" +
+                options.size() +
+                " option(s))."
+        );
     }
 
     private McpSchema.CallToolResult listPresets() {
@@ -340,8 +409,6 @@ public class AnalysisOptionsTool implements McpTool {
     }
 
     private McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 }

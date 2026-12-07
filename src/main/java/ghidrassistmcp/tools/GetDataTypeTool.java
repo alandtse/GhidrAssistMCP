@@ -3,9 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.data.Array;
 import ghidra.program.model.data.BitFieldDataType;
 import ghidra.program.model.data.CategoryPath;
@@ -21,6 +18,8 @@ import ghidra.program.model.data.Union;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that retrieves detailed information about a specific data type,
@@ -35,37 +34,42 @@ public class GetDataTypeTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Get detailed information about a specific data type, including structure/union field layouts, " +
-               "enum values, typedef definitions, and type properties. " +
-               "Examples: " +
-               "1) Get a structure: {\"name\": \"mystruct\"} " +
-               "2) Get built-in type: {\"name\": \"int\"} " +
-               "3) Get with category: {\"name\": \"IMAGE_DOS_HEADER\", \"category\": \"/winnt.h\"}";
+        return (
+            "Get detailed information about a specific data type, including structure/union field layouts, " +
+            "enum values, typedef definitions, and type properties. " +
+            "Examples: " +
+            "1) Get a structure: {\"name\": \"mystruct\"} " +
+            "2) Get built-in type: {\"name\": \"int\"} " +
+            "3) Get with category: {\"name\": \"IMAGE_DOS_HEADER\", \"category\": \"/winnt.h\"}"
+        );
     }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "name", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "category", new McpSchema.JsonSchema("string", null, null, null, null, null)
+                "name",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "category",
+                new McpSchema.JsonSchema("string", null, null, null, null, null)
             ),
-            List.of("name"), null, null, null);
+            List.of("name"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String name = (String) arguments.get("name");
         if (name == null || name.trim().isEmpty()) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("name parameter is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("name parameter is required").build();
         }
 
         String category = (String) arguments.get("category");
@@ -98,8 +102,7 @@ public class GetDataTypeTool implements McpTool {
 
         if (dataType == null) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Data type not found: " + name +
-                    (category != null ? " in category: " + category : ""))
+                .addTextContent("Data type not found: " + name + (category != null ? " in category: " + category : ""))
                 .build();
         }
 
@@ -141,9 +144,7 @@ public class GetDataTypeTool implements McpTool {
             result.append("Display Name: ").append(dataType.getDisplayName()).append("\n");
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     private void formatStructure(Structure struct, StringBuilder result) {
@@ -160,15 +161,15 @@ public class GetDataTypeTool implements McpTool {
         }
 
         result.append("Fields:\n");
-        
+
         // Track consecutive undefined bytes for consolidation
         Integer undefinedStartOffset = null;
         int undefinedByteCount = 0;
-        
+
         for (DataTypeComponent comp : components) {
             String dataTypeName = comp.getDataType().getName();
             boolean isUndefined = dataTypeName.equalsIgnoreCase("undefined");
-            
+
             if (isUndefined) {
                 // Accumulate undefined bytes
                 if (undefinedStartOffset == null) {
@@ -178,18 +179,27 @@ public class GetDataTypeTool implements McpTool {
             } else {
                 // Flush any accumulated undefined bytes before processing this component
                 if (undefinedStartOffset != null) {
-                    result.append(String.format("  -- %d undefined bytes at 0x%04x --\n",
-                        undefinedByteCount, undefinedStartOffset));
+                    result.append(
+                        String.format(
+                            "  -- %d undefined bytes at 0x%04x --\n",
+                            undefinedByteCount,
+                            undefinedStartOffset
+                        )
+                    );
                     undefinedStartOffset = null;
                     undefinedByteCount = 0;
                 }
-                
+
                 // Output the non-undefined component
-                result.append(String.format("  +0x%04x [%3d] %-20s %s",
-                    comp.getOffset(),
-                    comp.getLength(),
-                    dataTypeName,
-                    comp.getFieldName() != null ? comp.getFieldName() : "(unnamed)"));
+                result.append(
+                    String.format(
+                        "  +0x%04x [%3d] %-20s %s",
+                        comp.getOffset(),
+                        comp.getLength(),
+                        dataTypeName,
+                        comp.getFieldName() != null ? comp.getFieldName() : "(unnamed)"
+                    )
+                );
 
                 if (comp instanceof BitFieldDataType) {
                     BitFieldDataType bf = (BitFieldDataType) comp;
@@ -204,11 +214,12 @@ public class GetDataTypeTool implements McpTool {
                 result.append("\n");
             }
         }
-        
+
         // Flush any remaining undefined bytes at the end
         if (undefinedStartOffset != null) {
-            result.append(String.format("  -- %d undefined bytes at 0x%04x --\n",
-                undefinedByteCount, undefinedStartOffset));
+            result.append(
+                String.format("  -- %d undefined bytes at 0x%04x --\n", undefinedByteCount, undefinedStartOffset)
+            );
         }
     }
 
@@ -223,10 +234,14 @@ public class GetDataTypeTool implements McpTool {
 
         result.append("Fields:\n");
         for (DataTypeComponent comp : components) {
-            result.append(String.format("  [%3d] %-20s %s",
-                comp.getLength(),
-                comp.getDataType().getName(),
-                comp.getFieldName() != null ? comp.getFieldName() : "(unnamed)"));
+            result.append(
+                String.format(
+                    "  [%3d] %-20s %s",
+                    comp.getLength(),
+                    comp.getDataType().getName(),
+                    comp.getFieldName() != null ? comp.getFieldName() : "(unnamed)"
+                )
+            );
 
             String comment = comp.getComment();
             if (comment != null && !comment.isEmpty()) {

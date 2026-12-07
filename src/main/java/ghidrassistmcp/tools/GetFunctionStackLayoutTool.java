@@ -1,8 +1,5 @@
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
@@ -10,23 +7,36 @@ import ghidra.program.model.listing.StackFrame;
 import ghidra.program.model.listing.Variable;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 public class GetFunctionStackLayoutTool implements McpTool {
 
     @Override
-    public boolean isCacheable() { return true; }
+    public boolean isCacheable() {
+        return true;
+    }
 
     @Override
-    public String getName() { return "get_function_stack_layout"; }
+    public String getName() {
+        return "get_function_stack_layout";
+    }
 
     @Override
-    public String getDescription() { return "Get the stack frame layout for a function"; }
+    public String getDescription() {
+        return "Get the stack frame layout for a function";
+    }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of("function_name_or_address", Map.of("type", "string", "description", "Function name or address")),
-            List.of("function_name_or_address"), null, null, null);
+            List.of("function_name_or_address"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -42,17 +52,24 @@ public class GetFunctionStackLayoutTool implements McpTool {
 
         Function function = findFunction(currentProgram, identifier);
         if (function == null) {
-            return McpSchema.CallToolResult.builder().addTextContent("Function not found: " + identifier).build();
+            return McpSchema.CallToolResult.builder()
+                .addTextContent("Function not found: " + identifier)
+                .build();
         }
 
         StackFrame stackFrame = function.getStackFrame();
         if (stackFrame == null) {
-            return McpSchema.CallToolResult.builder().addTextContent("No stack frame for: " + identifier).build();
+            return McpSchema.CallToolResult.builder()
+                .addTextContent("No stack frame for: " + identifier)
+                .build();
         }
 
         StringBuilder sb = new StringBuilder();
-        sb.append("Stack Layout for: ").append(function.getName(true))
-          .append(" @ ").append(function.getEntryPoint()).append("\n");
+        sb.append("Stack Layout for: ")
+            .append(function.getName(true))
+            .append(" @ ")
+            .append(function.getEntryPoint())
+            .append("\n");
         sb.append("Frame size: ").append(stackFrame.getFrameSize()).append(" bytes\n");
         sb.append("Return address offset: ").append(stackFrame.getReturnAddressOffset()).append("\n\n");
 
@@ -62,11 +79,15 @@ public class GetFunctionStackLayoutTool implements McpTool {
         } else {
             sb.append("Stack Variables:\n");
             for (Variable var : vars) {
-                sb.append(String.format("  [%+5d] %-20s %-15s %s\n",
-                    var.getStackOffset(),
-                    var.getDataType().getName(),
-                    var.getName(),
-                    var.getComment() != null ? "// " + var.getComment() : ""));
+                sb.append(
+                    String.format(
+                        "  [%+5d] %-20s %-15s %s\n",
+                        var.getStackOffset(),
+                        var.getDataType().getName(),
+                        var.getName(),
+                        var.getComment() != null ? "// " + var.getComment() : ""
+                    )
+                );
             }
         }
 
@@ -80,7 +101,9 @@ public class GetFunctionStackLayoutTool implements McpTool {
                 Function f = program.getFunctionManager().getFunctionAt(addr);
                 if (f != null) return f;
             }
-        } catch (Exception e) { /* not an address */ }
+        } catch (Exception e) {
+            /* not an address */
+        }
         return FunctionLookup.findByName(program, identifier);
     }
 }

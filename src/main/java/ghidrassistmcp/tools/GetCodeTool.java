@@ -4,10 +4,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.CommentType;
@@ -20,11 +16,14 @@ import ghidra.program.model.pcode.PcodeBlockBasic;
 import ghidra.program.model.pcode.PcodeOp;
 import ghidra.program.model.pcode.PcodeOpAST;
 import ghidra.util.task.TaskMonitor;
-import ghidrassistmcp.McpTool;
 import ghidrassistmcp.GhidrAssistMCPBackend;
+import ghidrassistmcp.McpTool;
 import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.decompiler.DecompilerSession;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that gets code representation of a function in various formats.
@@ -50,8 +49,11 @@ public class GetCodeTool implements McpTool {
     }
 
     @Override
-    public String getCacheDiscriminator(Map<String, Object> arguments, Program currentProgram,
-            GhidrAssistMCPBackend backend) {
+    public String getCacheDiscriminator(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         String format = (String) arguments.get("format");
         if (format != null && format.equalsIgnoreCase("disassembly")) {
             return "disassembly";
@@ -71,32 +73,46 @@ public class GetCodeTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "function", Map.of(
-                    "type", "string",
-                    "description", "Function identifier (name, qualified name like Namespace::Func, or address like 0x401000)"
+                "function",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Function identifier (name, qualified name like Namespace::Func, or address like 0x401000)"
                 ),
-                "format", Map.of(
-                    "type", "string",
-                    "description", "Output format for the requested function",
-                    "enum", List.of("decompiler", "disassembly", "pcode")
+                "format",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Output format for the requested function",
+                    "enum",
+                    List.of("decompiler", "disassembly", "pcode")
                 ),
-                "raw", Map.of(
-                    "type", "boolean",
-                    "description", "Optional: Only affects format 'pcode' (raw pcode ops vs grouped by basic blocks)",
-                    "default", false
+                "raw",
+                Map.of(
+                    "type",
+                    "boolean",
+                    "description",
+                    "Optional: Only affects format 'pcode' (raw pcode ops vs grouped by basic blocks)",
+                    "default",
+                    false
                 )
             ),
-            List.of("function", "format"), null, null, null);
+            List.of("function", "format"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String functionIdentifier = (String) arguments.get("function");
@@ -104,9 +120,7 @@ public class GetCodeTool implements McpTool {
         boolean raw = Boolean.TRUE.equals(arguments.get("raw"));
 
         if (functionIdentifier == null || functionIdentifier.isEmpty()) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("function parameter is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("function parameter is required").build();
         }
 
         if (format == null || format.isEmpty()) {
@@ -150,8 +164,9 @@ public class GetCodeTool implements McpTool {
      */
     private McpSchema.CallToolResult getDecompiledCode(Program program, Function function) {
         try (DecompilerSession session = decompilerService.open(function.getProgram())) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
 
             if (results.isTimedOut()) {
                 return McpSchema.CallToolResult.builder()
@@ -161,7 +176,9 @@ public class GetCodeTool implements McpTool {
 
             if (results.isValid() == false) {
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Decompilation error for function " + function.getName(true) + ": " + results.getErrorMessage())
+                    .addTextContent(
+                        "Decompilation error for function " + function.getName(true) + ": " + results.getErrorMessage()
+                    )
                     .build();
             }
 
@@ -176,7 +193,6 @@ public class GetCodeTool implements McpTool {
             return McpSchema.CallToolResult.builder()
                 .addTextContent("Decompiled function " + function.getName(true) + ":\n\n" + decompiledCode)
                 .build();
-
         } catch (Exception e) {
             return McpSchema.CallToolResult.builder()
                 .addTextContent("Error decompiling function " + function.getName(true) + ": " + e.getMessage())
@@ -224,9 +240,7 @@ public class GetCodeTool implements McpTool {
 
         result.append("\nTotal instructions: ").append(instructionCount);
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     /**
@@ -234,12 +248,17 @@ public class GetCodeTool implements McpTool {
      */
     private McpSchema.CallToolResult getPcodeRepresentation(Program program, Function function, boolean raw) {
         StringBuilder result = new StringBuilder();
-        result.append("P-Code for: ").append(function.getName(true))
-              .append(" @ ").append(function.getEntryPoint()).append("\n\n");
+        result
+            .append("P-Code for: ")
+            .append(function.getName(true))
+            .append(" @ ")
+            .append(function.getEntryPoint())
+            .append("\n\n");
 
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
 
             if (!results.decompileCompleted()) {
                 return McpSchema.CallToolResult.builder()
@@ -261,8 +280,7 @@ public class GetCodeTool implements McpTool {
                 Iterator<PcodeOpAST> ops = highFunction.getPcodeOps();
                 while (ops.hasNext()) {
                     PcodeOpAST op = ops.next();
-                    result.append(op.getSeqnum().getTarget()).append(": ")
-                          .append(op.toString()).append("\n");
+                    result.append(op.getSeqnum().getTarget()).append(": ").append(op.toString()).append("\n");
                 }
                 result.append("```\n");
             } else {
@@ -272,8 +290,12 @@ public class GetCodeTool implements McpTool {
 
                 for (var block : blocks) {
                     if (block instanceof PcodeBlockBasic basicBlock) {
-                        result.append("### Block ").append(basicBlock.getIndex())
-                              .append(" @ ").append(basicBlock.getStart()).append("\n");
+                        result
+                            .append("### Block ")
+                            .append(basicBlock.getIndex())
+                            .append(" @ ")
+                            .append(basicBlock.getStart())
+                            .append("\n");
                         result.append("```\n");
 
                         Iterator<PcodeOp> blockOps = basicBlock.getIterator();
@@ -293,12 +315,9 @@ public class GetCodeTool implements McpTool {
 
             var blocks = highFunction.getBasicBlocks();
             result.append("- Basic Blocks: ").append(blocks.size()).append("\n");
-
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     /**

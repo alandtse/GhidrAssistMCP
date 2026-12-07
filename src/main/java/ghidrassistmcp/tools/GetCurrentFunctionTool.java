@@ -3,9 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
@@ -13,6 +10,8 @@ import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.GhidrAssistMCPPlugin;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that gets the current function in Ghidra.
@@ -31,31 +30,31 @@ public class GetCurrentFunctionTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
-            Map.of(),
-            List.of(), null, null, null);
+        return new McpSchema.JsonSchema("object", Map.of(), List.of(), null, null, null);
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         // Fallback for when backend reference is not available
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         return McpSchema.CallToolResult.builder()
-            .addTextContent("Current function functionality requires UI context. Use get_function_by_address with specific addresses instead.")
+            .addTextContent(
+                "Current function functionality requires UI context. Use get_function_by_address with specific addresses instead."
+            )
             .build();
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram, GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         // Get the active plugin for UI context
@@ -81,8 +80,12 @@ public class GetCurrentFunctionTool implements McpTool {
         result.append("Current Function Information:\n\n");
         result.append("Name: ").append(currentFunction.getName(true)).append("\n");
         result.append("Entry Point: ").append(currentFunction.getEntryPoint()).append("\n");
-        result.append("Address Range: ").append(currentFunction.getBody().getMinAddress())
-              .append(" - ").append(currentFunction.getBody().getMaxAddress()).append("\n");
+        result
+            .append("Address Range: ")
+            .append(currentFunction.getBody().getMinAddress())
+            .append(" - ")
+            .append(currentFunction.getBody().getMaxAddress())
+            .append("\n");
         result.append("Parameter Count: ").append(currentFunction.getParameterCount()).append("\n");
         result.append("Calling Convention: ").append(currentFunction.getCallingConventionName()).append("\n");
 
@@ -92,8 +95,6 @@ public class GetCurrentFunctionTool implements McpTool {
             result.append("Signature: ").append(signature).append("\n");
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 }

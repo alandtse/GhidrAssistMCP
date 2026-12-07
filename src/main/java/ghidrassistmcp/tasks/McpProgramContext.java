@@ -13,7 +13,6 @@ import java.util.Objects;
  * @param fileId the Ghidra domain file identifier
  */
 public record McpProgramContext(String programName, String projectPath, String fileId) {
-
     private static final McpProgramContext EMPTY = new McpProgramContext(null, null, null);
 
     public McpProgramContext {

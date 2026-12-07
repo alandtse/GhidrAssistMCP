@@ -3,11 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.io.ByteArrayOutputStream;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.plugin.assembler.Assembler;
 import ghidra.app.plugin.assembler.Assemblers;
 import ghidra.app.plugin.assembler.AssemblySemanticException;
@@ -19,6 +14,10 @@ import ghidra.program.model.mem.Memory;
 import ghidra.program.model.mem.MemoryAccessException;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Uses Ghidra's assembler to convert assembly text to bytes and optionally patch the program.
@@ -32,8 +31,10 @@ public class AssembleCodeTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Assemble instruction text at an address and optionally patch it into program memory. " +
-            "Example: {\"address\":\"0x401000\",\"code\":\"NOP\",\"patch\":true}";
+        return (
+            "Assemble instruction text at an address and optionally patch it into program memory. " +
+            "Example: {\"address\":\"0x401000\",\"code\":\"NOP\",\"patch\":true}"
+        );
     }
 
     @Override
@@ -53,22 +54,43 @@ public class AssembleCodeTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "address", Map.of(
-                    "type", "string",
-                    "description", "Address where the assembly should be encoded (e.g. '0x401000' or '401000')"),
-                "code", Map.of(
-                    "type", "string",
-                    "description", "Assembly instruction text. May be a single instruction or newline-separated block."),
-                "patch", Map.of(
-                    "type", "boolean",
-                    "description", "If true, patch assembled bytes into the program. If false, only return bytes. Default: true"),
-                "clear_code_units", Map.of(
-                    "type", "boolean",
-                    "description", "When patching, clear existing instructions/data across the assembled range first. Default: true")
+                "address",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Address where the assembly should be encoded (e.g. '0x401000' or '401000')"
+                ),
+                "code",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Assembly instruction text. May be a single instruction or newline-separated block."
+                ),
+                "patch",
+                Map.of(
+                    "type",
+                    "boolean",
+                    "description",
+                    "If true, patch assembled bytes into the program. If false, only return bytes. Default: true"
+                ),
+                "clear_code_units",
+                Map.of(
+                    "type",
+                    "boolean",
+                    "description",
+                    "When patching, clear existing instructions/data across the assembled range first. Default: true"
+                )
             ),
-            List.of("address", "code"), null, null, null);
+            List.of("address", "code"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -128,7 +150,9 @@ public class AssembleCodeTool implements McpTool {
         }
 
         if (!patch) {
-            return textResult(buildResult("Assembled", address, assembled.endAddress, assembled.bytes, null, false, lines));
+            return textResult(
+                buildResult("Assembled", address, assembled.endAddress, assembled.bytes, null, false, lines)
+            );
         }
 
         byte[] oldBytes = new byte[assembled.bytes.length];
@@ -163,8 +187,17 @@ public class AssembleCodeTool implements McpTool {
             return textResult("Patch failed: " + e.getMessage());
         }
 
-        return textResult(buildResult("Assembled and patched", address, assembled.endAddress,
-            assembled.bytes, oldBytes, clearCodeUnits, lines));
+        return textResult(
+            buildResult(
+                "Assembled and patched",
+                address,
+                assembled.endAddress,
+                assembled.bytes,
+                oldBytes,
+                clearCodeUnits,
+                lines
+            )
+        );
     }
 
     private static String[] parseLines(String code) {
@@ -179,7 +212,8 @@ public class AssembleCodeTool implements McpTool {
     }
 
     private static AssembledBlock assembleBytes(Assembler assembler, Address address, String[] lines)
-            throws AssemblySyntaxException, AssemblySemanticException, AddressOverflowException {
+        throws AssemblySyntaxException, AssemblySemanticException, AddressOverflowException
+    {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Address nextAddress = address;
 
@@ -199,10 +233,22 @@ public class AssembleCodeTool implements McpTool {
         return new AssembledBlock(bytes, endAddress);
     }
 
-    private static String buildResult(String action, Address startAddress, Address endAddress,
-            byte[] newBytes, byte[] oldBytes, boolean clearCodeUnits, String[] lines) {
+    private static String buildResult(
+        String action,
+        Address startAddress,
+        Address endAddress,
+        byte[] newBytes,
+        byte[] oldBytes,
+        boolean clearCodeUnits,
+        String[] lines
+    ) {
         StringBuilder sb = new StringBuilder();
-        sb.append(action).append(' ').append(lines.length).append(" instruction line(s) at ").append(startAddress).append("\n");
+        sb.append(action)
+            .append(' ')
+            .append(lines.length)
+            .append(" instruction line(s) at ")
+            .append(startAddress)
+            .append("\n");
         sb.append("Range: ").append(startAddress).append(" - ").append(endAddress).append("\n");
         sb.append("Bytes: ").append(toHex(newBytes));
         if (oldBytes != null) {
@@ -249,12 +295,11 @@ public class AssembleCodeTool implements McpTool {
     }
 
     private static McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 
     private static class AssembledBlock {
+
         private final byte[] bytes;
         private final Address endAddress;
 

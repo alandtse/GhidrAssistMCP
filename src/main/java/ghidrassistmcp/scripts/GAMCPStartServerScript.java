@@ -1,11 +1,10 @@
 package ghidrassistmcp.scripts;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-
 import ghidra.app.script.GhidraScript;
 import ghidra.util.Msg;
 import ghidrassistmcp.GhidrAssistMCPHeadlessServer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * Headless GhidraScript that starts the GhidrAssistMCP server.
@@ -68,7 +67,7 @@ public class GAMCPStartServerScript extends GhidraScript {
         mcpServer.start(currentProgram, host, port, toolProfile);
         Msg.info(this, "Headless MCP server ready on " + host + ":" + port);
         if (waitForClients) {
-                waitUntilCancelled(mcpServer, completionFile);
+            waitUntilCancelled(mcpServer, completionFile);
         }
     }
 
@@ -76,7 +75,9 @@ public class GAMCPStartServerScript extends GhidraScript {
         Msg.info(this, "Headless MCP server wait mode enabled; cancel the script or terminate analyzeHeadless to stop");
         try {
             while (!monitor.isCancelled() && mcpServer.isRunning()) {
-                if (completionFile != null && !completionFile.isBlank() && Files.isRegularFile(Path.of(completionFile))) {
+                if (
+                    completionFile != null && !completionFile.isBlank() && Files.isRegularFile(Path.of(completionFile))
+                ) {
                     Msg.info(this, "Headless MCP completion file observed; saving and closing the session");
                     break;
                 }

@@ -5,20 +5,18 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Proxy;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.LockSupport;
-
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-
 import ghidra.framework.model.DomainFile;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.tasks.McpProgramContext;
 import ghidrassistmcp.tasks.McpTask;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.lang.reflect.Proxy;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 
 class AsyncTaskContextTest {
 
@@ -37,25 +35,27 @@ class AsyncTaskContextTest {
         backend.registerTool(new AsyncTextTool());
 
         backend.callTool("async_test", Map.of());
-        McpTask task = backend.getTaskManager().listTasks(null).stream()
+        McpTask task = backend
+            .getTaskManager()
+            .listTasks(null)
+            .stream()
             .filter(candidate -> candidate.getToolName().equals("async_test"))
             .findFirst()
             .orElseThrow();
         awaitTerminal(task);
 
         assertEquals(McpTask.Status.COMPLETED, task.getStatus());
-        assertEquals(new McpProgramContext(
-            "program-a", "/binaries/program-a", "file-a"), task.getProgramContext());
-        assertFalse(text(task.getResult()).contains("[Context]"),
-            "task manager should retain the raw tool result");
+        assertEquals(new McpProgramContext("program-a", "/binaries/program-a", "file-a"), task.getProgramContext());
+        assertFalse(text(task.getResult()).contains("[Context]"), "task manager should retain the raw tool result");
 
         backend.setCurrentProgram(activeProgram);
-        McpSchema.CallToolResult statusResult = backend.callTool("get_task_status",
-            Map.of("task_id", task.getTaskId()));
+        McpSchema.CallToolResult statusResult = backend.callTool(
+            "get_task_status",
+            Map.of("task_id", task.getTaskId())
+        );
         String response = text(statusResult);
 
-        assertTrue(response.startsWith(
-            "[Context] Operating on: program-a | Active window: program-b\n\n"));
+        assertTrue(response.startsWith("[Context] Operating on: program-a | Active window: program-b\n\n"));
         assertEquals(1, occurrences(response, "[Context]"));
         assertTrue(response.endsWith("Result for program-a"));
     }
@@ -69,8 +69,7 @@ class AsyncTaskContextTest {
     }
 
     private static String text(McpSchema.CallToolResult result) {
-        McpSchema.TextContent content =
-            assertInstanceOf(McpSchema.TextContent.class, result.content().get(0));
+        McpSchema.TextContent content = assertInstanceOf(McpSchema.TextContent.class, result.content().get(0));
         return content.text();
     }
 
@@ -86,29 +85,37 @@ class AsyncTaskContextTest {
 
     private static Program program(String name, String projectPath, String fileId) {
         DomainFile domainFile = (DomainFile) Proxy.newProxyInstance(
-            DomainFile.class.getClassLoader(), new Class<?>[] { DomainFile.class },
-            (proxy, method, args) -> switch (method.getName()) {
-                case "getName" -> name;
-                case "getPathname" -> projectPath;
-                case "getFileID" -> fileId;
-                case "equals" -> proxy == args[0];
-                case "hashCode" -> System.identityHashCode(proxy);
-                case "toString" -> "FakeDomainFile[" + projectPath + "]";
-                default -> throw new UnsupportedOperationException(method.getName());
-            });
+            DomainFile.class.getClassLoader(),
+            new Class<?>[] { DomainFile.class },
+            (proxy, method, args) ->
+                switch (method.getName()) {
+                    case "getName" -> name;
+                    case "getPathname" -> projectPath;
+                    case "getFileID" -> fileId;
+                    case "equals" -> proxy == args[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "toString" -> "FakeDomainFile[" + projectPath + "]";
+                    default -> throw new UnsupportedOperationException(method.getName());
+                }
+        );
 
-        return (Program) Proxy.newProxyInstance(Program.class.getClassLoader(),
-            new Class<?>[] { Program.class }, (proxy, method, args) -> switch (method.getName()) {
-                case "getName" -> name;
-                case "getDomainFile" -> domainFile;
-                case "equals" -> proxy == args[0];
-                case "hashCode" -> System.identityHashCode(proxy);
-                case "toString" -> "FakeProgram[" + name + "]";
-                default -> throw new UnsupportedOperationException(method.getName());
-            });
+        return (Program) Proxy.newProxyInstance(
+            Program.class.getClassLoader(),
+            new Class<?>[] { Program.class },
+            (proxy, method, args) ->
+                switch (method.getName()) {
+                    case "getName" -> name;
+                    case "getDomainFile" -> domainFile;
+                    case "equals" -> proxy == args[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "toString" -> "FakeProgram[" + name + "]";
+                    default -> throw new UnsupportedOperationException(method.getName());
+                }
+        );
     }
 
     private static final class TestBackend extends GhidrAssistMCPBackend {
+
         private volatile Program currentProgram;
 
         void setCurrentProgram(Program program) {
@@ -122,6 +129,7 @@ class AsyncTaskContextTest {
     }
 
     private static final class AsyncTextTool implements McpTool {
+
         @Override
         public String getName() {
             return "async_test";
@@ -134,13 +142,11 @@ class AsyncTaskContextTest {
 
         @Override
         public McpSchema.JsonSchema getInputSchema() {
-            return new McpSchema.JsonSchema(
-                "object", Map.of(), List.of(), null, null, null);
+            return new McpSchema.JsonSchema("object", Map.of(), List.of(), null, null, null);
         }
 
         @Override
-        public McpSchema.CallToolResult execute(Map<String, Object> arguments,
-                                                Program currentProgram) {
+        public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
             return McpSchema.CallToolResult.builder()
                 .addTextContent("Result for " + currentProgram.getName())
                 .build();

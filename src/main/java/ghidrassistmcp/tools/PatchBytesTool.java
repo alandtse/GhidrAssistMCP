@@ -3,15 +3,14 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.mem.Memory;
 import ghidra.program.model.mem.MemoryAccessException;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Applies raw byte patches to the loaded program.
@@ -45,18 +44,29 @@ public class PatchBytesTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "address", Map.of(
-                    "type", "string",
-                    "description", "Address to patch (e.g. '0x401000' or '401000')"),
-                "bytes", Map.of(
-                    "description", "Bytes to write. Either a hex string (e.g. '90 90') or an integer array (e.g. [144, 144])."),
-                "clear_code_units", Map.of(
-                    "type", "boolean",
-                    "description", "If true, clear existing instructions/data at the patched range before writing. Default: false")
+                "address",
+                Map.of("type", "string", "description", "Address to patch (e.g. '0x401000' or '401000')"),
+                "bytes",
+                Map.of(
+                    "description",
+                    "Bytes to write. Either a hex string (e.g. '90 90') or an integer array (e.g. [144, 144])."
+                ),
+                "clear_code_units",
+                Map.of(
+                    "type",
+                    "boolean",
+                    "description",
+                    "If true, clear existing instructions/data at the patched range before writing. Default: false"
+                )
             ),
-            List.of("address", "bytes"), null, null, null);
+            List.of("address", "bytes"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -173,7 +183,9 @@ public class PatchBytesTool implements McpTool {
                 }
                 int value = ((Number) item).intValue();
                 if (value < 0 || value > 255) {
-                    throw new IllegalArgumentException("array element at index " + i + " out of range (0-255): " + value);
+                    throw new IllegalArgumentException(
+                        "array element at index " + i + " out of range (0-255): " + value
+                    );
                 }
                 out[i] = (byte) value;
             }
@@ -184,9 +196,7 @@ public class PatchBytesTool implements McpTool {
     }
 
     private static byte[] parseHexBytes(String input) {
-        String normalized = input.replaceAll("0x", "")
-            .replaceAll("0X", "")
-            .replaceAll("[,\\s]", "");
+        String normalized = input.replaceAll("0x", "").replaceAll("0X", "").replaceAll("[,\\s]", "");
 
         if (normalized.isEmpty()) {
             return new byte[0];
@@ -220,8 +230,6 @@ public class PatchBytesTool implements McpTool {
     }
 
     private static McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 }
