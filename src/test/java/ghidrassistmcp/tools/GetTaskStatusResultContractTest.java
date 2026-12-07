@@ -59,6 +59,33 @@ class GetTaskStatusResultContractTest {
         assertSame(failure, poll(task));
     }
 
+    @Test
+    void waitReturnsTheResultOnceTheTaskFinishes() throws Exception {
+        McpTask task = startBlockedTask();
+        new Thread(() -> {
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            releaseWorker.countDown();
+        }).start();
+
+        var response = tool.execute(Map.of("task_id", task.getTaskId(), "wait_seconds", 10), null, backend);
+        assertEquals("Completed", text(response));
+    }
+
+    @Test
+    void waitGivesUpAfterTheRequestedSecondsAndReturnsTheHandle() throws Exception {
+        McpTask task = startBlockedTask();
+        long start = System.nanoTime();
+
+        var response = tool.execute(Map.of("task_id", task.getTaskId(), "wait_seconds", 1), null, backend);
+        long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+        assertTrue(elapsedMillis >= 900, "returned after " + elapsedMillis + "ms");
+        assertEquals("task_id=" + task.getTaskId() + " status=running", text(response));
+    }
+
     private McpTask startBlockedTask() throws InterruptedException {
         CountDownLatch entered = new CountDownLatch(1);
         McpTask task = backend.getTaskManager().submitTask("blocked", Map.of(), ignored -> {

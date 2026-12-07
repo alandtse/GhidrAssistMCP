@@ -7,7 +7,7 @@ This fork adds `eval_python`, which runs Python 3 in Ghidra's context (launch Gh
 | Parameter | Description |
 | --------- | ----------- |
 | `script`  | Python 3 code to execute in Ghidra's context. Requires launching Ghidra with `pyghidra.bat` for Python 3 support (or falls back to Jython 2.7). Globals: `currentProgram`, `currentAddress`, `monitor`, `state`. |
-| `sync`    | Optional boolean. Default `false` (async — returns a `task_id`, poll with `get_task_status`). Pass `true` for inline result on quick scripts (under ~2s) to skip the task-id round-trip. |
+| `sync`    | Optional boolean. Default `false` (async — returns a `task_id`; call `get_task_status` with `wait_seconds` up to 60 to block until it finishes). Pass `true` for inline result on quick scripts (under ~2s) to skip the task-id round-trip. |
 
 A `ghidra` helper object is pre-injected with common operations:
 

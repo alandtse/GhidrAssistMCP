@@ -27,11 +27,20 @@ public class GetTaskStatusTool implements McpTool {
         return "Get the status of an async task, or retrieve its result if completed";
     }
 
+    /** Upper bound on one blocking wait, so a status call never holds a request open for long. */
+    static final int MAX_WAIT_SECONDS = 60;
+
     @Override
     public McpSchema.JsonSchema getInputSchema() {
         return new McpSchema.JsonSchema("object",
             Map.of(
-                "task_id", new McpSchema.JsonSchema("string", null, null, null, null, null)
+                "task_id", new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "wait_seconds", Map.of(
+                    "type", "integer",
+                    "minimum", 0,
+                    "maximum", MAX_WAIT_SECONDS,
+                    "description", "Block up to this many seconds for an unfinished task to finish " +
+                        "before answering, instead of polling repeatedly. Default 0 returns immediately.")
             ),
             List.of("task_id"), null, null, null);
     }
@@ -70,6 +79,15 @@ public class GetTaskStatusTool implements McpTool {
                 .build();
         }
 
+        int waitSeconds = arguments.get("wait_seconds") instanceof Number n
+            ? Math.max(0, Math.min(MAX_WAIT_SECONDS, n.intValue())) : 0;
+        if (waitSeconds > 0 && !task.isTerminal()) {
+            try {
+                task.awaitCompletion(waitSeconds * 1000L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         return taskManager.getTaskResult(taskId);
     }
 }

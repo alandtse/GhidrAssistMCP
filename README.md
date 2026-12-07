@@ -298,7 +298,7 @@ Full source is returned by default. Optional `start_line` and `max_lines` select
 
 Batch decompiler sessions and repeated-function results are reused within a request; batches do not enter the cross-request response cache.
 
-Long-running operations normally return a job ID when async execution is enabled. Poll `get_task_status` with `task_id` to retrieve the result, or `cancel_task` to cancel. These tools are an application job API, separate from the optional MCP Tasks extension.
+Long-running operations normally return a job ID when async execution is enabled. Poll `get_task_status` with `task_id` to retrieve the result (pass `wait_seconds`, up to 60, to block until it finishes), or `cancel_task` to cancel. These tools are an application job API, separate from the optional MCP Tasks extension.
 
 ### Native MCP progress
 

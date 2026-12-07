@@ -120,7 +120,8 @@ public class EvalPythonTool implements McpTool {
     @Override
     public String getDescription() {
         return "Execute Python in Ghidra's context. Requires pyghidra (Python 3) or falls back to Jython 2.7. " +
-            "Async by default: returns a task_id; poll get_task_status. Pass {\"sync\": true} for inline " +
+            "Async by default: returns a task_id; call get_task_status with {\"wait_seconds\": N} (up to 60) " +
+            "to block until it finishes instead of polling. Pass {\"sync\": true} for inline " +
             "result on quick scripts (<2s) — skips the poll round-trip.\n\n" +
             "TIMEOUT: default " + getDefaultTimeoutSeconds() + "s watchdog, override per-call with " +
             "{\"timeout_seconds\": N} (5-3600). If your script legitimately needs longer (e.g. a full " +
