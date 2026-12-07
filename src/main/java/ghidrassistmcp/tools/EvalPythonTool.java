@@ -148,6 +148,7 @@ public class EvalPythonTool implements McpTool {
             "Globals: currentProgram, currentAddress, monitor, state. Symbol search: prefer " +
             "currentProgram.getSymbolTable().getSymbols('name') or getFunctionManager().getFunctions(True); " +
             "AVOID getSymbolIterator() (unbounded, can stall).\n\n" +
+            "Addresses: toAddr and ghidra.get_addr accept ints (any size), hex strings, or Address objects.\n\n" +
             "Three injected helper objects (use dir(x) or help(x.method) for per-method docs):\n" +
             "  ghidra.* — static analysis: decompile, get_func, get_refs_to, set_comment, read_bytes. " +
             "Structs: struct_summary(name) and struct_fields(name) for compact output; " +

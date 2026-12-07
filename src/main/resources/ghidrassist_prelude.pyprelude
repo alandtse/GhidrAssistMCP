@@ -2,6 +2,11 @@ import ghidra.app.decompiler.DecompInterface as DecompInterface
 import ghidra.util.task.TaskMonitor as TaskMonitor
 import ghidra.program.model.listing.CommentType as CommentType
 import ghidra.program.model.symbol.SourceType as SourceType
+import ghidra.program.model.address.Address as _Address
+try:
+    _INT_TYPES = (int, long)  # Jython 2.7: values above 2^31 are long
+except NameError:
+    _INT_TYPES = (int,)
 try:
     from ghidra.feature.vt.api.main import VTSession, VTMatchInfo
 except: pass
@@ -153,8 +158,14 @@ class GhidraHelpers:
         except: pass
         return False
     def get_addr(self, s):
-        '''Convert a string or address object to a Ghidra Address object.'''
+        '''Convert an int (any size), hex string, Address, or code unit/function to an Address.'''
+        if isinstance(s, _Address): return s
+        if hasattr(s, 'getEntryPoint'): return s.getEntryPoint()
         if hasattr(s, 'getAddress'): return s.getAddress()
+        if isinstance(s, _INT_TYPES) and not isinstance(s, bool):
+            # AddressSpace.getAddress(long) — passing the int through FlatProgramAPI.toAddr
+            # picks its int overload and overflows above 2^31; str(int) would be read as hex.
+            return currentProgram.getAddressFactory().getDefaultAddressSpace().getAddress(s)
         return currentProgram.getAddressFactory().getAddress(str(s))
     def get_func(self, id):
         '''Retrieve a Ghidra Function object by its static address, hex address string, or function name.'''
@@ -272,6 +283,18 @@ class GhidraHelpers:
             except Exception as e: result.append({'error': str(e)})
         return result
 ghidra = GhidraHelpers()
+
+try:
+    _flat_toAddr = toAddr
+except NameError:
+    _flat_toAddr = None
+
+def toAddr(x):
+    '''FlatProgramAPI.toAddr that also accepts ints above 2^31. Given a Python int, the
+    script API picks toAddr(int) and fails with "Cannot convert value to Java int".'''
+    if _flat_toAddr is None or (isinstance(x, _INT_TYPES) and not isinstance(x, bool)):
+        return ghidra.get_addr(x)
+    return _flat_toAddr(x)
 
 class DebuggerHelpers:
     '''Debugger access. Call dbg.status() first to confirm a session is active.
