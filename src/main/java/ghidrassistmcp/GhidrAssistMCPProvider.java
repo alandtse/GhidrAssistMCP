@@ -88,7 +88,7 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
             }
             int model = convertRowIndexToModel(row);
             boolean hiddenByAgentic =
-                (Boolean) tableModel.getValueAt(model, 0) && !(Boolean) tableModel.getValueAt(model, COLUMN_EXPOSED);
+                (Boolean) tableModel.getValueAt(model, 0) && !((Boolean) tableModel.getValueAt(model, COLUMN_EXPOSED));
             return hiddenByAgentic ? HIDDEN_ROW_HELP : null;
         }
     };
