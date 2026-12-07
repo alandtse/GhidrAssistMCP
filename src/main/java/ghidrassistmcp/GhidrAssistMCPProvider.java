@@ -1,13 +1,15 @@
 package ghidrassistmcp;
 
+import docking.ComponentProvider;
+import ghidra.framework.plugintool.PluginTool;
+import ghidra.util.HelpLocation;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.GridLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
-
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
@@ -23,12 +25,9 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
-import docking.ComponentProvider;
-import ghidra.framework.plugintool.PluginTool;
-import ghidra.util.HelpLocation;
-
 /** Per-window view of the shared application configuration and request log. */
 public final class GhidrAssistMCPProvider extends ComponentProvider {
+
     private final GhidrAssistMCPManager manager;
     private final JTabbedPane tabs = new JTabbedPane();
     private final JTextField host = new JTextField(20);
@@ -37,21 +36,29 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
     private final JCheckBox async = new JCheckBox("Enable async tool execution");
     private final JCheckBox agentic = new JCheckBox("Agentic mode (core tools only)");
     private final DefaultTableModel tableModel = new DefaultTableModel(
-        new String[]{"Enabled", "Tool Name", "Description"}, 0) {
-        @Override public Class<?> getColumnClass(int column) {
+        new String[] { "Enabled", "Tool Name", "Description" },
+        0
+    ) {
+        @Override
+        public Class<?> getColumnClass(int column) {
             return column == 0 ? Boolean.class : String.class;
         }
-        @Override public boolean isCellEditable(int row, int column) { return column == 0; }
+
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return column == 0;
+        }
     };
     private final JTable tools = new JTable(tableModel);
     private final JTextArea log = new JTextArea(20, 60);
     private volatile boolean detached;
-    private final Consumer<String> logListener = snapshot -> SwingUtilities.invokeLater(() -> {
-        if (!detached) {
-            log.setText(snapshot);
-            log.setCaretPosition(log.getDocument().getLength());
-        }
-    });
+    private final Consumer<String> logListener = snapshot ->
+        SwingUtilities.invokeLater(() -> {
+            if (!detached) {
+                log.setText(snapshot);
+                log.setCaretPosition(log.getDocument().getLength());
+            }
+        });
     private boolean subscribed;
 
     public GhidrAssistMCPProvider(PluginTool tool, GhidrAssistMCPManager manager) {
@@ -72,8 +79,10 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
         settings.add(async);
         async.setToolTipText("Long-running tools return a task ID when enabled.");
         settings.add(agentic);
-        agentic.setToolTipText("Expose only eval_python, save_program, task, script, and program-opening tools to " +
-            "save client tokens; other tools are hidden and cannot be called.");
+        agentic.setToolTipText(
+            "Expose only eval_python, save_program, task, script, and program-opening tools to " +
+                "save client tokens; other tools are hidden and cannot be called."
+        );
         configuration.add(settings, BorderLayout.NORTH);
         tools.getColumnModel().getColumn(0).setMaxWidth(65);
         tools.getColumnModel().getColumn(1).setPreferredWidth(180);
@@ -108,13 +117,17 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
         }
         Map<String, Boolean> states = new HashMap<>();
         for (int row = 0; row < tableModel.getRowCount(); row++) {
-            states.put((String) tableModel.getValueAt(row, 1),
-                (Boolean) tableModel.getValueAt(row, 0));
+            states.put((String) tableModel.getValueAt(row, 1), (Boolean) tableModel.getValueAt(row, 0));
         }
         try {
             manager.setAgenticMode(agentic.isSelected());
-            manager.applyConfiguration(host.getText().trim(), (Integer) port.getValue(),
-                enabled.isSelected(), async.isSelected(), states);
+            manager.applyConfiguration(
+                host.getText().trim(),
+                (Integer) port.getValue(),
+                enabled.isSelected(),
+                async.isSelected(),
+                states
+            );
         } catch (IllegalArgumentException e) {
             manager.onLogMessage("Configuration not saved: " + e.getMessage());
         }
@@ -152,10 +165,18 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
         }
         tableModel.setRowCount(0);
         Map<String, Boolean> states = manager.getBackend().getToolEnabledStates();
-        manager.getBackend().getAllTools().stream()
+        manager
+            .getBackend()
+            .getAllTools()
+            .stream()
             .sorted(java.util.Comparator.comparing(tool -> tool.name()))
-            .forEach(tool -> tableModel.addRow(new Object[]{
-                states.getOrDefault(tool.name(), false), tool.name(), tool.description()}));
+            .forEach(tool ->
+                tableModel.addRow(new Object[] {
+                    states.getOrDefault(tool.name(), false),
+                    tool.name(),
+                    tool.description(),
+                })
+            );
     }
 
     public void detach() {
@@ -166,7 +187,16 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
         }
     }
 
-    public void logMessage(String message) { manager.onLogMessage(message); }
-    public void logSession(String message) { manager.onSessionEvent(message); }
-    @Override public JComponent getComponent() { return tabs; }
+    public void logMessage(String message) {
+        manager.onLogMessage(message);
+    }
+
+    public void logSession(String message) {
+        manager.onSessionEvent(message);
+    }
+
+    @Override
+    public JComponent getComponent() {
+        return tabs;
+    }
 }

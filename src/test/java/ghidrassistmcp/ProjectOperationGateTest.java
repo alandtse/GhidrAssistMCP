@@ -5,10 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-
 import org.junit.jupiter.api.Test;
 
 class ProjectOperationGateTest {
+
     @Test
     void everyNormalOperationMustFinishBeforeAnExclusiveTransition() {
         ProjectOperationGate gate = new ProjectOperationGate();
@@ -41,7 +41,10 @@ class ProjectOperationGateTest {
         ProjectOperationGate gate = new ProjectOperationGate();
         Runnable release = gate.acquireOperation();
         CountDownLatch released = new CountDownLatch(1);
-        Thread worker = new Thread(() -> { release.run(); released.countDown(); });
+        Thread worker = new Thread(() -> {
+            release.run();
+            released.countDown();
+        });
         worker.start();
         assertTrue(released.await(2, TimeUnit.SECONDS));
         worker.join(2000);
@@ -54,7 +57,10 @@ class ProjectOperationGateTest {
         ProjectOperationGate gate = new ProjectOperationGate();
         Runnable release = gate.acquireTransition();
         CountDownLatch released = new CountDownLatch(1);
-        Thread worker = new Thread(() -> { release.run(); released.countDown(); });
+        Thread worker = new Thread(() -> {
+            release.run();
+            released.countDown();
+        });
         worker.start();
         assertTrue(released.await(2, TimeUnit.SECONDS));
         worker.join(2000);

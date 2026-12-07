@@ -2,6 +2,11 @@ package ghidrassistmcp.tools;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import ghidra.framework.protocol.ghidra.Handler;
+import ghidrassistmcp.project.ProjectController;
+import ghidrassistmcp.tools.ProjectControlTool.Operation;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.spec.McpSchema;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,26 +15,28 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import ghidra.framework.protocol.ghidra.Handler;
-import ghidrassistmcp.project.ProjectController;
-import ghidrassistmcp.tools.ProjectControlTool.Operation;
-import io.modelcontextprotocol.json.McpJsonDefaults;
-import io.modelcontextprotocol.spec.McpSchema;
-
 class ProjectControlToolTest {
-    @BeforeAll static void registerGhidraProtocol() { Handler.registerHandler(); }
 
-    @TempDir Path directory;
+    @BeforeAll
+    static void registerGhidraProtocol() {
+        Handler.registerHandler();
+    }
 
-    @Test void createDispatchesNormalizedDirectoryAndExactStemWithoutProgramContext() {
+    @TempDir
+    Path directory;
+
+    @Test
+    void createDispatchesNormalizedDirectoryAndExactStemWithoutProgramContext() {
         Controller fixture = new Controller();
         ProjectControlTool tool = tool(Operation.CREATE, fixture);
-        var result = tool.execute(Map.of("location", directory.resolve(".").toString(), "name", "Example project"), null);
+        var result = tool.execute(
+            Map.of("location", directory.resolve(".").toString(), "name", "Example project"),
+            null
+        );
         assertSuccess(tool, result);
         assertEquals(List.of(List.of("create", directory.toString(), "Example project")), fixture.calls);
         assertFalse(tool.requiresProgramContext());
@@ -37,21 +44,28 @@ class ProjectControlToolTest {
         assertTrue(tool.isProjectLifecycleOperation());
     }
 
-    @Test void openUsesMarkerParentAndStemWithExplicitRestoreDefault() throws IOException {
+    @Test
+    void openUsesMarkerParentAndStemWithExplicitRestoreDefault() throws IOException {
         Path marker = Files.createFile(directory.resolve("example.gpr"));
         Controller fixture = new Controller();
         ProjectControlTool tool = tool(Operation.OPEN, fixture);
         assertSuccess(tool, tool.execute(Map.of("path", marker.toString()), null));
         assertSuccess(tool, tool.execute(Map.of("path", marker.toString(), "restore_state", true), null));
         assertSuccess(tool, tool.execute(Map.of("path", marker.toString(), "save_current", true), null));
-        assertEquals(List.of(List.of("open", directory.toString(), "example", false, false),
-            List.of("open", directory.toString(), "example", true, false),
-            List.of("open", directory.toString(), "example", false, true)), fixture.calls);
+        assertEquals(
+            List.of(
+                List.of("open", directory.toString(), "example", false, false),
+                List.of("open", directory.toString(), "example", true, false),
+                List.of("open", directory.toString(), "example", false, true)
+            ),
+            fixture.calls
+        );
         assertError(tool.execute(Map.of("path", marker.toString(), "save_current", "yes"), null));
         assertEquals(3, fixture.calls.size());
     }
 
-    @Test void openingExistingMarkerPreservesItsLegalProjectStem() throws IOException {
+    @Test
+    void openingExistingMarkerPreservesItsLegalProjectStem() throws IOException {
         Path marker = Files.createFile(directory.resolve("legacy.rep.gpr"));
         Controller fixture = new Controller();
         ProjectControlTool tool = tool(Operation.OPEN, fixture);
@@ -59,7 +73,8 @@ class ProjectControlToolTest {
         assertEquals(List.of(List.of("open", directory.toString(), "legacy.rep", false, false)), fixture.calls);
     }
 
-    @Test void saveAndCloseDispatchWithoutAddingImplicitSaveOrDiscard() {
+    @Test
+    void saveAndCloseDispatchWithoutAddingImplicitSaveOrDiscard() {
         Controller fixture = new Controller();
         ProjectControlTool save = tool(Operation.SAVE, fixture);
         ProjectControlTool close = tool(Operation.CLOSE, fixture);
@@ -67,15 +82,27 @@ class ProjectControlToolTest {
         assertSuccess(close, close.execute(Map.of(), null));
         assertSuccess(close, close.execute(Map.of("save", true), null));
         assertSuccess(close, close.execute(Map.of("discard_changes", true), null));
-        assertEquals(List.of(List.of("save"), List.of("close", false, false),
-            List.of("close", true, false), List.of("close", false, true)), fixture.calls);
+        assertEquals(
+            List.of(
+                List.of("save"),
+                List.of("close", false, false),
+                List.of("close", true, false),
+                List.of("close", false, true)
+            ),
+            fixture.calls
+        );
     }
 
-    @Test void invalidCreateArgumentsNeverResolveControllerOrDispatch() {
+    @Test
+    void invalidCreateArgumentsNeverResolveControllerOrDispatch() {
         AtomicInteger resolved = new AtomicInteger();
-        ProjectControlTool tool = new ProjectControlTool(Operation.CREATE, () -> { resolved.incrementAndGet(); return new Controller(); });
+        ProjectControlTool tool = new ProjectControlTool(Operation.CREATE, () -> {
+            resolved.incrementAndGet();
+            return new Controller();
+        });
         List<Map<String, Object>> invalid = List.of(
-            Map.of(), Map.of("location", "relative", "name", "example"),
+            Map.of(),
+            Map.of("location", "relative", "name", "example"),
             Map.of("location", directory.resolve("missing").toString(), "name", "example"),
             Map.of("location", directory.toString(), "name", ""),
             Map.of("location", directory.toString(), "name", "../example"),
@@ -84,17 +111,22 @@ class ProjectControlToolTest {
             Map.of("location", directory.toString(), "name", "example.gpr"),
             Map.of("location", directory.toString(), "name", "example.rep"),
             Map.of("location", directory.toString(), "name", "example "),
-            Map.of("location", directory.toString(), "name", "example", "overwrite", true));
+            Map.of("location", directory.toString(), "name", "example", "overwrite", true)
+        );
         for (Map<String, Object> arguments : invalid) assertError(tool.execute(arguments, null));
         assertError(tool.execute(null, null));
         assertEquals(0, resolved.get());
     }
 
-    @Test void invalidOpenAndCloseArgumentsFailBeforeControllerLookup() throws IOException {
+    @Test
+    void invalidOpenAndCloseArgumentsFailBeforeControllerLookup() throws IOException {
         Path marker = Files.createFile(directory.resolve("example.gpr"));
         Path unnamed = Files.createFile(directory.resolve(".gpr"));
         AtomicInteger resolved = new AtomicInteger();
-        Supplier<ProjectController> supplier = () -> { resolved.incrementAndGet(); return new Controller(); };
+        Supplier<ProjectController> supplier = () -> {
+            resolved.incrementAndGet();
+            return new Controller();
+        };
         ProjectControlTool open = new ProjectControlTool(Operation.OPEN, supplier);
         assertError(open.execute(Map.of("path", "example.gpr"), null));
         assertError(open.execute(Map.of("path", unnamed.toString()), null));
@@ -110,27 +142,39 @@ class ProjectControlToolTest {
         assertEquals(0, resolved.get());
     }
 
-    @Test void controllerFailuresAndMissingStatusProduceTypedToolErrors() {
-        ProjectControlTool unavailable = new ProjectControlTool(Operation.SAVE,
-            () -> { throw new IllegalStateException("Ghidra project manager is unavailable"); });
+    @Test
+    void controllerFailuresAndMissingStatusProduceTypedToolErrors() {
+        ProjectControlTool unavailable = new ProjectControlTool(Operation.SAVE, () -> {
+            throw new IllegalStateException("Ghidra project manager is unavailable");
+        });
         var result = unavailable.execute(Map.of(), null);
         assertError(result);
-        assertTrue(((McpSchema.TextContent) result.content().getFirst()).text().contains("project manager is unavailable"));
+        assertTrue(
+            ((McpSchema.TextContent) result.content().getFirst()).text().contains("project manager is unavailable")
+        );
         Controller failing = new Controller() {
-            @Override public Map<String, Object> saveProject() throws Exception { throw new IOException("Cannot save changed file"); }
+            @Override
+            public Map<String, Object> saveProject() throws Exception {
+                throw new IOException("Cannot save changed file");
+            }
         };
         result = tool(Operation.SAVE, failing).execute(Map.of(), null);
         assertError(result);
         assertTrue(((McpSchema.TextContent) result.content().getFirst()).text().contains("Cannot save changed file"));
         Controller malformed = new Controller() {
-            @Override public Map<String, Object> saveProject() { return Map.of("saved_files", 0); }
+            @Override
+            public Map<String, Object> saveProject() {
+                return Map.of("saved_files", 0);
+            }
         };
         assertError(tool(Operation.SAVE, malformed).execute(Map.of(), null));
     }
 
-    @Test void idempotentControllerStatusesArePreservedInStructuredResults() {
+    @Test
+    void idempotentControllerStatusesArePreservedInStructuredResults() {
         Controller fixture = new Controller() {
-            @Override public Map<String, Object> closeProject(boolean save, boolean discardChanges) {
+            @Override
+            public Map<String, Object> closeProject(boolean save, boolean discardChanges) {
                 return Map.of("status", "already_closed", "name", "", "location", "", "project_path", "");
             }
         };
@@ -160,26 +204,73 @@ class ProjectControlToolTest {
     }
 
     private static class Controller implements ProjectController {
+
         final List<List<Object>> calls = new ArrayList<>();
-        @Override public Map<String, Object> createProject(String location, String name) throws Exception {
+
+        @Override
+        public Map<String, Object> createProject(String location, String name) throws Exception {
             calls.add(List.of("create", location, name));
             return result("created", location, name);
         }
-        @Override public Map<String, Object> openProject(String location, String name, boolean restoreState, boolean saveCurrent) throws Exception {
+
+        @Override
+        public Map<String, Object> openProject(
+            String location,
+            String name,
+            boolean restoreState,
+            boolean saveCurrent
+        ) throws Exception {
             calls.add(List.of("open", location, name, restoreState, saveCurrent));
             return result("opened", location, name);
         }
-        @Override public Map<String, Object> saveProject() throws Exception {
+
+        @Override
+        public Map<String, Object> saveProject() throws Exception {
             calls.add(List.of("save"));
-            return Map.of("status", "saved", "name", "example", "location", "/projects", "project_path", "/projects/example.gpr", "saved_files", 2);
+            return Map.of(
+                "status",
+                "saved",
+                "name",
+                "example",
+                "location",
+                "/projects",
+                "project_path",
+                "/projects/example.gpr",
+                "saved_files",
+                2
+            );
         }
-        @Override public Map<String, Object> closeProject(boolean save, boolean discardChanges) throws Exception {
+
+        @Override
+        public Map<String, Object> closeProject(boolean save, boolean discardChanges) throws Exception {
             calls.add(List.of("close", save, discardChanges));
-            return Map.of("status", "closed", "location", "/projects", "name", "example",
-                "project_path", "/projects/example.gpr", "saved_files", save ? 2 : 0, "discarded_changes", discardChanges);
+            return Map.of(
+                "status",
+                "closed",
+                "location",
+                "/projects",
+                "name",
+                "example",
+                "project_path",
+                "/projects/example.gpr",
+                "saved_files",
+                save ? 2 : 0,
+                "discarded_changes",
+                discardChanges
+            );
         }
+
         private static Map<String, Object> result(String status, String location, String name) {
-            return Map.of("status", status, "location", location, "name", name, "project_path", Path.of(location, name + ".gpr").toString());
+            return Map.of(
+                "status",
+                status,
+                "location",
+                location,
+                "name",
+                name,
+                "project_path",
+                Path.of(location, name + ".gpr").toString()
+            );
         }
     }
 }

@@ -3,30 +3,32 @@
  */
 package ghidrassistmcp;
 
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 import ghidra.program.model.listing.Program;
 import ghidra.util.task.TaskMonitor;
-import ghidrassistmcp.tasks.McpTask;
 import ghidrassistmcp.tasks.McpProgramContext;
+import ghidrassistmcp.tasks.McpTask;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Interface for individual MCP tools that can be registered with the backend.
  */
 public interface McpTool {
-
     /**
      * Get the tool name (used for MCP tool calls)
      */
     String getName();
 
     /** Original catalog name used to migrate persisted enable/disable settings. */
-    default String getLegacyName() { return getName(); }
+    default String getLegacyName() {
+        return getName();
+    }
 
     /** Whether this operation accepts a selector for an already open program. */
-    default boolean supportsProgramSelection() { return true; }
+    default boolean supportsProgramSelection() {
+        return true;
+    }
 
     /** Project create/open/save/close operations require exclusive MCP admission. */
     default boolean isProjectLifecycleOperation() {
@@ -34,7 +36,9 @@ public interface McpTool {
     }
 
     /** Whether execution needs a loaded program rather than project/server context. */
-    default boolean requiresProgramContext() { return true; }
+    default boolean requiresProgramContext() {
+        return true;
+    }
 
     /** Operations spanning all open programs do not require a current browser program. */
     default boolean requiresProgramContext(Map<String, Object> arguments) {
@@ -52,7 +56,9 @@ public interface McpTool {
     McpSchema.JsonSchema getInputSchema();
 
     /** Optional machine-readable schema for structuredContent returned by this tool. */
-    default Map<String, Object> getOutputSchema() { return null; }
+    default Map<String, Object> getOutputSchema() {
+        return null;
+    }
 
     /**
      * Execute the tool with given arguments and current program context
@@ -65,7 +71,11 @@ public interface McpTool {
      * Tools that need UI context (current address, current function) can access the active plugin via
      * backend.getActivePlugin().
      */
-    default McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram, GhidrAssistMCPBackend backend) {
+    default McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         // Default implementation delegates to the original method for backward compatibility
         return execute(arguments, currentProgram);
     }
@@ -73,23 +83,37 @@ public interface McpTool {
     /**
      * Execute the tool with async task context for progress reporting.
      */
-    default McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                             GhidrAssistMCPBackend backend, McpTask task) {
+    default McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend,
+        McpTask task
+    ) {
         return execute(arguments, currentProgram, backend);
     }
 
     /** Whether protocol calls return the full result in flight, with optional progress notifications. */
-    default boolean supportsRequestMonitoring() { return false; }
+    default boolean supportsRequestMonitoring() {
+        return false;
+    }
 
     /** Execute in the originating request; the owning worker retains all program leases. */
-    default McpSchema.CallToolResult executeMonitored(Map<String, Object> arguments,
-            Program currentProgram, GhidrAssistMCPBackend backend, TaskMonitor monitor) {
+    default McpSchema.CallToolResult executeMonitored(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend,
+        TaskMonitor monitor
+    ) {
         // This carrier is deliberately not submitted to the task manager: existing
         // task-aware tools can publish progress while the original RPC stays open.
         AtomicBoolean forwarding = new AtomicBoolean(true);
-        McpTask progress = new McpTask(getName(), arguments, backend == null
-                ? McpProgramContext.empty() : backend.captureProgramContext(currentProgram)) {
-            @Override public synchronized void updateProgress(int percent, String message) {
+        McpTask progress = new McpTask(
+            getName(),
+            arguments,
+            backend == null ? McpProgramContext.empty() : backend.captureProgramContext(currentProgram)
+        ) {
+            @Override
+            public synchronized void updateProgress(int percent, String message) {
                 if (!forwarding.get() || getStatus() != Status.RUNNING) return;
                 super.updateProgress(percent, message);
                 monitor.setMessage(message);
@@ -100,7 +124,9 @@ public interface McpTool {
         monitor.initialize(100);
         try {
             McpSchema.CallToolResult result = execute(arguments, currentProgram, backend, progress);
-            synchronized (progress) { forwarding.set(false); }
+            synchronized (progress) {
+                forwarding.set(false);
+            }
             // A returned tool error still means the work has finished; let the backend
             // preserve its error/result contract. Exceptions do not invent completion.
             if (result != null) {
@@ -109,7 +135,9 @@ public interface McpTool {
             }
             return result;
         } finally {
-            synchronized (progress) { forwarding.set(false); }
+            synchronized (progress) {
+                forwarding.set(false);
+            }
         }
     }
 
@@ -194,8 +222,11 @@ public interface McpTool {
      * Additional state that affects a cacheable result but is not represented by tool arguments
      * or the program modification number.
      */
-    default String getCacheDiscriminator(Map<String, Object> arguments, Program currentProgram,
-            GhidrAssistMCPBackend backend) {
+    default String getCacheDiscriminator(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         return "";
     }
 }

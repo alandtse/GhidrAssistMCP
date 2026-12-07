@@ -2,6 +2,14 @@ package ghidrassistmcp.project;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import generic.util.LockFactory;
+import ghidra.framework.model.DomainFile;
+import ghidra.framework.model.DomainObject;
+import ghidra.framework.model.Project;
+import ghidra.framework.model.ProjectLocator;
+import ghidra.framework.model.ProjectManager;
+import ghidra.framework.options.SaveState;
+import ghidra.util.xml.XmlUtilities;
 import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
@@ -11,28 +19,22 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-
-import ghidra.util.xml.XmlUtilities;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import generic.util.LockFactory;
-import ghidra.framework.model.DomainFile;
-import ghidra.framework.model.DomainObject;
-import ghidra.framework.model.Project;
-import ghidra.framework.model.ProjectLocator;
-import ghidra.framework.model.ProjectManager;
-import ghidra.framework.options.SaveState;
-
 class GhidraProjectControllerTest {
-    @TempDir Path directory;
 
-    @BeforeAll static void registerGhidraProtocol() {
+    @TempDir
+    Path directory;
+
+    @BeforeAll
+    static void registerGhidraProtocol() {
         ghidra.framework.protocol.ghidra.Handler.registerHandler();
     }
 
-    @Test void createUsesPrivateRepositoryAndAttachesWithoutReplacingAnActiveProject() throws Exception {
+    @Test
+    void createUsesPrivateRepositoryAndAttachesWithoutReplacingAnActiveProject() throws Exception {
         FakeHost host = new FakeHost();
         GhidraProjectController controller = new GhidraProjectController(host);
         Map<String, Object> created = controller.createProject(directory.toString(), "created");
@@ -46,7 +48,8 @@ class GhidraProjectControllerTest {
         assertEquals(1, host.creates);
     }
 
-    @Test void existingProjectIsNeverOverwrittenAndInvalidLocationsNeverReachManager() throws Exception {
+    @Test
+    void existingProjectIsNeverOverwrittenAndInvalidLocationsNeverReachManager() throws Exception {
         FakeHost host = new FakeHost();
         GhidraProjectController controller = new GhidraProjectController(host);
         Files.createFile(directory.resolve("existing.gpr"));
@@ -57,7 +60,8 @@ class GhidraProjectControllerTest {
         assertNull(host.current);
     }
 
-    @Test void openPassesRestoreStateWithoutForcingLocksAndSameProjectIsIdempotent() throws Exception {
+    @Test
+    void openPassesRestoreStateWithoutForcingLocksAndSameProjectIsIdempotent() throws Exception {
         FakeHost host = new FakeHost();
         new FakeProject(host, " legacy.rep ").makeFiles();
         GhidraProjectController controller = new GhidraProjectController(host);
@@ -70,7 +74,8 @@ class GhidraProjectControllerTest {
         assertSame(host.current.project, host.displayed);
     }
 
-    @Test void switchSavesTheSourceAndRespectsTheRequestedRestoreState() throws Exception {
+    @Test
+    void switchSavesTheSourceAndRespectsTheRequestedRestoreState() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject source = host.activate("source");
         FakeFile file = source.file("/program", true);
@@ -92,7 +97,8 @@ class GhidraProjectControllerTest {
         assertReleased(file);
     }
 
-    @Test void missingTargetOrFailedSaveKeepsOriginalProjectOpen() throws Exception {
+    @Test
+    void missingTargetOrFailedSaveKeepsOriginalProjectOpen() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject source = host.activate("source");
         FakeFile file = source.file("/program", true);
@@ -108,13 +114,16 @@ class GhidraProjectControllerTest {
         assertReleased(file);
     }
 
-    @Test void failedDestinationOpenRestoresTheSavedSourceSession() throws Exception {
+    @Test
+    void failedDestinationOpenRestoresTheSavedSourceSession() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject source = host.activate("source");
         new FakeProject(host, "target").makeFiles();
         host.rejectedTarget = "target";
         var controller = new GhidraProjectController(host);
-        var error = assertThrows(IOException.class, () -> controller.openProject(directory.toString(), "target", false, true));
+        var error = assertThrows(IOException.class, () ->
+            controller.openProject(directory.toString(), "target", false, true)
+        );
         assertTrue(error.getMessage().contains("Restored the saved project"), error.getMessage());
         assertEquals(source.locator, host.current.locator);
         assertSame(host.current.project, host.displayed);
@@ -122,7 +131,8 @@ class GhidraProjectControllerTest {
         assertEquals(2, host.opens);
     }
 
-    @Test void lockedDestinationKeepsTheDirtySourceOpen() throws Exception {
+    @Test
+    void lockedDestinationKeepsTheDirtySourceOpen() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject source = host.activate("source");
         FakeFile file = source.file("/program", true);
@@ -132,8 +142,9 @@ class GhidraProjectControllerTest {
         assertTrue(lock.lock());
         try {
             var controller = new GhidraProjectController(host);
-            var error = assertThrows(IOException.class,
-                () -> controller.openProject(directory.toString(), "target", false, true));
+            var error = assertThrows(IOException.class, () ->
+                controller.openProject(directory.toString(), "target", false, true)
+            );
             assertTrue(error.getMessage().contains("locked"), error.getMessage());
             assertTrue(target.locator.getProjectLockFile().isFile());
             assertSame(source, host.current);
@@ -145,18 +156,24 @@ class GhidraProjectControllerTest {
         }
     }
 
-    @Test void attachmentFailureReleasesNewProjectAndPreservesAnyNewerActiveProject() throws Exception {
+    @Test
+    void attachmentFailureReleasesNewProjectAndPreservesAnyNewerActiveProject() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject replacement = new FakeProject(host, "replacement");
-        host.attachFailure = () -> { host.current = replacement; throw new IllegalStateException("UI attachment failed"); };
-        assertThrows(IllegalStateException.class,
-            () -> new GhidraProjectController(host).createProject(directory.toString(), "created"));
+        host.attachFailure = () -> {
+            host.current = replacement;
+            throw new IllegalStateException("UI attachment failed");
+        };
+        assertThrows(IllegalStateException.class, () ->
+            new GhidraProjectController(host).createProject(directory.toString(), "created")
+        );
         assertTrue(host.lastCreated.closed);
         assertSame(replacement, host.current);
         assertFalse(replacement.closed);
     }
 
-    @Test void saveCoversAllDomainObjectTypesOffEdtAndVerifiesMetadataCheckpoint() throws Exception {
+    @Test
+    void saveCoversAllDomainObjectTypesOffEdtAndVerifiesMetadataCheckpoint() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("save");
         FakeFile program = project.file("/program", true);
@@ -173,7 +190,8 @@ class GhidraProjectControllerTest {
         assertReleased(program, archive, unchanged);
     }
 
-    @Test void readonlyPreflightAvoidsPartialSavesAndReleasesEveryObject() throws Exception {
+    @Test
+    void readonlyPreflightAvoidsPartialSavesAndReleasesEveryObject() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("readonly");
         FakeFile first = project.file("/first", true);
@@ -187,7 +205,8 @@ class GhidraProjectControllerTest {
         assertReleased(first, readonly);
     }
 
-    @Test void failedSecondSaveReportsConfirmedPartialProgressAndReleasesLocks() throws Exception {
+    @Test
+    void failedSecondSaveReportsConfirmedPartialProgressAndReleasesLocks() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("partial");
         FakeFile first = project.file("/first", true);
@@ -203,7 +222,8 @@ class GhidraProjectControllerTest {
         assertReleased(first, second);
     }
 
-    @Test void swallowedMetadataWriteFailureCannotPassWithOlderFileAndClearedDirtyFlag() throws Exception {
+    @Test
+    void swallowedMetadataWriteFailureCannotPassWithOlderFileAndClearedDirtyFlag() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("metadata");
         GhidraProjectController controller = new GhidraProjectController(host);
@@ -225,13 +245,15 @@ class GhidraProjectControllerTest {
         assertTrue(project.closed);
     }
 
-    @Test void aReturnedSaveThatLeavesChangesDoesNotCountAsAConfirmedSavedFile() throws Exception {
+    @Test
+    void aReturnedSaveThatLeavesChangesDoesNotCountAsAConfirmedSavedFile() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("unconfirmed");
         FakeFile file = project.file("/still-dirty", true);
         file.afterSave = () -> file.changed = true;
-        IOException error = assertThrows(IOException.class,
-            () -> new GhidraProjectController(host).closeProject(true, false));
+        IOException error = assertThrows(IOException.class, () ->
+            new GhidraProjectController(host).closeProject(true, false)
+        );
         assertTrue(error.getMessage().contains("after 0 file(s) saved"));
         assertTrue(error.getMessage().contains("remains changed after saving: /still-dirty"));
         assertEquals(0, project.metadataSaves);
@@ -240,7 +262,8 @@ class GhidraProjectControllerTest {
         assertReleased(file);
     }
 
-    @Test void defaultCloseRefusesDirtyDataAndMetadataWithoutChangingFrontend() throws Exception {
+    @Test
+    void defaultCloseRefusesDirtyDataAndMetadataWithoutChangingFrontend() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("dirty");
         FakeFile file = project.file("/dirty", true);
@@ -255,7 +278,8 @@ class GhidraProjectControllerTest {
         assertReleased(file);
     }
 
-    @Test void closeWithSaveSavesDataThenClosesAndAlreadyClosedIsIdempotent() throws Exception {
+    @Test
+    void closeWithSaveSavesDataThenClosesAndAlreadyClosedIsIdempotent() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("close");
         FakeFile file = project.file("/dirty", true);
@@ -273,7 +297,8 @@ class GhidraProjectControllerTest {
         assertEquals("already_closed", controller.closeProject(false, false).get("status"));
     }
 
-    @Test void unsavedToolConfigAndPluginDataRequireExplicitDiscardEvenWithSave() throws Exception {
+    @Test
+    void unsavedToolConfigAndPluginDataRequireExplicitDiscardEvenWithSave() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("plugins");
         FakeFile file = project.file("/dirty", true);
@@ -296,7 +321,8 @@ class GhidraProjectControllerTest {
         assertReleased(file);
     }
 
-    @Test void discardStillRefusesRunningCommandsAndBusyObjectsAndCleansPartialLocks() throws Exception {
+    @Test
+    void discardStillRefusesRunningCommandsAndBusyObjectsAndCleansPartialLocks() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("busy");
         FakeFile first = project.file("/first", true);
@@ -318,15 +344,20 @@ class GhidraProjectControllerTest {
         assertThrows(IllegalArgumentException.class, () -> controller.closeProject(true, true));
     }
 
-    @Test void uiProjectSwitchDuringSaveCannotSaveOrCloseReplacement() throws Exception {
+    @Test
+    void uiProjectSwitchDuringSaveCannotSaveOrCloseReplacement() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject original = host.activate("original");
         FakeFile first = original.file("/first", true);
         FakeFile second = original.file("/second", true);
         FakeProject replacement = new FakeProject(host, "replacement");
-        first.afterSave = () -> { host.current = replacement; host.displayed = replacement.project; };
-        IOException error = assertThrows(IOException.class,
-            () -> new GhidraProjectController(host).closeProject(true, false));
+        first.afterSave = () -> {
+            host.current = replacement;
+            host.displayed = replacement.project;
+        };
+        IOException error = assertThrows(IOException.class, () ->
+            new GhidraProjectController(host).closeProject(true, false)
+        );
         assertTrue(error.getMessage().contains("active Ghidra project changed"));
         assertEquals(0, second.saves);
         assertEquals(0, original.metadataSaves);
@@ -336,30 +367,31 @@ class GhidraProjectControllerTest {
         assertReleased(first, second);
     }
 
-    @Test void existingSnapshotLockIsRefusedWithoutTakingAnotherLockOrWaiting() throws Exception {
+    @Test
+    void existingSnapshotLockIsRefusedWithoutTakingAnotherLockOrWaiting() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("snapshot");
         FakeFile file = project.file("/snapshot", false);
         file.hostLocked = true;
-        assertThrows(IllegalStateException.class,
-            () -> new GhidraProjectController(host).closeProject(false, true));
+        assertThrows(IllegalStateException.class, () -> new GhidraProjectController(host).closeProject(false, true));
         assertEquals(0, file.locks);
         assertReleased(file);
         file.hostLocked = false;
         file.busy = true;
-        assertThrows(IllegalStateException.class,
-            () -> new GhidraProjectController(host).saveProject());
+        assertThrows(IllegalStateException.class, () -> new GhidraProjectController(host).saveProject());
         assertEquals(0, file.locks);
         assertReleased(file);
     }
 
-    @Test void uiOpeningAnotherFileDuringSaveRefusesCloseWithoutDroppingEitherFile() throws Exception {
+    @Test
+    void uiOpeningAnotherFileDuringSaveRefusesCloseWithoutDroppingEitherFile() throws Exception {
         FakeHost host = new FakeHost();
         FakeProject project = host.activate("new-data");
         FakeFile first = project.file("/first", true);
         first.afterSave = () -> project.file("/newly-opened", false);
-        var error = assertThrows(IllegalStateException.class,
-            () -> new GhidraProjectController(host).closeProject(true, false));
+        var error = assertThrows(IllegalStateException.class, () ->
+            new GhidraProjectController(host).closeProject(true, false)
+        );
         assertTrue(error.getMessage().contains("Open project data changed"));
         assertFalse(project.closed);
         assertSame(project, host.current);
@@ -376,6 +408,7 @@ class GhidraProjectControllerTest {
     }
 
     private final class FakeHost implements GhidraProjectController.Host {
+
         FakeProject current, lastCreated;
         Project displayed;
         Object repository;
@@ -399,50 +432,94 @@ class GhidraProjectControllerTest {
                 }
                 case "openProject" -> {
                     opens++;
-                    if (((ProjectLocator) args[0]).getName().equals(rejectedTarget)) throw new IOException("Cannot open fixture");
+                    if (((ProjectLocator) args[0]).getName().equals(rejectedTarget)) throw new IOException(
+                        "Cannot open fixture"
+                    );
                     restore = (boolean) args[1];
                     resetOwner = (boolean) args[2];
                     current = new FakeProject(this, ((ProjectLocator) args[0]).getName());
                     yield current.project;
                 }
-                case "setLastOpenedProject" -> { assertNull(args[0]); lastOpenedClears++; yield null; }
+                case "setLastOpenedProject" -> {
+                    assertNull(args[0]);
+                    lastOpenedClears++;
+                    yield null;
+                }
                 default -> throw new UnsupportedOperationException(method.getName());
             };
         });
+
         FakeProject activate(String name) throws IOException {
             current = new FakeProject(this, name);
             current.makeFiles();
             displayed = current.project;
             return current;
         }
-        @Override public <T> T onEdt(GhidraProjectController.CheckedSupplier<T> action) throws Exception {
+
+        @Override
+        public <T> T onEdt(GhidraProjectController.CheckedSupplier<T> action) throws Exception {
             boolean previous = onEdt;
             onEdt = true;
-            try { return action.get(); } finally { onEdt = previous; }
+            try {
+                return action.get();
+            } finally {
+                onEdt = previous;
+            }
         }
-        @Override public ProjectManager projectManager() { assertTrue(onEdt); return manager; }
-        @Override public void setActiveProject(Project project) {
+
+        @Override
+        public ProjectManager projectManager() {
+            assertTrue(onEdt);
+            return manager;
+        }
+
+        @Override
+        public void setActiveProject(Project project) {
             assertTrue(onEdt);
             if (project != null && attachFailure != null) attachFailure.run();
             displayed = project;
         }
-        @Override public void closeDisplayedProject(Project project, boolean discardChanges) {
+
+        @Override
+        public void closeDisplayedProject(Project project, boolean discardChanges) {
             assertTrue(onEdt);
             project.close();
             setActiveProject(null);
             manager.setLastOpenedProject(null);
         }
-        @Override public boolean hasRunningCommands(Project project) { assertTrue(onEdt); return busy; }
-        @Override public void reconcileRecovery(Project project) { assertTrue(onEdt); }
-        @Override public void saveChangedToolConfigurations(Project project) {
+
+        @Override
+        public boolean hasRunningCommands(Project project) {
+            assertTrue(onEdt);
+            return busy;
+        }
+
+        @Override
+        public void reconcileRecovery(Project project) {
+            assertTrue(onEdt);
+        }
+
+        @Override
+        public void saveChangedToolConfigurations(Project project) {
             assertTrue(onEdt);
             configDirty = false;
         }
-        @Override public boolean hasUnsavedToolConfiguration(Project project) { assertTrue(onEdt); return configDirty; }
-        @Override public boolean hasUnsavedPluginData(Project project) { assertTrue(onEdt); return pluginDirty; }
+
+        @Override
+        public boolean hasUnsavedToolConfiguration(Project project) {
+            assertTrue(onEdt);
+            return configDirty;
+        }
+
+        @Override
+        public boolean hasUnsavedPluginData(Project project) {
+            assertTrue(onEdt);
+            return pluginDirty;
+        }
     }
 
     private final class FakeProject {
+
         final FakeHost host;
         final ProjectLocator locator;
         final List<DomainFile> openFiles = new ArrayList<>();
@@ -450,41 +527,72 @@ class GhidraProjectControllerTest {
         int metadataSaves;
         boolean closed, metadataDirty, swallowMetadataWrite;
         final Project project;
-        private Project createProxy() { return proxy(Project.class, (object, method, args) -> switch (method.getName()) {
-            case "getName" -> locator.getName();
-            case "getProjectLocator" -> locator;
-            case "isClosed" -> closed;
-            case "hasChanged" -> { assertTrue(host.onEdt); yield metadataDirty; }
-            case "getOpenData" -> { assertTrue(host.onEdt); yield List.copyOf(openFiles); }
-            case "setSaveableData" -> { assertTrue(host.onEdt); checkpoint = (SaveState) args[1]; yield null; }
-            case "getSaveableData" -> { assertTrue(host.onEdt); yield checkpoint; }
-            case "save" -> {
-                assertTrue(host.onEdt);
-                metadataSaves++;
-                metadataDirty = false;
-                if (!swallowMetadataWrite) Files.writeString(stateFile(), "<PROJECT><PROJECT_DATA_XML_NAME NAME=\""
-                    + GhidraProjectController.SAVE_CHECKPOINT_KEY + "\">"
-                    + XmlUtilities.toString(checkpoint.saveToXml()) + "</PROJECT_DATA_XML_NAME></PROJECT>");
-                yield null;
-            }
-            case "close" -> {
-                assertTrue(host.onEdt);
-                closed = true;
-                if (host.current == this) host.current = null;
-                yield null;
-            }
-            default -> throw new UnsupportedOperationException(method.getName());
-        }); }
+
+        private Project createProxy() {
+            return proxy(
+                Project.class,
+                (object, method, args) ->
+                    switch (method.getName()) {
+                        case "getName" -> locator.getName();
+                        case "getProjectLocator" -> locator;
+                        case "isClosed" -> closed;
+                        case "hasChanged" -> {
+                            assertTrue(host.onEdt);
+                            yield metadataDirty;
+                        }
+                        case "getOpenData" -> {
+                            assertTrue(host.onEdt);
+                            yield List.copyOf(openFiles);
+                        }
+                        case "setSaveableData" -> {
+                            assertTrue(host.onEdt);
+                            checkpoint = (SaveState) args[1];
+                            yield null;
+                        }
+                        case "getSaveableData" -> {
+                            assertTrue(host.onEdt);
+                            yield checkpoint;
+                        }
+                        case "save" -> {
+                            assertTrue(host.onEdt);
+                            metadataSaves++;
+                            metadataDirty = false;
+                            if (!swallowMetadataWrite) Files.writeString(
+                                stateFile(),
+                                "<PROJECT><PROJECT_DATA_XML_NAME NAME=\"" +
+                                    GhidraProjectController.SAVE_CHECKPOINT_KEY +
+                                    "\">" +
+                                    XmlUtilities.toString(checkpoint.saveToXml()) +
+                                    "</PROJECT_DATA_XML_NAME></PROJECT>"
+                            );
+                            yield null;
+                        }
+                        case "close" -> {
+                            assertTrue(host.onEdt);
+                            closed = true;
+                            if (host.current == this) host.current = null;
+                            yield null;
+                        }
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    }
+            );
+        }
+
         FakeProject(FakeHost host, String name) {
             this.host = host;
             locator = new ProjectLocator(directory.toString(), name);
             project = createProxy();
         }
+
         void makeFiles() throws IOException {
             Files.createDirectories(locator.getProjectDir().toPath());
             if (!locator.getMarkerFile().exists()) Files.createFile(locator.getMarkerFile().toPath());
         }
-        Path stateFile() { return locator.getProjectDir().toPath().resolve("projectState"); }
+
+        Path stateFile() {
+            return locator.getProjectDir().toPath().resolve("projectState");
+        }
+
         FakeFile file(String path, boolean changed) {
             FakeFile file = new FakeFile(host, path, changed);
             openFiles.add(file.file);
@@ -493,39 +601,73 @@ class GhidraProjectControllerTest {
     }
 
     private static final class FakeFile {
+
         final FakeHost host;
         final String path;
         final IdentityHashMap<Object, Boolean> consumers = new IdentityHashMap<>();
         int saves, locks, unlocks;
-        boolean changed, saveable = true, allowLock = true, failSave, hostLocked, busy;
+        boolean changed,
+            saveable = true,
+            allowLock = true,
+            failSave,
+            hostLocked,
+            busy;
         Runnable afterSave;
         final DomainObject object;
-        private DomainObject createObjectProxy() { return proxy(DomainObject.class, (proxy, method, args) -> switch (method.getName()) {
-            case "isChanged" -> changed;
-            case "isLocked" -> hostLocked;
-            case "lock" -> { if (allowLock) locks++; yield allowLock; }
-            case "unlock" -> { unlocks++; yield null; }
-            case "release" -> { assertNotNull(consumers.remove(args[0])); yield null; }
-            default -> throw new UnsupportedOperationException(method.getName());
-        }); }
+
+        private DomainObject createObjectProxy() {
+            return proxy(
+                DomainObject.class,
+                (proxy, method, args) ->
+                    switch (method.getName()) {
+                        case "isChanged" -> changed;
+                        case "isLocked" -> hostLocked;
+                        case "lock" -> {
+                            if (allowLock) locks++;
+                            yield allowLock;
+                        }
+                        case "unlock" -> {
+                            unlocks++;
+                            yield null;
+                        }
+                        case "release" -> {
+                            assertNotNull(consumers.remove(args[0]));
+                            yield null;
+                        }
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    }
+            );
+        }
+
         final DomainFile file;
-        private DomainFile createFileProxy() { return proxy(DomainFile.class, (proxy, method, args) -> switch (method.getName()) {
-            case "getPathname" -> path;
-            case "isChanged" -> changed;
-            case "isBusy" -> busy;
-            case "canSave" -> saveable;
-            case "getOpenedDomainObject" -> { consumers.put(args[0], true); yield object; }
-            case "save" -> {
-                assertFalse(host.onEdt, "DomainFile.save must run off EDT");
-                assertEquals(locks, unlocks + 1, "Save requires a retained domain lock");
-                if (failSave) throw new IOException("Cannot save " + path);
-                saves++;
-                changed = false;
-                if (afterSave != null) afterSave.run();
-                yield null;
-            }
-            default -> throw new UnsupportedOperationException(method.getName());
-        }); }
+
+        private DomainFile createFileProxy() {
+            return proxy(
+                DomainFile.class,
+                (proxy, method, args) ->
+                    switch (method.getName()) {
+                        case "getPathname" -> path;
+                        case "isChanged" -> changed;
+                        case "isBusy" -> busy;
+                        case "canSave" -> saveable;
+                        case "getOpenedDomainObject" -> {
+                            consumers.put(args[0], true);
+                            yield object;
+                        }
+                        case "save" -> {
+                            assertFalse(host.onEdt, "DomainFile.save must run off EDT");
+                            assertEquals(locks, unlocks + 1, "Save requires a retained domain lock");
+                            if (failSave) throw new IOException("Cannot save " + path);
+                            saves++;
+                            changed = false;
+                            if (afterSave != null) afterSave.run();
+                            yield null;
+                        }
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    }
+            );
+        }
+
         FakeFile(FakeHost host, String path, boolean changed) {
             this.host = host;
             this.path = path;

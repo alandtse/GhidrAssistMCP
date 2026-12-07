@@ -3,14 +3,13 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.McpTool;
 import ghidrassistmcp.tasks.McpTask;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that gets the status of an async task or retrieves its result.
@@ -32,17 +31,29 @@ public class GetTaskStatusTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "task_id", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "wait_seconds", Map.of(
-                    "type", "integer",
-                    "minimum", 0,
-                    "maximum", MAX_WAIT_SECONDS,
-                    "description", "Block up to this many seconds for an unfinished task to finish " +
-                        "before answering, instead of polling repeatedly. Default 0 returns immediately.")
+                "task_id",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "wait_seconds",
+                Map.of(
+                    "type",
+                    "integer",
+                    "minimum",
+                    0,
+                    "maximum",
+                    MAX_WAIT_SECONDS,
+                    "description",
+                    "Block up to this many seconds for an unfinished task to finish " +
+                        "before answering, instead of polling repeatedly. Default 0 returns immediately."
+                )
             ),
-            List.of("task_id"), null, null, null);
+            List.of("task_id"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -53,7 +64,11 @@ public class GetTaskStatusTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram, GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         String taskId = (String) arguments.get("task_id");
 
         if (taskId == null || taskId.trim().isEmpty()) {
@@ -79,8 +94,10 @@ public class GetTaskStatusTool implements McpTool {
                 .build();
         }
 
-        int waitSeconds = arguments.get("wait_seconds") instanceof Number n
-            ? Math.max(0, Math.min(MAX_WAIT_SECONDS, n.intValue())) : 0;
+        int waitSeconds =
+            arguments.get("wait_seconds") instanceof Number n
+                ? Math.max(0, Math.min(MAX_WAIT_SECONDS, n.intValue()))
+                : 0;
         if (waitSeconds > 0 && !task.isTerminal()) {
             try {
                 task.awaitCompletion(waitSeconds * 1000L);

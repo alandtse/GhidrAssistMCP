@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 
 /** Bounded application log. Views subscribe to snapshots and never own its lifetime. */
 public final class McpLogModel {
+
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
     private final int maxEntries;
     private final Deque<String> entries = new ArrayDeque<>();

@@ -2,6 +2,9 @@ package ghidrassistmcp.tools;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import ghidra.util.task.CancelledListener;
+import ghidra.util.task.TaskMonitor;
+import ghidra.util.task.TaskMonitorAdapter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -9,15 +12,12 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import org.junit.jupiter.api.Test;
 
-import ghidra.util.task.CancelledListener;
-import ghidra.util.task.TaskMonitor;
-import ghidra.util.task.TaskMonitorAdapter;
-
 class BatchProgressMonitorTest {
-    @Test void nativeProgressAndMessagesCannotReplaceAggregateCounts() {
+
+    @Test
+    void nativeProgressAndMessagesCannotReplaceAggregateCounts() {
         RecordingMonitor parent = new RecordingMonitor();
         try (BatchProgressMonitor batch = new BatchProgressMonitor(parent, 3)) {
             TaskMonitor nativeMonitor = batch.beginItem(0, "first");
@@ -41,7 +41,8 @@ class BatchProgressMonitorTest {
         assertEquals(0, parent.listeners.size());
     }
 
-    @Test void parentCancellationImmediatelyNotifiesNativeAndLateListenersAndStaysSticky() {
+    @Test
+    void parentCancellationImmediatelyNotifiesNativeAndLateListenersAndStaysSticky() {
         RecordingMonitor parent = new RecordingMonitor();
         try (BatchProgressMonitor batch = new BatchProgressMonitor(parent, 2)) {
             TaskMonitor nativeMonitor = batch.beginItem(0, "first");
@@ -63,7 +64,8 @@ class BatchProgressMonitorTest {
         }
     }
 
-    @Test void cancellationDuringParentRegistrationIsObservedAndCloseUnregistersOnce() {
+    @Test
+    void cancellationDuringParentRegistrationIsObservedAndCloseUnregistersOnce() {
         RecordingMonitor parent = new RecordingMonitor();
         parent.cancelDuringRegistration = true;
         BatchProgressMonitor batch = new BatchProgressMonitor(parent, 1);
@@ -80,10 +82,13 @@ class BatchProgressMonitorTest {
         assertEquals(1, calls.get());
     }
 
-    @Test void listenerAddedWhileCancellationIsBeingDeliveredIsNotMissedOrDuplicated() throws Exception {
+    @Test
+    void listenerAddedWhileCancellationIsBeingDeliveredIsNotMissedOrDuplicated() throws Exception {
         RecordingMonitor parent = new RecordingMonitor();
-        try (BatchProgressMonitor batch = new BatchProgressMonitor(parent, 1);
-                var executor = Executors.newSingleThreadExecutor()) {
+        try (
+            BatchProgressMonitor batch = new BatchProgressMonitor(parent, 1);
+            var executor = Executors.newSingleThreadExecutor()
+        ) {
             TaskMonitor child = batch.beginItem(0, "first");
             CountDownLatch entered = new CountDownLatch(1);
             CountDownLatch release = new CountDownLatch(1);
@@ -92,15 +97,20 @@ class BatchProgressMonitorTest {
             child.addCancelledListener(() -> {
                 first.incrementAndGet();
                 entered.countDown();
-                try { assertTrue(release.await(5, TimeUnit.SECONDS)); }
-                catch (InterruptedException e) { throw new AssertionError(e); }
+                try {
+                    assertTrue(release.await(5, TimeUnit.SECONDS));
+                } catch (InterruptedException e) {
+                    throw new AssertionError(e);
+                }
             });
             var cancellation = executor.submit(parent::cancel);
             try {
                 assertTrue(entered.await(2, TimeUnit.SECONDS));
                 child.addCancelledListener(late::incrementAndGet);
                 assertEquals(1, late.get());
-            } finally { release.countDown(); }
+            } finally {
+                release.countDown();
+            }
             cancellation.get(2, TimeUnit.SECONDS);
             assertEquals(1, first.get());
             assertEquals(1, late.get());
@@ -108,6 +118,7 @@ class BatchProgressMonitorTest {
     }
 
     private static final class RecordingMonitor extends TaskMonitorAdapter {
+
         final List<CancelledListener> listeners = new CopyOnWriteArrayList<>();
         final List<Long> initializations = new ArrayList<>();
         final List<Long> values = new ArrayList<>();
@@ -117,15 +128,45 @@ class BatchProgressMonitorTest {
         long progress;
         String message;
         int removals;
-        @Override public void initialize(long max) { maximum = max; initializations.add(max); }
-        @Override public void setProgress(long value) { progress = value; values.add(value); }
-        @Override public void setMessage(String value) { message = value; }
-        @Override public boolean isCancelled() { return cancelled; }
-        @Override public void addCancelledListener(CancelledListener listener) {
+
+        @Override
+        public void initialize(long max) {
+            maximum = max;
+            initializations.add(max);
+        }
+
+        @Override
+        public void setProgress(long value) {
+            progress = value;
+            values.add(value);
+        }
+
+        @Override
+        public void setMessage(String value) {
+            message = value;
+        }
+
+        @Override
+        public boolean isCancelled() {
+            return cancelled;
+        }
+
+        @Override
+        public void addCancelledListener(CancelledListener listener) {
             listeners.add(listener);
             if (cancelDuringRegistration) cancelled = true;
         }
-        @Override public void removeCancelledListener(CancelledListener listener) { listeners.remove(listener); removals++; }
-        @Override public void cancel() { cancelled = true; listeners.forEach(CancelledListener::cancelled); }
+
+        @Override
+        public void removeCancelledListener(CancelledListener listener) {
+            listeners.remove(listener);
+            removals++;
+        }
+
+        @Override
+        public void cancel() {
+            cancelled = true;
+            listeners.forEach(CancelledListener::cancelled);
+        }
     }
 }

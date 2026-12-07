@@ -4,15 +4,9 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.ArrayList;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-
 import ghidra.program.model.listing.Program;
 import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.GhidrAssistMCPBackend;
@@ -21,6 +15,10 @@ import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.tasks.McpTask;
 import ghidrassistmcp.tasks.McpTaskMonitor;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Batch version of {@code rename_symbol}.
@@ -68,23 +66,34 @@ public class RenameSymbolBatchTool implements McpTool {
     public McpSchema.JsonSchema getInputSchema() {
         // NOTE: McpSchema.JsonSchema doesn't have an 'items' field, so we represent arrays using raw Maps.
         Map<String, Object> renameItemProps = new HashMap<>();
-        renameItemProps.put("target_type", Map.of(
-            "type", "string",
-            "description", "What kind of symbol to rename",
-            "enum", List.of("function", "data", "variable")
-        ));
-        renameItemProps.put("identifier", Map.of(
-            "type", "string",
-            "description", "Target identifier (function: name, qualified name, or entry/containing address; use an address when names repeat; data: address string; variable: function name)"
-        ));
-        renameItemProps.put("new_name", Map.of(
-            "type", "string",
-            "description", "New symbol name (functions may be qualified like Namespace::Func)"
-        ));
-        renameItemProps.put("variable_name", Map.of(
-            "type", "string",
-            "description", "Required when target_type is 'variable': old local name to rename"
-        ));
+        renameItemProps.put(
+            "target_type",
+            Map.of(
+                "type",
+                "string",
+                "description",
+                "What kind of symbol to rename",
+                "enum",
+                List.of("function", "data", "variable")
+            )
+        );
+        renameItemProps.put(
+            "identifier",
+            Map.of(
+                "type",
+                "string",
+                "description",
+                "Target identifier (function: name, qualified name, or entry/containing address; use an address when names repeat; data: address string; variable: function name)"
+            )
+        );
+        renameItemProps.put(
+            "new_name",
+            Map.of("type", "string", "description", "New symbol name (functions may be qualified like Namespace::Func)")
+        );
+        renameItemProps.put(
+            "variable_name",
+            Map.of("type", "string", "description", "Required when target_type is 'variable': old local name to rename")
+        );
 
         Map<String, Object> renameItemSchema = new HashMap<>();
         renameItemSchema.put("type", "object");
@@ -107,19 +116,27 @@ public class RenameSymbolBatchTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-            GhidrAssistMCPBackend backend, McpTask task) {
-        return execute(arguments, currentProgram, task == null ? TaskMonitor.DUMMY
-            : new McpTaskMonitor(task, 0, 100, "Renaming symbols"));
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend,
+        McpTask task
+    ) {
+        return execute(
+            arguments,
+            currentProgram,
+            task == null ? TaskMonitor.DUMMY : new McpTaskMonitor(task, 0, 100, "Renaming symbols")
+        );
     }
 
     @SuppressWarnings("unchecked")
-    private McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-            TaskMonitor monitor) {
+    private McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        TaskMonitor monitor
+    ) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         Object renamesObj = arguments.get("renames");
@@ -201,14 +218,20 @@ public class RenameSymbolBatchTool implements McpTool {
         }
 
         // Apply variable renames in batches per function (one decompile pass per function).
-        for (Map.Entry<String, List<RenameSymbolCore.VariableRenameRequest>> entry : variableRenamesByFunction.entrySet()) {
+        for (Map.Entry<
+            String,
+            List<RenameSymbolCore.VariableRenameRequest>
+        > entry : variableRenamesByFunction.entrySet()) {
             String functionName = entry.getKey();
             List<RenameSymbolCore.VariableRenameRequest> reqs = entry.getValue();
             monitor.setMessage("Renaming variables in " + functionName);
 
-            Map<Integer, RenameSymbolCore.RenameResult> perIndex =
-                RenameSymbolCore.renameVariablesBatch(currentProgram, functionName, reqs,
-                    decompilerService);
+            Map<Integer, RenameSymbolCore.RenameResult> perIndex = RenameSymbolCore.renameVariablesBatch(
+                currentProgram,
+                functionName,
+                reqs,
+                decompilerService
+            );
 
             for (RenameSymbolCore.VariableRenameRequest req : reqs) {
                 ObjectNode node = itemNodes.get(req.index);
@@ -236,9 +259,7 @@ public class RenameSymbolBatchTool implements McpTool {
         root.put("failed", failed);
         root.set("results", results);
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(root.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(root.toString()).build();
     }
 
     private static int completeItem(TaskMonitor monitor, int completed, int index, int total) {

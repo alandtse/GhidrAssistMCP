@@ -2,17 +2,6 @@ package ghidrassistmcp.tools;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
-import javax.swing.SwingUtilities;
-
-import org.junit.jupiter.api.Test;
-
 import ghidra.app.util.cparser.C.ParseException;
 import ghidra.framework.cmd.BackgroundCommand;
 import ghidra.program.model.address.Address;
@@ -28,8 +17,17 @@ import ghidra.program.model.listing.FunctionManager;
 import ghidra.program.model.listing.Program;
 import ghidra.util.task.TaskMonitor;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
 
 class VariablesToolPrototypeTest {
+
     @Test
     void omittedConventionPreservesValidExistingConvention() {
         Fixture fixture = new Fixture();
@@ -158,8 +156,7 @@ class VariablesToolPrototypeTest {
 
         assertTrue(result.isError());
         assertTrue(text(result).contains("native signature application exception"), text(result));
-        assertEquals(new Snapshot("__stdcall", requested, "Partial command comment", false),
-            fixture.beforeThrow);
+        assertEquals(new Snapshot("__stdcall", requested, "Partial command comment", false), fixture.beforeThrow);
         assertEquals(1, fixture.commandCalls);
         assertEquals(List.of(false), fixture.commits);
         fixture.assertOriginalState();
@@ -183,12 +180,13 @@ class VariablesToolPrototypeTest {
     void extractionLeavesOtherGrammarAndArgumentTextUntouched() throws Exception {
         Fixture fixture = new Fixture();
         for (String declaration : List.of(
-                "const unsigned char* saveConfiguration(void* self);",
-                "void saveConfiguration(void* __stdcall)",
-                "void __cdecl(void)",
-                "void saveConfiguration__stdcall(void)",
-                "void __unsupported saveConfiguration(void)",
-                "void __stdcall* saveConfiguration(void)")) {
+            "const unsigned char* saveConfiguration(void* self);",
+            "void saveConfiguration(void* __stdcall)",
+            "void __cdecl(void)",
+            "void saveConfiguration__stdcall(void)",
+            "void __unsupported saveConfiguration(void)",
+            "void __stdcall* saveConfiguration(void)"
+        )) {
             var extracted = PrototypeCallingConvention.extract(fixture.compiler, declaration);
             assertEquals(declaration, extracted.prototype());
             assertNull(extracted.callingConvention());
@@ -213,8 +211,8 @@ class VariablesToolPrototypeTest {
     }
 
     private static final class Fixture {
-        private final Address entry = new GenericAddressSpace("ram", 64, AddressSpace.TYPE_RAM, 0)
-            .getAddress(0x1000);
+
+        private final Address entry = new GenericAddressSpace("ram", 64, AddressSpace.TYPE_RAM, 0).getAddress(0x1000);
         private final Map<String, PrototypeModel> models = new LinkedHashMap<>();
         private final List<Boolean> commits = new ArrayList<>();
         private final List<String> parsedTexts = new ArrayList<>();
@@ -238,87 +236,120 @@ class VariablesToolPrototypeTest {
             }
         }
 
-        private final CompilerSpec compiler = fake(CompilerSpec.class, (method, args) -> switch (method.getName()) {
-            case "getCallingConventions" -> models.values().toArray(PrototypeModel[]::new);
-            case "getCallingConvention" -> CompilerSpec.CALLING_CONVENTION_default.equals(args[0])
-                ? models.get(defaultConvention) : models.get(args[0]);
-            case "getDefaultCallingConvention" -> models.get(defaultConvention);
-            default -> unsupported(method);
-        });
-        private final DataTypeManager dataTypes = fake(DataTypeManager.class, (method, args) -> switch (method.getName()) {
-            case "getKnownCallingConventionNames" -> List.copyOf(models.keySet());
-            default -> unsupported(method);
-        });
-        private final Function function = fake(Function.class, (method, args) -> switch (method.getName()) {
-            case "getName" -> "saveConfiguration";
-            case "getCallingConventionName" -> convention;
-            default -> unsupported(method);
-        });
-        private final FunctionManager functions = fake(FunctionManager.class, (method, args) -> switch (method.getName()) {
-            case "getFunctionAt" -> entry.equals(args[0]) ? function : null;
-            default -> unsupported(method);
-        });
-        private final AddressFactory addresses = fake(AddressFactory.class, (method, args) -> switch (method.getName()) {
-            case "getAddress" -> "0x1000".equals(args[0]) ? entry : null;
-            default -> unsupported(method);
-        });
-        private final Program program = fake(Program.class, (method, args) -> switch (method.getName()) {
-            case "getAddressFactory" -> addresses;
-            case "getFunctionManager" -> functions;
-            case "getCompilerSpec" -> compiler;
-            case "getDataTypeManager" -> dataTypes;
-            case "startTransaction" -> {
-                assertTrue(SwingUtilities.isEventDispatchThread());
-                assertFalse(active);
-                before = new Snapshot(convention, signature, comment, customStorage);
-                active = true;
-                yield 1;
-            }
-            case "endTransaction" -> {
-                requireTransaction();
-                assertEquals(1, args[0]);
-                boolean commit = (Boolean) args[1];
-                commits.add(commit);
-                if (!commit) {
-                    convention = before.convention();
-                    signature = before.signature();
-                    comment = before.comment();
-                    customStorage = before.customStorage();
+        private final CompilerSpec compiler = fake(
+            CompilerSpec.class,
+            (method, args) ->
+                switch (method.getName()) {
+                    case "getCallingConventions" -> models.values().toArray(PrototypeModel[]::new);
+                    case "getCallingConvention" -> CompilerSpec.CALLING_CONVENTION_default.equals(args[0])
+                        ? models.get(defaultConvention)
+                        : models.get(args[0]);
+                    case "getDefaultCallingConvention" -> models.get(defaultConvention);
+                    default -> unsupported(method);
                 }
-                active = false;
-                yield commit;
-            }
-            default -> unsupported(method);
-        });
+        );
+        private final DataTypeManager dataTypes = fake(
+            DataTypeManager.class,
+            (method, args) ->
+                switch (method.getName()) {
+                    case "getKnownCallingConventionNames" -> List.copyOf(models.keySet());
+                    default -> unsupported(method);
+                }
+        );
+        private final Function function = fake(
+            Function.class,
+            (method, args) ->
+                switch (method.getName()) {
+                    case "getName" -> "saveConfiguration";
+                    case "getCallingConventionName" -> convention;
+                    default -> unsupported(method);
+                }
+        );
+        private final FunctionManager functions = fake(
+            FunctionManager.class,
+            (method, args) ->
+                switch (method.getName()) {
+                    case "getFunctionAt" -> entry.equals(args[0]) ? function : null;
+                    default -> unsupported(method);
+                }
+        );
+        private final AddressFactory addresses = fake(
+            AddressFactory.class,
+            (method, args) ->
+                switch (method.getName()) {
+                    case "getAddress" -> "0x1000".equals(args[0]) ? entry : null;
+                    default -> unsupported(method);
+                }
+        );
+        private final Program program = fake(
+            Program.class,
+            (method, args) ->
+                switch (method.getName()) {
+                    case "getAddressFactory" -> addresses;
+                    case "getFunctionManager" -> functions;
+                    case "getCompilerSpec" -> compiler;
+                    case "getDataTypeManager" -> dataTypes;
+                    case "startTransaction" -> {
+                        assertTrue(SwingUtilities.isEventDispatchThread());
+                        assertFalse(active);
+                        before = new Snapshot(convention, signature, comment, customStorage);
+                        active = true;
+                        yield 1;
+                    }
+                    case "endTransaction" -> {
+                        requireTransaction();
+                        assertEquals(1, args[0]);
+                        boolean commit = (Boolean) args[1];
+                        commits.add(commit);
+                        if (!commit) {
+                            convention = before.convention();
+                            signature = before.signature();
+                            comment = before.comment();
+                            customStorage = before.customStorage();
+                        }
+                        active = false;
+                        yield commit;
+                    }
+                    default -> unsupported(method);
+                }
+        );
 
         private McpSchema.CallToolResult apply(String prototype) {
-            VariablesTool tool = new VariablesTool(null, (selectedProgram, parsedPrototype) -> {
-                requireTransaction();
-                assertSame(program, selectedProgram);
-                parsedTexts.add(parsedPrototype);
-                if (parseFailure != null) throw parseFailure;
-                return new FunctionDefinitionDataType("saveConfiguration", dataTypes);
-            }, (address, parsed) -> new BackgroundCommand<Program>() {
-                @Override public boolean applyTo(Program selectedProgram, TaskMonitor monitor) {
+            VariablesTool tool = new VariablesTool(
+                null,
+                (selectedProgram, parsedPrototype) -> {
                     requireTransaction();
                     assertSame(program, selectedProgram);
-                    assertEquals(entry, address);
-                    commandCalls++;
-                    appliedConvention = parsed.getCallingConventionName();
-                    convention = appliedConvention;
-                    signature = prototype;
-                    customStorage = false; // Actual signature requests may change formal parameter storage.
-                    if (commandFailure != null) {
-                        comment = "Partial command comment";
-                        beforeThrow = new Snapshot(convention, signature, comment, customStorage);
-                        throw commandFailure;
+                    parsedTexts.add(parsedPrototype);
+                    if (parseFailure != null) throw parseFailure;
+                    return new FunctionDefinitionDataType("saveConfiguration", dataTypes);
+                },
+                (address, parsed) ->
+                    new BackgroundCommand<Program>() {
+                        @Override
+                        public boolean applyTo(Program selectedProgram, TaskMonitor monitor) {
+                            requireTransaction();
+                            assertSame(program, selectedProgram);
+                            assertEquals(entry, address);
+                            commandCalls++;
+                            appliedConvention = parsed.getCallingConventionName();
+                            convention = appliedConvention;
+                            signature = prototype;
+                            customStorage = false; // Actual signature requests may change formal parameter storage.
+                            if (commandFailure != null) {
+                                comment = "Partial command comment";
+                                beforeThrow = new Snapshot(convention, signature, comment, customStorage);
+                                throw commandFailure;
+                            }
+                            setStatusMsg("native signature application failure");
+                            return commandSuccess;
+                        }
                     }
-                    setStatusMsg("native signature application failure");
-                    return commandSuccess;
-                }
-            });
-            return tool.execute(Map.of("action", "set_prototype", "function_address", "0x1000",
-                "prototype", prototype), program);
+            );
+            return tool.execute(
+                Map.of("action", "set_prototype", "function_address", "0x1000", "prototype", prototype),
+                program
+            );
         }
 
         private void requireTransaction() {
@@ -343,20 +374,21 @@ class VariablesToolPrototypeTest {
 
     @SuppressWarnings("unchecked")
     private static <T> T fake(Class<T> type, Handler handler) {
-        return (T) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type },
-            (proxy, method, args) -> {
-                if (method.getDeclaringClass() == Object.class) {
-                    return switch (method.getName()) {
-                        case "equals" -> proxy == args[0];
-                        case "hashCode" -> System.identityHashCode(proxy);
-                        case "toString" -> "Fake" + type.getSimpleName();
-                        default -> unsupported(method);
-                    };
-                }
-                return handler.invoke(method, args == null ? new Object[0] : args);
-            });
+        return (T) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type }, (proxy, method, args) -> {
+            if (method.getDeclaringClass() == Object.class) {
+                return switch (method.getName()) {
+                    case "equals" -> proxy == args[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "toString" -> "Fake" + type.getSimpleName();
+                    default -> unsupported(method);
+                };
+            }
+            return handler.invoke(method, args == null ? new Object[0] : args);
+        });
     }
 
     @FunctionalInterface
-    private interface Handler { Object invoke(Method method, Object[] args) throws Throwable; }
+    private interface Handler {
+        Object invoke(Method method, Object[] args) throws Throwable;
+    }
 }

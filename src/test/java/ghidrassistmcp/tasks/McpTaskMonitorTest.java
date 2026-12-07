@@ -3,10 +3,10 @@ package ghidrassistmcp.tasks;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Map;
-
 import org.junit.jupiter.api.Test;
 
 class McpTaskMonitorTest {
+
     @Test
     void unfinishedWorkCannotRoundUpToTheTerminalPercentage() {
         McpTask task = runningTask();

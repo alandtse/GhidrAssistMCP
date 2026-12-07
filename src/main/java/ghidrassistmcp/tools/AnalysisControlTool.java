@@ -1,14 +1,13 @@
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 public class AnalysisControlTool implements McpTool {
 
@@ -19,8 +18,10 @@ public class AnalysisControlTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Check Auto Analysis status or request cancellation of queued analysis for current/specified/all open programs. " +
-            "Use MCP task tools (get_task_status/cancel_task) for analyze_program task tracking.";
+        return (
+            "Check Auto Analysis status or request cancellation of queued analysis for current/specified/all open programs. " +
+            "Use MCP task tools (get_task_status/cancel_task) for analyze_program task tracking."
+        );
     }
 
     @Override
@@ -30,21 +31,32 @@ public class AnalysisControlTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("action", Map.of(
-                    "type", "string",
-                    "description", "Operation to perform",
-                    "enum", List.of("status", "cancel")
-                )),
-                Map.entry("scope", Map.of(
-                    "type", "string",
-                    "description", "Program scope. Default: current",
-                    "enum", List.of("current", "all_open"),
-                    "default", "current"
-                ))
+                Map.entry(
+                    "action",
+                    Map.of("type", "string", "description", "Operation to perform", "enum", List.of("status", "cancel"))
+                ),
+                Map.entry(
+                    "scope",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Program scope. Default: current",
+                        "enum",
+                        List.of("current", "all_open"),
+                        "default",
+                        "current"
+                    )
+                )
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -53,8 +65,11 @@ public class AnalysisControlTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         String action = (String) arguments.get("action");
         if (action == null || action.isBlank()) {
             return textResult("action is required: status or cancel.");
@@ -99,16 +114,22 @@ public class AnalysisControlTool implements McpTool {
             AutoAnalysisManager manager = AutoAnalysisManager.getAnalysisManager(program);
             int requests = AnalysisUtils.cancelActiveAnalyses(program);
             manager.cancelQueuedTasks();
-            sb.append("- ").append(program.getName())
-              .append(": requested cancellation of queued tasks and ")
-              .append(requests).append(" active MCP analysis request(s). Is Analyzing: ")
-              .append(manager.isAnalyzing()).append("\n");
+            sb.append("- ")
+                .append(program.getName())
+                .append(": requested cancellation of queued tasks and ")
+                .append(requests)
+                .append(" active MCP analysis request(s). Is Analyzing: ")
+                .append(manager.isAnalyzing())
+                .append("\n");
         }
         return textResult(sb.toString().trim());
     }
 
-    private List<Program> resolvePrograms(Map<String, Object> arguments, Program currentProgram,
-                                          GhidrAssistMCPBackend backend) {
+    private List<Program> resolvePrograms(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         String scope = (String) arguments.get("scope");
         if ("all_open".equalsIgnoreCase(scope) && backend != null) {
             return backend.getAllOpenPrograms();
@@ -121,8 +142,6 @@ public class AnalysisControlTool implements McpTool {
     }
 
     private McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 }

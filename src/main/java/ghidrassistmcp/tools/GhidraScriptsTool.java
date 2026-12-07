@@ -1,22 +1,5 @@
 package ghidrassistmcp.tools;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.PrintWriter;
-import java.io.StringWriter;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Locale;
-import java.util.concurrent.Callable;
-import java.util.concurrent.locks.ReentrantLock;
-
 import generic.jar.ResourceFile;
 import ghidra.app.script.GhidraScript;
 import ghidra.app.script.GhidraScriptProvider;
@@ -38,6 +21,22 @@ import ghidrassistmcp.GhidrAssistMCPPlugin;
 import ghidrassistmcp.McpTool;
 import ghidrassistmcp.tasks.McpTask;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.locks.ReentrantLock;
 import utilities.util.FileUtilities;
 
 public class GhidraScriptsTool implements McpTool {
@@ -53,9 +52,11 @@ public class GhidraScriptsTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "List, read, create, delete, and run Ghidra scripts. " +
+        return (
+            "List, read, create, delete, and run Ghidra scripts. " +
             "Create/delete are restricted to the user script directory; run uses Ghidra's script providers. " +
-            "'read'/'write' are accepted as aliases of 'get'/'create'.";
+            "'read'/'write' are accepted as aliases of 'get'/'create'."
+        );
     }
 
     @Override
@@ -82,80 +83,149 @@ public class GhidraScriptsTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("action", Map.of(
-                    "type", "string",
-                    "description", "Operation to perform",
-                    "enum", List.of("list", "get", "create", "delete", "run", "read", "write")
-                )),
-                Map.entry("name", Map.of(
-                    "type", "string",
-                    "description", "Script file name or relative path, e.g. 'MyScript.java'"
-                )),
-                Map.entry("source", Map.of(
-                    "type", "string",
-                    "description", "For action='create': script source text. If omitted, provider template is used."
-                )),
-                Map.entry("category", Map.of(
-                    "type", "string",
-                    "description", "For action='create' with source: Script Manager @category added when the " +
-                        "source has none. Default: MCP"
-                )),
-                Map.entry("description", Map.of(
-                    "type", "string",
-                    "description", "For action='create' with source: Script Manager @description added when the " +
-                        "source has none"
-                )),
-                Map.entry("overwrite", Map.of(
-                    "type", "boolean",
-                    "description", "For action='create': overwrite an existing user script. Default: false",
-                    "default", false
-                )),
-                Map.entry("confirm", Map.of(
-                    "type", "boolean",
-                    "description", "Required true for action='delete'"
-                )),
-                Map.entry("filter", Map.of(
-                    "type", "string",
-                    "description", "For action='list': case-insensitive substring filter"
-                )),
-                Map.entry("user_only", Map.of(
-                    "type", "boolean",
-                    "description", "For action='list': only list scripts in the user script directory. Default: false",
-                    "default", false
-                )),
-                Map.entry("offset", Map.of(
-                    "type", "integer",
-                    "description", "For action='list': number of matching scripts to skip. Default: 0",
-                    "default", 0,
-                    "minimum", 0
-                )),
-                Map.entry("limit", Map.of(
-                    "type", "integer",
-                    "description", "For action='list': maximum scripts to return. Default: 200",
-                    "default", 200,
-                    "minimum", 1
-                )),
-                Map.entry("max_bytes", Map.of(
-                    "type", "integer",
-                    "description", "For action='get': maximum source bytes to return. Default: 65536",
-                    "default", 65536,
-                    "minimum", 1
-                )),
-                Map.entry("args", Map.of(
-                    "type", "array",
-                    "description", "For action='run': script arguments",
-                    "items", Map.of("type", "string")
-                )),
-                Map.entry("timeout_seconds", Map.of(
-                    "type", "integer",
-                    "description", "For action='run': watchdog timeout, 5-3600 seconds. Default: 90",
-                    "minimum", 5,
-                    "maximum", 3600
-                ))
+                Map.entry(
+                    "action",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Operation to perform",
+                        "enum",
+                        List.of("list", "get", "create", "delete", "run", "read", "write")
+                    )
+                ),
+                Map.entry(
+                    "name",
+                    Map.of("type", "string", "description", "Script file name or relative path, e.g. 'MyScript.java'")
+                ),
+                Map.entry(
+                    "source",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='create': script source text. If omitted, provider template is used."
+                    )
+                ),
+                Map.entry(
+                    "category",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='create' with source: Script Manager @category added when the " +
+                            "source has none. Default: MCP"
+                    )
+                ),
+                Map.entry(
+                    "description",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='create' with source: Script Manager @description added when the " +
+                            "source has none"
+                    )
+                ),
+                Map.entry(
+                    "overwrite",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For action='create': overwrite an existing user script. Default: false",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry("confirm", Map.of("type", "boolean", "description", "Required true for action='delete'")),
+                Map.entry(
+                    "filter",
+                    Map.of("type", "string", "description", "For action='list': case-insensitive substring filter")
+                ),
+                Map.entry(
+                    "user_only",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For action='list': only list scripts in the user script directory. Default: false",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry(
+                    "offset",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='list': number of matching scripts to skip. Default: 0",
+                        "default",
+                        0,
+                        "minimum",
+                        0
+                    )
+                ),
+                Map.entry(
+                    "limit",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='list': maximum scripts to return. Default: 200",
+                        "default",
+                        200,
+                        "minimum",
+                        1
+                    )
+                ),
+                Map.entry(
+                    "max_bytes",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='get': maximum source bytes to return. Default: 65536",
+                        "default",
+                        65536,
+                        "minimum",
+                        1
+                    )
+                ),
+                Map.entry(
+                    "args",
+                    Map.of(
+                        "type",
+                        "array",
+                        "description",
+                        "For action='run': script arguments",
+                        "items",
+                        Map.of("type", "string")
+                    )
+                ),
+                Map.entry(
+                    "timeout_seconds",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='run': watchdog timeout, 5-3600 seconds. Default: 90",
+                        "minimum",
+                        5,
+                        "maximum",
+                        3600
+                    )
+                )
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -164,8 +234,11 @@ public class GhidraScriptsTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         String action = stringArg(arguments.get("action"), null);
         if (action == null) {
             return errorResult("action is required: list, get, create, delete, or run.");
@@ -173,25 +246,32 @@ public class GhidraScriptsTool implements McpTool {
 
         try {
             if ("run".equalsIgnoreCase(action.trim())) return submitRun(arguments, currentProgram, backend);
-            return withScriptHost(() -> switch (action.trim().toLowerCase(Locale.ROOT)) {
-                case "list" -> listScripts(arguments);
-                // read/write: this fork's original action names, kept for existing callers.
-                case "get", "read" -> getScript(arguments);
-                case "create", "write" -> createScript(arguments);
-                case "delete" -> deleteScript(arguments);
-                default -> errorResult("Invalid action: " + action + ". Use list, get, create, delete, or run.");
-            });
+            return withScriptHost(
+                () ->
+                    switch (action.trim().toLowerCase(Locale.ROOT)) {
+                        case "list" -> listScripts(arguments);
+                        // read/write: this fork's original action names, kept for existing callers.
+                        case "get", "read" -> getScript(arguments);
+                        case "create", "write" -> createScript(arguments);
+                        case "delete" -> deleteScript(arguments);
+                        default -> errorResult(
+                            "Invalid action: " + action + ". Use list, get, create, delete, or run."
+                        );
+                    }
+            );
         } catch (Exception e) {
             Msg.error(this, "scripts tool failed", e);
-            return errorResult("scripts " + action + " failed: " +
-                e.getClass().getSimpleName() + ": " + e.getMessage());
+            return errorResult(
+                "scripts " + action + " failed: " + e.getClass().getSimpleName() + ": " + e.getMessage()
+            );
         }
     }
 
-    private static McpSchema.CallToolResult withScriptHost(Callable<McpSchema.CallToolResult> action)
-            throws Exception {
+    private static McpSchema.CallToolResult withScriptHost(Callable<McpSchema.CallToolResult> action) throws Exception {
         // Serialize the first acquisition and last release with CodeBrowser's script manager.
-        SystemUtilities.runSwingNow(() -> { GhidraScriptUtil.acquireBundleHostReference(); });
+        SystemUtilities.runSwingNow(() -> {
+            GhidraScriptUtil.acquireBundleHostReference();
+        });
         try {
             return action.call();
         } finally {
@@ -207,8 +287,7 @@ public class GhidraScriptsTool implements McpTool {
         int limit = numberArg(arguments.get("limit"), 200);
 
         ResourceFile userDir = getUserScriptDirectory();
-        List<ResourceFile> roots = userOnly ? List.of(userDir) :
-            GhidraScriptUtil.getEnabledScriptSourceDirectories();
+        List<ResourceFile> roots = userOnly ? List.of(userDir) : GhidraScriptUtil.getEnabledScriptSourceDirectories();
 
         List<ScriptRow> rows = new ArrayList<>();
         for (ResourceFile root : roots) {
@@ -223,7 +302,9 @@ public class GhidraScriptsTool implements McpTool {
             ScriptRow row = rows.get(i);
             sb.append("- ").append(row.name).append("\n");
             sb.append("  Runtime: ").append(row.runtime).append("\n");
-            sb.append("  Scope: ").append(row.userScript ? "user" : "system").append("\n");
+            sb.append("  Scope: ")
+                .append(row.userScript ? "user" : "system")
+                .append("\n");
             sb.append("  Path: ").append(row.path).append("\n");
             if (!row.category.isBlank()) {
                 sb.append("  Category: ").append(row.category).append("\n");
@@ -232,8 +313,11 @@ public class GhidraScriptsTool implements McpTool {
                 sb.append("  Description: ").append(row.description).append("\n");
             }
         }
-        sb.append("\nShowing ").append(Math.max(0, end - offset))
-          .append(" of ").append(rows.size()).append(" matching script(s)");
+        sb.append("\nShowing ")
+            .append(Math.max(0, end - offset))
+            .append(" of ")
+            .append(rows.size())
+            .append(" matching script(s)");
         if (offset > 0) {
             sb.append(" (offset ").append(offset).append(")");
         }
@@ -275,30 +359,35 @@ public class GhidraScriptsTool implements McpTool {
         ResourceFile script = resolveUserScriptPath(name, true);
         // Before the file exists getProvider returns a placeholder whose template writer is a no-op.
         String filename = script.getName().toLowerCase(Locale.ROOT);
-        GhidraScriptProvider provider = GhidraScriptUtil.getProviders().stream()
+        GhidraScriptProvider provider = GhidraScriptUtil.getProviders()
+            .stream()
             .filter(p -> filename.endsWith(p.getExtension().toLowerCase(Locale.ROOT)))
-            .findFirst().orElse(null);
+            .findFirst()
+            .orElse(null);
         if (provider == null) {
             return errorResult("No Ghidra script provider for: " + script.getName());
         }
 
         File file = script.getFile(false);
         if (file.exists() && !Boolean.TRUE.equals(arguments.get("overwrite"))) {
-            return errorResult("User script already exists: " + file.getAbsolutePath() +
-                "\nPass overwrite=true to replace it.");
+            return errorResult(
+                "User script already exists: " + file.getAbsolutePath() + "\nPass overwrite=true to replace it."
+            );
         }
 
         Files.createDirectories(file.toPath().getParent());
         String source = stringArg(arguments.get("source"), stringArg(arguments.get("code"), null));
         if (source != null) {
-            Files.writeString(file.toPath(), scriptManagerHeader(file.getName(), source, arguments) + source,
-                StandardCharsets.UTF_8);
+            Files.writeString(
+                file.toPath(),
+                scriptManagerHeader(file.getName(), source, arguments) + source,
+                StandardCharsets.UTF_8
+            );
         } else {
             provider.createNewScript(script, "");
         }
 
-        return textResult("Created user script: " + file.getAbsolutePath() +
-            "\nProvider: " + providerName(script));
+        return textResult("Created user script: " + file.getAbsolutePath() + "\nProvider: " + providerName(script));
     }
 
     /** @category/@description lines so a generated script is filed in Script Manager. */
@@ -335,23 +424,36 @@ public class GhidraScriptsTool implements McpTool {
         return textResult("Deleted user script: " + script.getAbsolutePath());
     }
 
-    private McpSchema.CallToolResult submitRun(Map<String, Object> arguments, Program currentProgram,
-                                               GhidrAssistMCPBackend backend) {
+    private McpSchema.CallToolResult submitRun(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         if (backend != null && backend.getTaskManager() != null) {
             int timeoutSeconds = ghidrassistmcp.tasks.McpTaskManager.clampTimeoutSeconds(
-                arguments.get("timeout_seconds"), getDefaultTimeoutSeconds());
-            McpTask task = backend.submitTask(
-                getName(), arguments, timeoutSeconds, currentProgram,
-                taskContext -> runScript(arguments, currentProgram, backend));
-            return textResult("Script task submitted: " + task.getTaskId() +
-                " (timeout " + timeoutSeconds + "s, override with \"timeout_seconds\")" +
-                "\nUse get_task_status with this task_id to retrieve the result.");
+                arguments.get("timeout_seconds"),
+                getDefaultTimeoutSeconds()
+            );
+            McpTask task = backend.submitTask(getName(), arguments, timeoutSeconds, currentProgram, taskContext ->
+                runScript(arguments, currentProgram, backend)
+            );
+            return textResult(
+                "Script task submitted: " +
+                    task.getTaskId() +
+                    " (timeout " +
+                    timeoutSeconds +
+                    "s, override with \"timeout_seconds\")" +
+                    "\nUse get_task_status with this task_id to retrieve the result."
+            );
         }
         return runScript(arguments, currentProgram, backend);
     }
 
-    private McpSchema.CallToolResult runScript(Map<String, Object> arguments, Program currentProgram,
-                                               GhidrAssistMCPBackend backend) {
+    private McpSchema.CallToolResult runScript(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         StringWriter output = new StringWriter();
         PrintWriter writer = new PrintWriter(output, true);
 
@@ -364,8 +466,7 @@ public class GhidraScriptsTool implements McpTool {
                     return errorResult("No Ghidra script provider for: " + scriptFile.getName());
                 }
 
-                GhidraScript script = loadScriptInstance(
-                    () -> provider.getScriptInstance(scriptFile, writer));
+                GhidraScript script = loadScriptInstance(() -> provider.getScriptInstance(scriptFile, writer));
                 script.setSourceFile(scriptFile);
                 List<String> args = AnalysisUtils.stringList(arguments.get("args"));
                 if (args != null) {
@@ -390,8 +491,14 @@ public class GhidraScriptsTool implements McpTool {
                 Thread.currentThread().interrupt();
             }
             Msg.error(this, "Failed to run script", e);
-            return errorResult("Script failed: " + e.getClass().getSimpleName() + ": " +
-                e.getMessage() + "\n\nOutput before failure:\n" + output);
+            return errorResult(
+                "Script failed: " +
+                    e.getClass().getSimpleName() +
+                    ": " +
+                    e.getMessage() +
+                    "\n\nOutput before failure:\n" +
+                    output
+            );
         }
     }
 
@@ -414,7 +521,9 @@ public class GhidraScriptsTool implements McpTool {
             currentAddress = activePlugin.getCurrentAddress();
         }
         ProgramLocation location =
-            currentProgram != null && currentAddress != null ? new ProgramLocation(currentProgram, currentAddress) : null;
+            currentProgram != null && currentAddress != null
+                ? new ProgramLocation(currentProgram, currentAddress)
+                : null;
         return new GhidraState(tool, project, currentProgram, location, null, null);
     }
 
@@ -436,14 +545,16 @@ public class GhidraScriptsTool implements McpTool {
             }
             ScriptInfo info = GhidraScriptUtil.newScriptInfo(child);
             File scriptFile = child.getFile(false);
-            rows.add(new ScriptRow(
-                info.getName(),
-                info.getRuntimeEnvironmentName(),
-                String.join("/", info.getCategory()),
-                nullToEmpty(info.getDescription()),
-                child.getAbsolutePath(),
-                scriptFile != null &&
-                    FileUtilities.isPathContainedWithin(userDir.getFile(false), scriptFile)));
+            rows.add(
+                new ScriptRow(
+                    info.getName(),
+                    info.getRuntimeEnvironmentName(),
+                    String.join("/", info.getCategory()),
+                    nullToEmpty(info.getDescription()),
+                    child.getAbsolutePath(),
+                    scriptFile != null && FileUtilities.isPathContainedWithin(userDir.getFile(false), scriptFile)
+                )
+            );
         }
     }
 
@@ -538,12 +649,15 @@ public class GhidraScriptsTool implements McpTool {
     }
 
     private McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 
-    private record ScriptRow(String name, String runtime, String category, String description,
-                             String path, boolean userScript) {
-    }
+    private record ScriptRow(
+        String name,
+        String runtime,
+        String category,
+        String description,
+        String path,
+        boolean userScript
+    ) {}
 }

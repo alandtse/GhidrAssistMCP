@@ -4,6 +4,7 @@ import ghidra.program.model.listing.Data;
 
 /** Read each defined string independently; a bad string length can make Ghidra reject its range. */
 final class StringListing {
+
     private int skipped;
 
     String representation(Data data) {
@@ -23,7 +24,10 @@ final class StringListing {
 
     void appendSkipped(StringBuilder result) {
         if (skipped > 0) {
-            result.append("\nSkipped ").append(skipped).append(" unreadable string record(s). Results may be incomplete.");
+            result
+                .append("\nSkipped ")
+                .append(skipped)
+                .append(" unreadable string record(s). Results may be incomplete.");
         }
     }
 }

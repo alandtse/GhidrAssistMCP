@@ -2,6 +2,7 @@ package ghidrassistmcp.protocol;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.modelcontextprotocol.spec.McpSchema;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -9,15 +10,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-
 import org.junit.jupiter.api.Test;
 
-import io.modelcontextprotocol.spec.McpSchema;
-
 class McpProgressMonitorTest {
-    @Test void acceptsNativeStringAndIntegerTokensWithoutConvertingThem() {
-        for (Object token : new Object[] {"", "correlation", (byte) 1, (short) 2, 3, 4L,
-                new BigInteger("123456789012345678901234567890")}) {
+
+    @Test
+    void acceptsNativeStringAndIntegerTokensWithoutConvertingThem() {
+        for (Object token : new Object[] {
+            "",
+            "correlation",
+            (byte) 1,
+            (short) 2,
+            3,
+            4L,
+            new BigInteger("123456789012345678901234567890"),
+        }) {
             List<McpSchema.ProgressNotification> updates = new ArrayList<>();
             assertTrue(McpProgressMonitor.supportsToken(token));
             try (McpProgressMonitor monitor = new McpProgressMonitor(token, updates::add)) {
@@ -30,16 +37,25 @@ class McpProgressMonitorTest {
         }
     }
 
-    @Test void rejectsMissingAndUnsupportedTokensAndMissingSender() {
-        for (Object token : new Object[] {null, true, 1.5, Double.NaN, new BigDecimal("1.5"),
-                List.of("token"), Map.of("token", "value")}) {
+    @Test
+    void rejectsMissingAndUnsupportedTokensAndMissingSender() {
+        for (Object token : new Object[] {
+            null,
+            true,
+            1.5,
+            Double.NaN,
+            new BigDecimal("1.5"),
+            List.of("token"),
+            Map.of("token", "value"),
+        }) {
             assertFalse(McpProgressMonitor.supportsToken(token));
-            assertThrows(IllegalArgumentException.class, () -> new McpProgressMonitor(token, ignored -> { }));
+            assertThrows(IllegalArgumentException.class, () -> new McpProgressMonitor(token, ignored -> {}));
         }
         assertThrows(NullPointerException.class, () -> new McpProgressMonitor("token", null));
     }
 
-    @Test void sendsInitialZeroCoalescesIntermediateUpdatesAndAlwaysSendsFinalTotal() {
+    @Test
+    void sendsInitialZeroCoalescesIntermediateUpdatesAndAlwaysSendsFinalTotal() {
         List<McpSchema.ProgressNotification> updates = new ArrayList<>();
         AtomicLong now = new AtomicLong();
         try (McpProgressMonitor monitor = new McpProgressMonitor("token", updates::add, now::get)) {
@@ -59,7 +75,8 @@ class McpProgressMonitorTest {
         }
     }
 
-    @Test void suppressesSameRegressiveAndMessageOnlyUpdatesAndClampsAtTotal() {
+    @Test
+    void suppressesSameRegressiveAndMessageOnlyUpdatesAndClampsAtTotal() {
         List<McpSchema.ProgressNotification> updates = new ArrayList<>();
         AtomicLong now = new AtomicLong();
         try (McpProgressMonitor monitor = new McpProgressMonitor(7, updates::add, now::get)) {
@@ -79,7 +96,8 @@ class McpProgressMonitorTest {
         }
     }
 
-    @Test void closePreventsAllLaterNotificationsWithoutInventingCompletion() {
+    @Test
+    void closePreventsAllLaterNotificationsWithoutInventingCompletion() {
         List<McpSchema.ProgressNotification> updates = new ArrayList<>();
         AtomicLong now = new AtomicLong();
         McpProgressMonitor monitor = new McpProgressMonitor("token", updates::add, now::get);
@@ -95,12 +113,15 @@ class McpProgressMonitorTest {
         assertEquals(List.of(0.0, 1.0), values(updates));
     }
 
-    @Test void notificationFailureDoesNotFailOrCancelComputationAndStopsRetryFloods() {
+    @Test
+    void notificationFailureDoesNotFailOrCancelComputationAndStopsRetryFloods() {
         AtomicInteger attempts = new AtomicInteger();
-        try (McpProgressMonitor monitor = new McpProgressMonitor("token", update -> {
-            attempts.incrementAndGet();
-            throw new IllegalStateException("Channel closed");
-        })) {
+        try (
+            McpProgressMonitor monitor = new McpProgressMonitor("token", update -> {
+                attempts.incrementAndGet();
+                throw new IllegalStateException("Channel closed");
+            })
+        ) {
             assertDoesNotThrow(() -> monitor.initialize(2));
             assertDoesNotThrow(() -> monitor.setProgress(1));
             assertDoesNotThrow(() -> monitor.setProgress(2));
@@ -110,7 +131,8 @@ class McpProgressMonitorTest {
         }
     }
 
-    @Test void indeterminateProgressOmitsTotalAndSaturatesIncrementOverflow() {
+    @Test
+    void indeterminateProgressOmitsTotalAndSaturatesIncrementOverflow() {
         List<McpSchema.ProgressNotification> updates = new ArrayList<>();
         AtomicLong now = new AtomicLong();
         try (McpProgressMonitor monitor = new McpProgressMonitor("token", updates::add, now::get)) {
@@ -126,7 +148,8 @@ class McpProgressMonitorTest {
         }
     }
 
-    @Test void emptyWorkHasOneZeroNotificationAndNoFabricatedAdditionalProgress() {
+    @Test
+    void emptyWorkHasOneZeroNotificationAndNoFabricatedAdditionalProgress() {
         List<McpSchema.ProgressNotification> updates = new ArrayList<>();
         try (McpProgressMonitor monitor = new McpProgressMonitor("token", updates::add)) {
             monitor.initialize(0);

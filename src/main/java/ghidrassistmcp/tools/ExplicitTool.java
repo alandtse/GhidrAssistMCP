@@ -1,19 +1,19 @@
 package ghidrassistmcp.tools;
 
+import ghidra.program.model.listing.Program;
+import ghidrassistmcp.GhidrAssistMCPBackend;
+import ghidrassistmcp.McpTool;
+import ghidrassistmcp.tasks.McpTask;
+import io.modelcontextprotocol.spec.McpSchema;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import ghidra.program.model.listing.Program;
-import ghidrassistmcp.GhidrAssistMCPBackend;
-import ghidrassistmcp.McpTool;
-import ghidrassistmcp.tasks.McpTask;
-import io.modelcontextprotocol.spec.McpSchema;
-
 /** An advertised, operation-specific contract over an existing implementation. */
 public final class ExplicitTool implements McpTool {
+
     private final McpTool delegate;
     private final String name;
     private final String description;
@@ -39,38 +39,123 @@ public final class ExplicitTool implements McpTool {
         longRunning = delegate.isLongRunning();
     }
 
-    public ExplicitTool select(String key, Object value) { fixed.put(key, value); return this; }
-    public ExplicitTool parameters(String... names) { parameters = List.of(names); return this; }
-    public ExplicitTool required(String... names) { required = List.of(names); return this; }
-    public ExplicitTool oneOfParameters(String... names) { alternatives = List.of(names); return this; }
-    public ExplicitTool alias(String advertised, String implementation) {
-        aliases.put(advertised, implementation); return this;
-    }
-    public ExplicitTool readOnly() {
-        readOnly = true; destructive = false; idempotent = true; return this;
-    }
-    public ExplicitTool mutation(boolean mayDestroy, boolean repeatable) {
-        readOnly = false; destructive = mayDestroy; idempotent = repeatable; return this;
-    }
-    public ExplicitTool longRunning(boolean value) { longRunning = value; return this; }
-    public ExplicitTool context(boolean selection, boolean requiredProgram) {
-        programSelection = selection; programContext = requiredProgram; return this;
+    public ExplicitTool select(String key, Object value) {
+        fixed.put(key, value);
+        return this;
     }
 
-    @Override public String getName() { return name; }
-    @Override public String getLegacyName() { return delegate.getName(); }
-    @Override public String getDescription() { return description; }
-    @Override public boolean isReadOnly() { return readOnly; }
-    @Override public boolean isDestructive() { return destructive; }
-    @Override public boolean isIdempotent() { return idempotent; }
-    @Override public boolean isOpenWorld() { return delegate.isOpenWorld(); }
-    @Override public boolean isLongRunning() { return longRunning; }
-    @Override public int getDefaultTimeoutSeconds() { return delegate.getDefaultTimeoutSeconds(); }
-    @Override public boolean supportsRequestMonitoring() { return delegate.supportsRequestMonitoring(); }
-    @Override public boolean isCacheable() { return readOnly && delegate.isCacheable(); }
-    @Override public boolean supportsProgramSelection() { return programSelection; }
-    @Override public boolean requiresProgramContext() { return programContext; }
-    @Override public boolean requiresProgramContext(Map<String, Object> arguments) {
+    public ExplicitTool parameters(String... names) {
+        parameters = List.of(names);
+        return this;
+    }
+
+    public ExplicitTool required(String... names) {
+        required = List.of(names);
+        return this;
+    }
+
+    public ExplicitTool oneOfParameters(String... names) {
+        alternatives = List.of(names);
+        return this;
+    }
+
+    public ExplicitTool alias(String advertised, String implementation) {
+        aliases.put(advertised, implementation);
+        return this;
+    }
+
+    public ExplicitTool readOnly() {
+        readOnly = true;
+        destructive = false;
+        idempotent = true;
+        return this;
+    }
+
+    public ExplicitTool mutation(boolean mayDestroy, boolean repeatable) {
+        readOnly = false;
+        destructive = mayDestroy;
+        idempotent = repeatable;
+        return this;
+    }
+
+    public ExplicitTool longRunning(boolean value) {
+        longRunning = value;
+        return this;
+    }
+
+    public ExplicitTool context(boolean selection, boolean requiredProgram) {
+        programSelection = selection;
+        programContext = requiredProgram;
+        return this;
+    }
+
+    @Override
+    public String getName() {
+        return name;
+    }
+
+    @Override
+    public String getLegacyName() {
+        return delegate.getName();
+    }
+
+    @Override
+    public String getDescription() {
+        return description;
+    }
+
+    @Override
+    public boolean isReadOnly() {
+        return readOnly;
+    }
+
+    @Override
+    public boolean isDestructive() {
+        return destructive;
+    }
+
+    @Override
+    public boolean isIdempotent() {
+        return idempotent;
+    }
+
+    @Override
+    public boolean isOpenWorld() {
+        return delegate.isOpenWorld();
+    }
+
+    @Override
+    public boolean isLongRunning() {
+        return longRunning;
+    }
+
+    @Override
+    public int getDefaultTimeoutSeconds() {
+        return delegate.getDefaultTimeoutSeconds();
+    }
+
+    @Override
+    public boolean supportsRequestMonitoring() {
+        return delegate.supportsRequestMonitoring();
+    }
+
+    @Override
+    public boolean isCacheable() {
+        return readOnly && delegate.isCacheable();
+    }
+
+    @Override
+    public boolean supportsProgramSelection() {
+        return programSelection;
+    }
+
+    @Override
+    public boolean requiresProgramContext() {
+        return programContext;
+    }
+
+    @Override
+    public boolean requiresProgramContext(Map<String, Object> arguments) {
         return programContext && delegate.requiresProgramContext(translate(arguments));
     }
 
@@ -86,12 +171,20 @@ public final class ExplicitTool implements McpTool {
                 properties.put(key, describeParameter(key, original.get(implementation)));
             }
         }
-        List<String> requiredNames = required == null
-            ? source.required() == null ? List.of() : source.required().stream()
-                .filter(properties::containsKey).toList()
-            : required;
-        return new McpSchema.JsonSchema("object", properties, requiredNames, false,
-            source.defs(), source.definitions());
+        List<String> requiredNames =
+            required == null
+                ? source.required() == null
+                    ? List.of()
+                    : source.required().stream().filter(properties::containsKey).toList()
+                : required;
+        return new McpSchema.JsonSchema(
+            "object",
+            properties,
+            requiredNames,
+            false,
+            source.defs(),
+            source.definitions()
+        );
     }
 
     private Object describeParameter(String key, Object schema) {
@@ -104,7 +197,10 @@ public final class ExplicitTool implements McpTool {
             return schema;
         }
         if (key.equals("function")) {
-            property.put("description", "Function name, C++ qualified name, or entry/containing address (for example 0x401000).");
+            property.put(
+                "description",
+                "Function name, C++ qualified name, or entry/containing address (for example 0x401000)."
+            );
         }
         if (key.equals("address")) {
             property.put("description", "Target address as a hexadecimal string, for example 0x401000.");
@@ -117,19 +213,25 @@ public final class ExplicitTool implements McpTool {
             property.put("minimum", 0);
         }
         if (key.equals("field_name")) {
-            property.put("description", name.equals("get_structure_field_xrefs")
-                ? "Existing field name to find references for; provide field_name or field_offset."
-                : "Name to assign to the structure field or gap.");
+            property.put(
+                "description",
+                name.equals("get_structure_field_xrefs")
+                    ? "Existing field name to find references for; provide field_name or field_offset."
+                    : "Name to assign to the structure field or gap."
+            );
         }
         if (key.equals("offset")) {
-            property.putIfAbsent("minimum", 0); property.putIfAbsent("default", 0);
+            property.putIfAbsent("minimum", 0);
+            property.putIfAbsent("default", 0);
         }
         if (key.equals("limit")) {
-            property.putIfAbsent("minimum", 1); property.putIfAbsent("maximum", 10000);
+            property.putIfAbsent("minimum", 1);
+            property.putIfAbsent("maximum", 10000);
             property.putIfAbsent("default", 100);
         }
         if (key.equals("length")) {
-            property.put("type", "integer"); property.putIfAbsent("minimum", 1);
+            property.put("type", "integer");
+            property.putIfAbsent("minimum", 1);
             property.putIfAbsent("maximum", name.equals("get_hexdump") ? 65536 : 4096);
         }
         return property;
@@ -152,17 +254,24 @@ public final class ExplicitTool implements McpTool {
         McpSchema.JsonSchema schema = getInputSchema();
         for (String key : schema.required()) {
             Object value = arguments.get(key);
-            if (value == null || value instanceof String text && text.isBlank() && !key.equals("comment")) {
+            if (value == null || (value instanceof String text && text.isBlank() && !key.equals("comment"))) {
                 return error("Missing required parameter: " + key);
             }
         }
-        if (!alternatives.isEmpty() && alternatives.stream().noneMatch(key -> arguments.get(key) != null &&
-                (!(arguments.get(key) instanceof String value) || !value.isBlank()))) {
+        if (
+            !alternatives.isEmpty() &&
+            alternatives
+                .stream()
+                .noneMatch(
+                    key ->
+                        arguments.get(key) != null &&
+                        (!(arguments.get(key) instanceof String value) || !value.isBlank())
+                )
+        ) {
             return error("Provide one of: " + String.join(", ", alternatives));
         }
         for (String key : arguments.keySet()) {
-            if (!schema.properties().containsKey(key) &&
-                    !(programSelection && key.equals("program_name"))) {
+            if (!schema.properties().containsKey(key) && !(programSelection && key.equals("program_name"))) {
                 return error("Unknown parameter for " + name + ": " + key);
             }
             Object descriptor = schema.properties().get(key);
@@ -187,8 +296,10 @@ public final class ExplicitTool implements McpTool {
                 if ("integer".equals(property.get("type")) && (!Double.isFinite(value) || value != Math.rint(value))) {
                     return error(key + " must be an integer");
                 }
-                if (property.get("minimum") instanceof Number min && value < min.doubleValue() ||
-                        property.get("maximum") instanceof Number max && value > max.doubleValue()) {
+                if (
+                    (property.get("minimum") instanceof Number min && value < min.doubleValue()) ||
+                    (property.get("maximum") instanceof Number max && value > max.doubleValue())
+                ) {
                     return error(key + " is outside its allowed range");
                 }
             }
@@ -201,8 +312,7 @@ public final class ExplicitTool implements McpTool {
     }
 
     @Override
-    public String getCacheDiscriminator(Map<String, Object> arguments, Program program,
-            GhidrAssistMCPBackend backend) {
+    public String getCacheDiscriminator(Map<String, Object> arguments, Program program, GhidrAssistMCPBackend backend) {
         return delegate.getCacheDiscriminator(translate(arguments), program, backend);
     }
 
@@ -213,15 +323,22 @@ public final class ExplicitTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program program,
-            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program program,
+        GhidrAssistMCPBackend backend
+    ) {
         McpSchema.CallToolResult failure = validate(arguments);
         return failure == null ? delegate.execute(translate(arguments), program, backend) : failure;
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program program,
-            GhidrAssistMCPBackend backend, McpTask task) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program program,
+        GhidrAssistMCPBackend backend,
+        McpTask task
+    ) {
         McpSchema.CallToolResult failure = validate(arguments);
         return failure == null ? delegate.execute(translate(arguments), program, backend, task) : failure;
     }

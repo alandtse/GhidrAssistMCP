@@ -2,38 +2,38 @@ package ghidrassistmcp.tools;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.File;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
-
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import ghidra.GhidraApplicationLayout;
 import ghidra.app.services.AbstractAnalyzer;
 import ghidra.app.services.AnalyzerType;
 import ghidra.app.util.importer.MessageLog;
-import ghidra.program.model.address.AddressSetView;
 import ghidra.framework.Application;
 import ghidra.framework.ApplicationConfiguration;
 import ghidra.program.database.ProgramBuilder;
+import ghidra.program.model.address.AddressSetView;
 import ghidra.program.model.data.DWordDataType;
-import ghidra.program.model.listing.Program;
 import ghidra.program.model.listing.DataStub;
+import ghidra.program.model.listing.Program;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.util.exception.CancelledException;
 import ghidra.util.task.TaskMonitor;
 import ghidra.util.task.TaskMonitorAdapter;
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.io.File;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class ListingQueriesTest {
+
     private ProgramBuilder builder;
     private Program program;
 
-    @BeforeAll static void initializeGhidra() throws Exception {
+    @BeforeAll
+    static void initializeGhidra() throws Exception {
         if (!Application.isInitialized()) {
             var layout = new GhidraApplicationLayout(new File(System.getProperty("mcp.testGhidraInstallDir")));
             var config = new ApplicationConfiguration();
@@ -42,7 +42,8 @@ class ListingQueriesTest {
         }
     }
 
-    @BeforeEach void createProgram() throws Exception {
+    @BeforeEach
+    void createProgram() throws Exception {
         builder = new ProgramBuilder("listing-test", ProgramBuilder._X86);
         program = builder.getProgram();
         builder.createMemory("test", "1000", 64);
@@ -50,22 +51,27 @@ class ListingQueriesTest {
         builder.applyDataType("1000", DWordDataType.dataType);
     }
 
-    @AfterEach void releaseProgram() {
+    @AfterEach
+    void releaseProgram() {
         if (builder != null) builder.dispose();
     }
 
-    @Test void listsOnlyActualClassesIncludingEmptyNestedClasses() throws Exception {
+    @Test
+    void listsOnlyActualClassesIncludingEmptyNestedClasses() throws Exception {
         var tool = new ClassTool();
         assertTrue(text(tool.execute(Map.of("action", "list"), program)).contains("No classes found"));
         builder.createClassNamespace("Widget", "x", SourceType.USER_DEFINED);
         builder.createClassNamespace("Other", "x", SourceType.USER_DEFINED);
-        var page = tool.execute(Map.of("action", "list", "pattern", "X::", "case_sensitive", false,
-            "offset", 1, "limit", 1), program);
+        var page = tool.execute(
+            Map.of("action", "list", "pattern", "X::", "case_sensitive", false, "offset", 1, "limit", 1),
+            program
+        );
         assertTrue(text(page).contains("- x::Widget\n"));
         assertTrue(text(page).contains("Showing 1 of 2"));
     }
 
-    @Test void listingAndAddressLookupPreserveQualifiedLabelsAndInteriorAddresses() {
+    @Test
+    void listingAndAddressLookupPreserveQualifiedLabelsAndInteriorAddresses() {
         assertTrue(text(new ListDataTool().execute(Map.of(), program)).contains("(x::y)"));
         builder.createLabel("1002", "inside", "x");
         Map<?, ?> data = lookup("1002");
@@ -78,7 +84,8 @@ class ListingQueriesTest {
         assertEquals("x::y", lookup("0x1000").get("label"));
     }
 
-    @Test void addressLookupHandlesUndefinedBytesAndInstructions() throws Exception {
+    @Test
+    void addressLookupHandlesUndefinedBytesAndInstructions() throws Exception {
         builder.createLabel("1010", "pending", "x");
         assertEquals("x::pending", lookup("1010").get("label"));
         assertEquals("undefined", lookup("1010").get("kind"));
@@ -90,7 +97,8 @@ class ListingQueriesTest {
         assertTrue(tool.execute(Map.of("address", "12345678"), program).isError());
     }
 
-    @Test void readsOnlyInstructionStartsInTheWindowWithoutDefiningCodeOrFunctions() throws Exception {
+    @Test
+    void readsOnlyInstructionStartsInTheWindowWithoutDefiningCodeOrFunctions() throws Exception {
         builder.setBytes("1020", "6a 03 90 c3", true);
         var tool = new GetDisassemblyRangeTool();
         long revision = program.getModificationNumber();
@@ -100,21 +108,36 @@ class ListingQueriesTest {
         assertFalse(result.contains("PUSH"));
         assertFalse(result.contains("RET"));
         assertEquals(revision, program.getModificationNumber());
-        assertTrue(text(tool.execute(Map.of("address", "1000", "length", 4), program)).contains("Total instructions: 0"));
+        assertTrue(
+            text(tool.execute(Map.of("address", "1000", "length", 4), program)).contains("Total instructions: 0")
+        );
         assertTrue(tool.execute(Map.of("address", "12345678", "length", 4), program).isError());
         assertTrue(tool.execute(Map.of("address", "1000", "length", 65537), program).isError());
     }
 
-    @Test void malformedStringCannotHideTheFollowingValidString() {
+    @Test
+    void malformedStringCannotHideTheFollowingValidString() {
         var malformed = new DataStub() {
-            @Override public boolean hasStringValue() { return true; }
-            @Override public String getDefaultValueRepresentation() {
+            @Override
+            public boolean hasStringValue() {
+                return true;
+            }
+
+            @Override
+            public String getDefaultValueRepresentation() {
                 throw new IllegalArgumentException("Start address must be less than or equal to end address");
             }
         };
         var readable = new DataStub() {
-            @Override public boolean hasStringValue() { return true; }
-            @Override public String getDefaultValueRepresentation() { return "L\"found\""; }
+            @Override
+            public boolean hasStringValue() {
+                return true;
+            }
+
+            @Override
+            public String getDefaultValueRepresentation() {
+                return "L\"found\"";
+            }
         };
         StringListing strings = new StringListing();
         assertNull(strings.representation(malformed));
@@ -124,10 +147,16 @@ class ListingQueriesTest {
         assertTrue(result.toString().contains("Skipped 1"));
     }
 
-    @Test void inlineAnalyzersRunInAProgramTransaction() throws Exception {
+    @Test
+    void inlineAnalyzersRunInAProgramTransaction() throws Exception {
         var inTransaction = new AtomicBoolean();
-        var analyzer = new AbstractAnalyzer("Transaction check", "Check the inline analyzer context", AnalyzerType.BYTE_ANALYZER) {
-            @Override public boolean added(Program target, AddressSetView set, TaskMonitor monitor, MessageLog log) {
+        var analyzer = new AbstractAnalyzer(
+            "Transaction check",
+            "Check the inline analyzer context",
+            AnalyzerType.BYTE_ANALYZER
+        ) {
+            @Override
+            public boolean added(Program target, AddressSetView set, TaskMonitor monitor, MessageLog log) {
                 inTransaction.set(target.getCurrentTransactionInfo() != null);
                 return true;
             }
@@ -137,27 +166,36 @@ class ListingQueriesTest {
         assertTrue(inTransaction.get(), "Inline analyzers must be able to write to the program");
     }
 
-    @Test void onlySuccessfulWholeProgramAnalysisSetsTheAnalyzedFlag() throws Exception {
+    @Test
+    void onlySuccessfulWholeProgramAnalysisSetsTheAnalyzedFlag() throws Exception {
         // ProgramBuilder marks its synthetic program as analyzed by default.
         program.withTransaction("Prepare fresh analysis state", () ->
-            program.getOptions(Program.PROGRAM_INFO).setBoolean(Program.ANALYZED_OPTION_NAME, false));
+            program.getOptions(Program.PROGRAM_INFO).setBoolean(Program.ANALYZED_OPTION_NAME, false)
+        );
         var cancelled = new TaskMonitorAdapter(true);
         cancelled.cancel();
         assertThrows(CancelledException.class, () ->
-            AnalysisUtils.runAnalysis(program, "full", null, Map.of(), cancelled));
+            AnalysisUtils.runAnalysis(program, "full", null, Map.of(), cancelled)
+        );
         assertFalse(AnalysisUtils.isAnalyzed(program));
 
         var monitor = TaskMonitor.DUMMY;
         AnalysisUtils.runAnalysis(program, "changes", null, Map.of(), monitor);
         assertFalse(AnalysisUtils.isAnalyzed(program));
-        AnalysisUtils.runAnalysis(program, "full", AnalysisUtils.parseRange(program, "1000", "1003"),
-            Map.of(), monitor);
+        AnalysisUtils.runAnalysis(
+            program,
+            "full",
+            AnalysisUtils.parseRange(program, "1000", "1003"),
+            Map.of(),
+            monitor
+        );
         assertFalse(AnalysisUtils.isAnalyzed(program));
         AnalysisUtils.runAnalysis(program, "full", null, Map.of(), monitor);
         assertTrue(AnalysisUtils.isAnalyzed(program));
     }
 
-    @Test void validatesBaseBeforeChangingOrSavingProgram() throws Exception {
+    @Test
+    void validatesBaseBeforeChangingOrSavingProgram() throws Exception {
         ImportFileTool.applyBaseAddress(program, "0x4000");
         assertEquals(0x4000, program.getImageBase().getOffset());
         assertThrows(Exception.class, () -> ImportFileTool.applyBaseAddress(program, "broken"));
@@ -168,7 +206,10 @@ class ListingQueriesTest {
         var tool = new GetDataVariableTool();
         var result = tool.execute(Map.of("address", address), program);
         assertFalse(Boolean.TRUE.equals(result.isError()), text(result));
-        var validation = McpJsonDefaults.getSchemaValidator().validate(tool.getOutputSchema(), result.structuredContent());
+        var validation = McpJsonDefaults.getSchemaValidator().validate(
+            tool.getOutputSchema(),
+            result.structuredContent()
+        );
         assertTrue(validation.valid(), validation.errorMessage());
         return (Map<?, ?>) result.structuredContent();
     }

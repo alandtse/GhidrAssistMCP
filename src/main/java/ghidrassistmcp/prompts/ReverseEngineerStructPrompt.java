@@ -1,24 +1,25 @@
 package ghidrassistmcp.prompts;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 public class ReverseEngineerStructPrompt implements McpPrompt {
 
     @Override
-    public String getName() { return "reverse_engineer_struct"; }
+    public String getName() {
+        return "reverse_engineer_struct";
+    }
 
     @Override
-    public String getDescription() { return "Reverse engineer a data structure from usage patterns"; }
+    public String getDescription() {
+        return "Reverse engineer a data structure from usage patterns";
+    }
 
     @Override
     public List<McpSchema.PromptArgument> getArguments() {
-        return List.of(
-            new McpSchema.PromptArgument("address", "Address where structure is used", true)
-        );
+        return List.of(new McpSchema.PromptArgument("address", "Address where structure is used", true));
     }
 
     @Override
@@ -55,7 +56,9 @@ public class ReverseEngineerStructPrompt implements McpPrompt {
         context.append("} StructureName;\n```\n\n");
         context.append("Then call `create_structure` to define it.\n");
 
-        return new McpSchema.GetPromptResult("Reverse engineer struct at " + address,
-            List.of(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(context.toString()))));
+        return new McpSchema.GetPromptResult(
+            "Reverse engineer struct at " + address,
+            List.of(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(context.toString())))
+        );
     }
 }

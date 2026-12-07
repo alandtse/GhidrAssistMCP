@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -12,19 +14,15 @@ import java.time.Duration;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 /** Exercises the real HTTP transport with no CodeBrowser or loaded program. */
 class StreamableHttpIntegrationTest {
+
     private final ObjectMapper mapper = new ObjectMapper();
-    private final HttpClient client = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(5)).build();
+    private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private GhidrAssistMCPBackend backend;
     private GhidrAssistMCPServer server;
     private URI endpoint;
@@ -38,15 +36,21 @@ class StreamableHttpIntegrationTest {
         server.start();
         endpoint = URI.create("http://127.0.0.1:" + server.getBoundPort() + "/mcp");
 
-        HttpResponse<String> initialized = send("initialize", Map.of(
-            "protocolVersion", "2025-11-25",
-            "capabilities", Map.of(),
-            "clientInfo", Map.of("name", "integration-test", "version", "1.0")), true);
+        HttpResponse<String> initialized = send(
+            "initialize",
+            Map.of(
+                "protocolVersion",
+                "2025-11-25",
+                "capabilities",
+                Map.of(),
+                "clientInfo",
+                Map.of("name", "integration-test", "version", "1.0")
+            ),
+            true
+        );
         assertEquals(200, initialized.statusCode(), initialized.body());
-        assertEquals("2025-11-25", json(initialized).path("result")
-            .path("protocolVersion").asText());
-        assertEquals("3.1.0", json(initialized).path("result")
-            .path("serverInfo").path("version").asText());
+        assertEquals("2025-11-25", json(initialized).path("result").path("protocolVersion").asText());
+        assertEquals("3.1.0", json(initialized).path("result").path("serverInfo").path("version").asText());
         sessionId = initialized.headers().firstValue("Mcp-Session-Id").orElse(null);
         HttpResponse<String> ready = send("notifications/initialized", Map.of(), false);
         assertTrue(ready.statusCode() == 200 || ready.statusCode() == 202, ready.body());
@@ -65,10 +69,24 @@ class StreamableHttpIntegrationTest {
     @Test
     void discoversExplicitToolsBeforeOpeningAProgram() throws Exception {
         Set<String> names = toolNames();
-        assertTrue(names.containsAll(Set.of("get_pseudocode", "get_disassembly",
-            "get_function_hash", "get_function_byte_pattern", "get_function_prototype",
-            "list_project_files", "open_program", "create_project", "open_project",
-            "save_project", "close_project")), names.toString());
+        assertTrue(
+            names.containsAll(
+                Set.of(
+                    "get_pseudocode",
+                    "get_disassembly",
+                    "get_function_hash",
+                    "get_function_byte_pattern",
+                    "get_function_prototype",
+                    "list_project_files",
+                    "open_program",
+                    "create_project",
+                    "open_project",
+                    "save_project",
+                    "close_project"
+                )
+            ),
+            names.toString()
+        );
         assertFalse(names.contains("get_code"));
         assertFalse(names.contains("get_function_signature"));
         assertFalse(names.contains("scripts"));
@@ -76,17 +94,19 @@ class StreamableHttpIntegrationTest {
 
     @Test
     void readBeforeProgramOpenReturnsToolError() throws Exception {
-        HttpResponse<String> response = send("tools/call", Map.of(
-            "name", "get_pseudocode", "arguments", Map.of("function", "main")), true);
+        HttpResponse<String> response = send(
+            "tools/call",
+            Map.of("name", "get_pseudocode", "arguments", Map.of("function", "main")),
+            true
+        );
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(json(response).path("result").path("isError").asBoolean(), response.body());
     }
 
     @Test
     void projectControlsReturnToolErrorsWithoutAGuiAndLeaveServerReachable() throws Exception {
-        for (String tool : new String[] {"save_project", "close_project"}) {
-            HttpResponse<String> response = send("tools/call", Map.of(
-                "name", tool, "arguments", Map.of()), true);
+        for (String tool : new String[] { "save_project", "close_project" }) {
+            HttpResponse<String> response = send("tools/call", Map.of("name", tool, "arguments", Map.of()), true);
             assertEquals(200, response.statusCode(), response.body());
             JsonNode result = json(response).path("result");
             assertTrue(result.path("isError").asBoolean(), response.body());
@@ -105,8 +125,7 @@ class StreamableHttpIntegrationTest {
         for (JsonNode resource : json(resources).path("result").path("resources")) {
             assertFalse(resource.path("uri").asText().contains("{"));
         }
-        HttpResponse<String> missing = send("resources/read", Map.of(
-            "uri", "ghidra://program/missing/info"), true);
+        HttpResponse<String> missing = send("resources/read", Map.of("uri", "ghidra://program/missing/info"), true);
         assertEquals(200, missing.statusCode(), missing.body());
         assertTrue(json(missing).path("error").isObject(), missing.body());
     }
@@ -125,8 +144,11 @@ class StreamableHttpIntegrationTest {
 
     @Test
     void projectDeletionWithoutAProjectReturnsAnError() throws Exception {
-        HttpResponse<String> response = send("tools/call", Map.of(
-            "name", "delete_project_file", "arguments", Map.of("path", "/missing", "confirm", true)), true);
+        HttpResponse<String> response = send(
+            "tools/call",
+            Map.of("name", "delete_project_file", "arguments", Map.of("path", "/missing", "confirm", true)),
+            true
+        );
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(json(response).path("result").path("isError").asBoolean(), response.body());
     }
@@ -152,8 +174,7 @@ class StreamableHttpIntegrationTest {
         return names;
     }
 
-    private HttpResponse<String> send(String method, Map<String, ?> params,
-            boolean hasId) throws Exception {
+    private HttpResponse<String> send(String method, Map<String, ?> params, boolean hasId) throws Exception {
         Map<String, Object> message = new java.util.LinkedHashMap<>();
         message.put("jsonrpc", "2.0");
         if (hasId) {
@@ -175,11 +196,13 @@ class StreamableHttpIntegrationTest {
 
     private JsonNode json(HttpResponse<String> response) throws Exception {
         String body = response.body();
-        if (response.headers().firstValue("Content-Type").orElse("")
-                .startsWith("text/event-stream")) {
-            String data = body.lines().filter(line -> line.startsWith("data:"))
+        if (response.headers().firstValue("Content-Type").orElse("").startsWith("text/event-stream")) {
+            String data = body
+                .lines()
+                .filter(line -> line.startsWith("data:"))
                 .map(line -> line.substring(5).trim())
-                .reduce((left, right) -> right).orElseThrow();
+                .reduce((left, right) -> right)
+                .orElseThrow();
             return mapper.readTree(data);
         }
         return mapper.readTree(body);

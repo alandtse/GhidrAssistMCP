@@ -1,10 +1,5 @@
 package ghidrassistmcp.project;
 
-import java.awt.Component;
-import java.io.File;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
-
 import docking.DefaultActionContext;
 import ghidra.GhidraApplicationLayout;
 import ghidra.app.plugin.core.misc.RecoverySnapshotMgrPlugin;
@@ -28,10 +23,15 @@ import ghidra.util.Msg;
 import ghidra.util.SystemUtilities;
 import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.GhidrAssistMCPApplicationPlugin;
+import java.awt.Component;
+import java.io.File;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Runs in a separate JVM with disposable Ghidra settings and projects. */
 public final class ProjectSwitchGuiSmoke {
-    private static final class Manager extends DefaultProjectManager { }
+
+    private static final class Manager extends DefaultProjectManager {}
 
     public static void main(String[] args) {
         try {
@@ -50,13 +50,22 @@ public final class ProjectSwitchGuiSmoke {
         Preferences.setProperty("GhidrAssistMCP.Server Enabled", "false");
         var front = SystemUtilities.runSwingNow(() -> new FrontEndTool(new Manager()));
         AtomicReference<String> dialog = new AtomicReference<>();
-        Msg.setErrorDisplay(new ConsoleErrorDisplay() {
-            @Override public void displayErrorMessage(ErrorLogger logger, Object origin, Component parent,
-                    String title, Object message, Throwable cause) {
-                dialog.set(title + ": " + message + " " + cause);
-                super.displayErrorMessage(logger, origin, parent, title, message, cause);
+        Msg.setErrorDisplay(
+            new ConsoleErrorDisplay() {
+                @Override
+                public void displayErrorMessage(
+                    ErrorLogger logger,
+                    Object origin,
+                    Component parent,
+                    String title,
+                    Object message,
+                    Throwable cause
+                ) {
+                    dialog.set(title + ": " + message + " " + cause);
+                    super.displayErrorMessage(logger, origin, parent, title, message, cause);
+                }
             }
-        });
+        );
         SystemUtilities.runSwingNow(() -> {
             try {
                 for (var type : List.of(RecoverySnapshotMgrPlugin.class, GhidrAssistMCPApplicationPlugin.class)) {
@@ -87,13 +96,19 @@ public final class ProjectSwitchGuiSmoke {
         Program program = new ProgramDB("fixture", language, language.getDefaultCompilerSpec(), consumer);
         try {
             GhidraProgramUtilities.markProgramAnalyzed(program);
-            DomainFile file = project.getProjectData().getRootFolder().createFile("fixture", program, TaskMonitor.DUMMY);
-            var browser = SystemUtilities.runSwingNow(() -> project.getToolServices().launchTool("CodeBrowser", List.of(file)));
+            DomainFile file = project
+                .getProjectData()
+                .getRootFolder()
+                .createFile("fixture", program, TaskMonitor.DUMMY);
+            var browser = SystemUtilities.runSwingNow(() ->
+                project.getToolServices().launchTool("CodeBrowser", List.of(file))
+            );
             if (browser == null || browser.getService(ProgramManager.class).getCurrentProgram() != program) {
                 throw new AssertionError("CodeBrowser did not open the fixture");
             }
             program.withTransaction("Unsaved fixture edit", () ->
-                program.getOptions(Program.PROGRAM_INFO).setString("Switch test", "saved"));
+                program.getOptions(Program.PROGRAM_INFO).setString("Switch test", "saved")
+            );
             SystemUtilities.runSwingNow(() -> browser.setConfigChanged(true));
         } finally {
             program.release(consumer);
@@ -116,21 +131,36 @@ public final class ProjectSwitchGuiSmoke {
         }
     }
 
-    private static void reopen(FrontEndTool front, ProjectLocator target, AtomicReference<String> dialog)
-            throws ReflectiveOperationException {
+    private static void reopen(
+        FrontEndTool front,
+        ProjectLocator target,
+        AtomicReference<String> dialog
+    ) throws ReflectiveOperationException {
         var tracked = RecoverySnapshotMgrPlugin.class.getDeclaredField("currentProject");
         tracked.setAccessible(true);
         SystemUtilities.runSwingNow(() -> {
-            var action = front.getDockingActionsByOwnerName("FrontEndPlugin").stream()
-                .filter(a -> a.getName().equals(target.toString())).findFirst().orElseThrow();
+            var action = front
+                .getDockingActionsByOwnerName("FrontEndPlugin")
+                .stream()
+                .filter(a -> a.getName().equals(target.toString()))
+                .findFirst()
+                .orElseThrow();
             action.actionPerformed(new DefaultActionContext());
             if (dialog.get() != null) throw new AssertionError(dialog.get());
-            if (!target.equals(front.getProject().getProjectLocator())) throw new AssertionError("Wrong active project");
+            if (!target.equals(front.getProject().getProjectLocator())) throw new AssertionError(
+                "Wrong active project"
+            );
         });
-        var snapshots = front.getManagedPlugins().stream().filter(RecoverySnapshotMgrPlugin.class::isInstance)
-            .findFirst().orElseThrow();
+        var snapshots = front
+            .getManagedPlugins()
+            .stream()
+            .filter(RecoverySnapshotMgrPlugin.class::isInstance)
+            .findFirst()
+            .orElseThrow();
         synchronized (snapshots) {
-            if (tracked.get(snapshots) != front.getProject()) throw new AssertionError("Recovery tracks the wrong project");
+            if (tracked.get(snapshots) != front.getProject()) throw new AssertionError(
+                "Recovery tracks the wrong project"
+            );
         }
     }
 }

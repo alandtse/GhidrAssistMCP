@@ -167,8 +167,7 @@ public class GetHexdumpTool implements McpTool {
         }
 
         if (unreadableBytes > 0) {
-            result.append("Unreadable bytes: ").append(unreadableBytes)
-                .append(" (shown as ??; ASCII shown as ?)\n");
+            result.append("Unreadable bytes: ").append(unreadableBytes).append(" (shown as ??; ASCII shown as ?)\n");
         }
         return result.toString();
     }

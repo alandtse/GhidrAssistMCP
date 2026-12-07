@@ -2,18 +2,17 @@ package ghidrassistmcp.tools;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-
 import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.tasks.McpTask;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 
 class GetTaskStatusResultContractTest {
+
     private final GhidrAssistMCPBackend backend = new GhidrAssistMCPBackend();
     private final GetTaskStatusTool tool = new GetTaskStatusTool();
     private final CountDownLatch releaseWorker = new CountDownLatch(1);
@@ -30,8 +29,10 @@ class GetTaskStatusResultContractTest {
 
         var response = poll(task);
         assertFalse(Boolean.TRUE.equals(response.isError()));
-        assertEquals(Map.of("task_id", task.getTaskId(), "tool", "blocked",
-            "status", "running", "poll_interval_ms", 1000), response.structuredContent());
+        assertEquals(
+            Map.of("task_id", task.getTaskId(), "tool", "blocked", "status", "running", "poll_interval_ms", 1000),
+            response.structuredContent()
+        );
         assertEquals("task_id=" + task.getTaskId() + " status=running", text(response));
         assertEquals(backend.getTaskManager().getTaskResult(task.getTaskId()), response);
     }
@@ -52,7 +53,8 @@ class GetTaskStatusResultContractTest {
         var failure = McpSchema.CallToolResult.builder()
             .addTextContent("Original tool failure")
             .structuredContent(Map.of("code", "fixture_failure", "detail", "original detail"))
-            .isError(true).build();
+            .isError(true)
+            .build();
         McpTask task = backend.getTaskManager().submitTask("failed", Map.of(), ignored -> failure);
         assertTrue(task.awaitCompletion(2000));
 

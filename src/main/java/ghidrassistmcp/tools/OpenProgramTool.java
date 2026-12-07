@@ -3,11 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.services.ProgramManager;
 import ghidra.framework.model.DomainFile;
 import ghidra.framework.model.DomainFolder;
@@ -15,14 +10,18 @@ import ghidra.framework.model.Project;
 import ghidra.framework.plugintool.PluginTool;
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
-import ghidra.util.exception.VersionException;
 import ghidra.util.SystemUtilities;
+import ghidra.util.exception.VersionException;
 import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.GhidrAssistMCPManager;
 import ghidrassistmcp.McpTool;
 import ghidrassistmcp.tasks.McpTask;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that opens an existing program from the Ghidra project in CodeBrowser.
@@ -37,9 +36,11 @@ public class OpenProgramTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Open a program from the Ghidra project in CodeBrowser by unique name or full path. " +
-               "Use list_project_files to find available programs. " +
-               "Example: {\"name\": \"/banks/bank00.bin\"}";
+        return (
+            "Open a program from the Ghidra project in CodeBrowser by unique name or full path. " +
+            "Use list_project_files to find available programs. " +
+            "Example: {\"name\": \"/banks/bank00.bin\"}"
+        );
     }
 
     @Override
@@ -54,46 +55,100 @@ public class OpenProgramTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("action", Map.of(
-                    "type", "string",
-                    "description", "Operation to perform",
-                    "enum", List.of("list", "open", "open_vt", "close_vt")
-                )),
-                Map.entry("name", Map.of(
-                    "type", "string",
-                    "description", "Exact project path or unique filename of the program or Version Tracking " +
-                        "session; duplicate filenames require a full path."
-                )),
-                Map.entry("folder", Map.of(
-                    "type", "string",
-                    "description", "Project folder to search in (e.g. '/' or '/banks'). Default: search all folders."
-                )),
-                Map.entry("allow_upgrade", Map.of("type", "boolean", "default", false,
-                    "description", "Allow Ghidra to upgrade an older program database when opening it.")),
-                Map.entry("suppress_analysis_prompt", Map.of(
-                    "type", "boolean",
-                    "description", "Set 'Should Ask To Analyze' to false before opening. Default: true.",
-                    "default", true
-                )),
-                Map.entry("analyze_after_open", Map.of(
-                    "type", "boolean",
-                    "description", "Submit an analyze_program task after opening. Default: false.",
-                    "default", false
-                )),
-                Map.entry("analysis_mode", Map.of(
-                    "type", "string",
-                    "description", "For analyze_after_open: analysis mode",
-                    "enum", List.of("full", "changes"),
-                    "default", "full"
-                )),
-                Map.entry("analysis_options", Map.of(
-                    "type", "object",
-                    "description", "For analyze_after_open: optional analysis option overrides"
-                ))
+                Map.entry(
+                    "action",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Operation to perform",
+                        "enum",
+                        List.of("list", "open", "open_vt", "close_vt")
+                    )
+                ),
+                Map.entry(
+                    "name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Exact project path or unique filename of the program or Version Tracking " +
+                            "session; duplicate filenames require a full path."
+                    )
+                ),
+                Map.entry(
+                    "folder",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Project folder to search in (e.g. '/' or '/banks'). Default: search all folders."
+                    )
+                ),
+                Map.entry(
+                    "allow_upgrade",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "default",
+                        false,
+                        "description",
+                        "Allow Ghidra to upgrade an older program database when opening it."
+                    )
+                ),
+                Map.entry(
+                    "suppress_analysis_prompt",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "Set 'Should Ask To Analyze' to false before opening. Default: true.",
+                        "default",
+                        true
+                    )
+                ),
+                Map.entry(
+                    "analyze_after_open",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "Submit an analyze_program task after opening. Default: false.",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry(
+                    "analysis_mode",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For analyze_after_open: analysis mode",
+                        "enum",
+                        List.of("full", "changes"),
+                        "default",
+                        "full"
+                    )
+                ),
+                Map.entry(
+                    "analysis_options",
+                    Map.of(
+                        "type",
+                        "object",
+                        "description",
+                        "For analyze_after_open: optional analysis option overrides"
+                    )
+                )
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -102,8 +157,11 @@ public class OpenProgramTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         GhidrAssistMCPManager manager = GhidrAssistMCPManager.findInstance();
         if (manager == null) {
             return errorResult("Opening project programs requires the Ghidra GUI application.");
@@ -130,8 +188,7 @@ public class OpenProgramTool implements McpTool {
             case "close_vt":
                 return closeVtSession(arguments);
             default:
-                return textResult("Invalid action: " + action +
-                    ". Use 'list', 'open', 'open_vt', or 'close_vt'.");
+                return textResult("Invalid action: " + action + ". Use 'list', 'open', 'open_vt', or 'close_vt'.");
         }
     }
 
@@ -158,10 +215,16 @@ public class OpenProgramTool implements McpTool {
 
         try {
             ghidrassistmcp.VtSessionRegistry.getInstance().open(match);
-            return textResult("Opened Version Tracking session '" + match.getName() + "' (" +
-                match.getPathname() + "). It is now visible to eval_python's dbg./reng./" +
-                "get_vt_sessions() VT helpers. Use close_vt_session with name \"" +
-                match.getPathname() + "\" to release it when done.");
+            return textResult(
+                "Opened Version Tracking session '" +
+                    match.getName() +
+                    "' (" +
+                    match.getPathname() +
+                    "). It is now visible to eval_python's dbg./reng./" +
+                    "get_vt_sessions() VT helpers. Use close_vt_session with name \"" +
+                    match.getPathname() +
+                    "\" to release it when done."
+            );
         } catch (IllegalArgumentException e) {
             return errorResult(e.getMessage());
         } catch (Exception e) {
@@ -178,10 +241,14 @@ public class OpenProgramTool implements McpTool {
             return errorResult("'name' is required for action 'close_vt'.");
         }
         boolean closed = ghidrassistmcp.VtSessionRegistry.getInstance().close(name);
-        return textResult(closed
-            ? "Closed Version Tracking session '" + name + "'."
-            : "'" + name + "' was not open via open_vt_session (nothing to close here — " +
-              "it may only be open in the Version Tracking GUI tool, if at all).");
+        return textResult(
+            closed
+                ? "Closed Version Tracking session '" + name + "'."
+                : "'" +
+                      name +
+                      "' was not open via open_vt_session (nothing to close here — " +
+                      "it may only be open in the Version Tracking GUI tool, if at all)."
+        );
     }
 
     private McpSchema.CallToolResult listPrograms(DomainFolder rootFolder, String folderPath) {
@@ -210,21 +277,20 @@ public class OpenProgramTool implements McpTool {
         sb.append("\nTotal: ").append(files.size()).append(" file(s)\n");
         sb.append("\nUse open_program with {\"name\": \"<pathname>\"} to open one in CodeBrowser.");
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(sb.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(sb.toString()).build();
     }
 
-    private McpSchema.CallToolResult openProgram(DomainFolder rootFolder,
-                                                  Map<String, Object> arguments,
-                                                  GhidrAssistMCPManager manager,
-                                                  Project project,
-                                                  GhidrAssistMCPBackend backend) {
+    private McpSchema.CallToolResult openProgram(
+        DomainFolder rootFolder,
+        Map<String, Object> arguments,
+        GhidrAssistMCPManager manager,
+        Project project,
+        GhidrAssistMCPBackend backend
+    ) {
         String name = (String) arguments.get("name");
         if (name == null || name.isBlank()) {
             return errorResult("'name' is required for open_program.");
         }
-
 
         // Find the file in the project
         List<DomainFile> allFiles = new ArrayList<>();
@@ -243,8 +309,11 @@ public class OpenProgramTool implements McpTool {
         }
 
         if (match == null) {
-            return errorResult("Program not found: '" + name +
-                "'. Use list_project_files with recursive=true, then open_program with a full project path.");
+            return errorResult(
+                "Program not found: '" +
+                    name +
+                    "'. Use list_project_files with recursive=true, then open_program with a full project path."
+            );
         }
 
         // Resolve globally and reject duplicate filenames rather than selecting one browser.
@@ -262,15 +331,22 @@ public class OpenProgramTool implements McpTool {
                     owner.getToolFrame().toFront();
                 });
             }
-            return textResult("Program '" + alreadyOpen.getName() + "' is already open in CodeBrowser.\n" +
-                maybeSubmitAnalysis(alreadyOpen, arguments, backend));
+            return textResult(
+                "Program '" +
+                    alreadyOpen.getName() +
+                    "' is already open in CodeBrowser.\n" +
+                    maybeSubmitAnalysis(alreadyOpen, arguments, backend)
+            );
         }
-
 
         Program program = null;
         try {
             program = (Program) match.getDomainObject(
-                this, getBoolean(arguments, "allow_upgrade", false), false, TaskMonitor.DUMMY);
+                this,
+                getBoolean(arguments, "allow_upgrade", false),
+                false,
+                TaskMonitor.DUMMY
+            );
 
             if (getBoolean(arguments, "suppress_analysis_prompt", true)) {
                 AnalysisUtils.setAskToAnalyze(program, false);
@@ -279,16 +355,21 @@ public class OpenProgramTool implements McpTool {
             manager.openProgramInCodeBrowser(project, program);
 
             StringBuilder sb = new StringBuilder();
-            sb.append("Opened '").append(match.getName()).append("' (").append(match.getPathname())
-              .append(") in CodeBrowser.\n");
+            sb.append("Opened '")
+                .append(match.getName())
+                .append("' (")
+                .append(match.getPathname())
+                .append(") in CodeBrowser.\n");
             sb.append("Language: ").append(program.getLanguageID()).append("\n");
             sb.append("Image Base: ").append(program.getImageBase()).append("\n");
             sb.append("Should Ask To Analyze: ").append(AnalysisUtils.shouldAskToAnalyze(program)).append("\n");
             sb.append(maybeSubmitAnalysis(program, arguments, backend));
             return textResult(sb.toString().trim());
         } catch (VersionException e) {
-            String hint = e.isUpgradable() && !getBoolean(arguments, "allow_upgrade", false)
-                ? " Use allow_upgrade=true to open this database with an upgrade." : "";
+            String hint =
+                e.isUpgradable() && !getBoolean(arguments, "allow_upgrade", false)
+                    ? " Use allow_upgrade=true to open this database with an upgrade."
+                    : "";
             return errorResult("Failed to open '" + match.getPathname() + "': " + e.getMessage() + hint);
         } catch (Exception e) {
             Msg.error(this, "Failed to open program: " + match.getName(), e);
@@ -300,8 +381,7 @@ public class OpenProgramTool implements McpTool {
         }
     }
 
-    private String maybeSubmitAnalysis(Program program, Map<String, Object> arguments,
-                                       GhidrAssistMCPBackend backend) {
+    private String maybeSubmitAnalysis(Program program, Map<String, Object> arguments, GhidrAssistMCPBackend backend) {
         if (!getBoolean(arguments, "analyze_after_open", false)) {
             return "";
         }
@@ -322,13 +402,18 @@ public class OpenProgramTool implements McpTool {
 
         AnalyzeProgramTool analyzeTool = new AnalyzeProgramTool();
         int timeoutSeconds = ghidrassistmcp.tasks.McpTaskManager.clampTimeoutSeconds(
-            arguments.get("timeout_seconds"), analyzeTool.getDefaultTimeoutSeconds());
-        McpTask task = backend.submitTask(
-            analyzeTool.getName(), taskArgs, timeoutSeconds, program,
-            taskContext -> analyzeTool.execute(taskArgs, program, backend, taskContext));
+            arguments.get("timeout_seconds"),
+            analyzeTool.getDefaultTimeoutSeconds()
+        );
+        McpTask task = backend.submitTask(analyzeTool.getName(), taskArgs, timeoutSeconds, program, taskContext ->
+            analyzeTool.execute(taskArgs, program, backend, taskContext)
+        );
 
-        return "Analysis task submitted: " + task.getTaskId() +
-            "\nUse get_task_status with this task_id to retrieve the result.\n";
+        return (
+            "Analysis task submitted: " +
+            task.getTaskId() +
+            "\nUse get_task_status with this task_id to retrieve the result.\n"
+        );
     }
 
     private boolean getBoolean(Map<String, Object> arguments, String name, boolean defaultValue) {
@@ -353,7 +438,8 @@ public class OpenProgramTool implements McpTool {
                     case 1 -> file.getName().equals(name);
                     case 2 -> file.getPathname().equalsIgnoreCase(name);
                     case 3 -> file.getName().equalsIgnoreCase(name);
-                    default -> file.getName().toLowerCase(java.util.Locale.ROOT)
+                    default -> file.getName()
+                        .toLowerCase(java.util.Locale.ROOT)
                         .contains(name.toLowerCase(java.util.Locale.ROOT));
                 };
                 if (matched) {
@@ -362,8 +448,9 @@ public class OpenProgramTool implements McpTool {
             }
             if (!matches.isEmpty()) {
                 if (matches.size() != 1) {
-                    throw new IllegalArgumentException("Ambiguous program: '" + name +
-                        "'. Use a full project path from list_project_files.");
+                    throw new IllegalArgumentException(
+                        "Ambiguous program: '" + name + "'. Use a full project path from list_project_files."
+                    );
                 }
                 return matches.get(0);
             }
@@ -412,8 +499,6 @@ public class OpenProgramTool implements McpTool {
     }
 
     private static McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 }
