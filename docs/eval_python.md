@@ -18,7 +18,9 @@ A `ghidra` helper object is pre-injected with common operations:
 | `ghidra.decompile(id)` | Decompile a function by name or address |
 | `ghidra.get_func(id)` | Return a `Function` object by name or address |
 | `ghidra.get_program(name)` | Return an open `Program` object by name |
-| `ghidra.get_refs_to(addr)` | List all callers of an address |
+| `ghidra.get_refs_to(addr)` | List every reference source address to an address |
+| `ghidra.callers(id)` | Call sites of a function: `[(caller_entry, caller_name, call_site)]` |
+| `ghidra.callees(id)` | Calls a function makes, in body order: `[(callee_entry, callee_name, call_site)]` |
 | `ghidra.set_comment(addr, text, type)` | Set an EOL/PRE/POST/PLATE comment |
 | `ghidra.find_struct(name)` | Return a `Structure` data type object (warning: stringifying dumps the entire field table — use `struct_summary`/`struct_fields` for compact output) |
 | `ghidra.struct_summary(name)` | Compact summary: `{name, size, field_count, category}` |

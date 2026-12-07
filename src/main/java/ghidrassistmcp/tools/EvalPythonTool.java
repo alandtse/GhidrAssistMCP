@@ -150,7 +150,8 @@ public class EvalPythonTool implements McpTool {
             "AVOID getSymbolIterator() (unbounded, can stall).\n\n" +
             "Addresses: toAddr and ghidra.get_addr accept ints (any size), hex strings, or Address objects.\n\n" +
             "Three injected helper objects (use dir(x) or help(x.method) for per-method docs):\n" +
-            "  ghidra.* — static analysis: decompile, get_func, get_refs_to, set_comment, read_bytes. " +
+            "  ghidra.* — static analysis: decompile (prefer it to building a DecompInterface; it opens " +
+            "and disposes one per call), get_func, callers/callees, get_refs_to, set_comment, read_bytes. " +
             "Structs: struct_summary(name) and struct_fields(name) for compact output; " +
             "find_struct(name) returns the raw DataType (large — stringifying dumps every field). " +
             "VT helpers: get_vt_sessions, get_vt_matches, find_addr_in_version, accept_vt_match.\n" +

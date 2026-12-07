@@ -191,6 +191,34 @@ class GhidraHelpers:
         '''Return a list of source address strings that reference the given target address.'''
         rm = currentProgram.getReferenceManager()
         return [r.getFromAddress().toString() for r in rm.getReferencesTo(self.get_addr(addr))]
+    def callers(self, id):
+        '''Call sites of a function (address, hex string, name, or Function), as
+        [(caller_entry, caller_name, call_site)] strings sorted by call site. caller_entry
+        and caller_name are None when the call site is outside any defined function.'''
+        f = id if hasattr(id, 'getEntryPoint') else self.get_func(id)
+        target = f.getEntryPoint() if f else self.get_addr(id)
+        fm = currentProgram.getFunctionManager()
+        out = []
+        for r in currentProgram.getReferenceManager().getReferencesTo(target):
+            if not r.getReferenceType().isCall(): continue
+            site = r.getFromAddress()
+            c = fm.getFunctionContaining(site)
+            out.append((str(c.getEntryPoint()) if c else None, c.getName(True) if c else None, str(site)))
+        return sorted(out, key=lambda t: t[2])
+    def callees(self, id):
+        '''Calls made by a function (address, hex string, name, or Function), as
+        [(callee_entry, callee_name, call_site)] strings in body order. callee_name is None
+        for a call target with no defined function (e.g. an unresolved pointer).'''
+        f = id if hasattr(id, 'getEntryPoint') else self.get_func(id)
+        if not f: return []
+        fm = currentProgram.getFunctionManager()
+        out = []
+        for ins in currentProgram.getListing().getInstructions(f.getBody(), True):
+            for r in ins.getReferencesFrom():
+                if not r.getReferenceType().isCall(): continue
+                g = fm.getFunctionAt(r.getToAddress())
+                out.append((str(r.getToAddress()), g.getName(True) if g else None, str(ins.getAddress())))
+        return out
     def set_comment(self, addr, text, type='eol'):
         '''Set a comment of the specified type (eol, pre, post, plate) at the target address.'''
         ct = {'eol': CommentType.EOL, 'pre': CommentType.PRE, 'post': CommentType.POST, 'plate': CommentType.PLATE}.get(type, CommentType.EOL)
