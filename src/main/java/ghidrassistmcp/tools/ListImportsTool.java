@@ -1,5 +1,5 @@
-/* 
- * 
+/*
+ *
  */
 package ghidrassistmcp.tools;
 
@@ -27,22 +27,22 @@ public class ListImportsTool implements McpTool {
     public String getName() {
         return "get_imports";
     }
-    
+
     @Override
     public String getDescription() {
         return "List imported functions and symbols";
     }
-    
+
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object", 
+        return new McpSchema.JsonSchema("object",
             Map.of(
                 "offset", new McpSchema.JsonSchema("integer", null, null, null, null, null),
                 "limit", new McpSchema.JsonSchema("integer", null, null, null, null, null)
             ),
             List.of(), null, null, null);
     }
-    
+
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
@@ -50,41 +50,41 @@ public class ListImportsTool implements McpTool {
                 .addTextContent("No program currently loaded")
                 .build();
         }
-        
+
         // Parse optional offset and limit
         int offset = 0;
         int limit = 100; // Default limit
-        
+
         if (arguments.get("offset") instanceof Number) {
             offset = ((Number) arguments.get("offset")).intValue();
         }
         if (arguments.get("limit") instanceof Number) {
             limit = ((Number) arguments.get("limit")).intValue();
         }
-        
+
         StringBuilder result = new StringBuilder();
         result.append("Imported Functions and Symbols:\n\n");
-        
+
         SymbolIterator symbolIter = currentProgram.getSymbolTable().getSymbolIterator();
-        
+
         int count = 0;
         int totalCount = 0;
-        
+
         while (symbolIter.hasNext()) {
             Symbol symbol = symbolIter.next();
-            
+
             // Only include external symbols (imports)
-            if (symbol.isExternal() && 
-                (symbol.getSymbolType() == SymbolType.FUNCTION || 
+            if (symbol.isExternal() &&
+                (symbol.getSymbolType() == SymbolType.FUNCTION ||
                  symbol.getSymbolType() == SymbolType.LABEL)) {
-                
+
                 totalCount++;
-                
+
                 // Apply offset
                 if (totalCount <= offset) {
                     continue;
                 }
-                
+
                 // Apply limit to displayed results only; keep scanning for a true total.
                 if (count < limit) {
                     String libraryName = "unknown";
@@ -102,7 +102,7 @@ public class ListImportsTool implements McpTool {
                 }
             }
         }
-        
+
         if (totalCount == 0) {
             result.append("No imported symbols found in the program.");
         } else {
@@ -111,7 +111,7 @@ public class ListImportsTool implements McpTool {
                 result.append(" (offset: ").append(offset).append(")");
             }
         }
-        
+
         return McpSchema.CallToolResult.builder()
             .addTextContent(result.toString())
             .build();

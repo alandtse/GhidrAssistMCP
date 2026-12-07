@@ -1,5 +1,5 @@
-/* 
- * 
+/*
+ *
  */
 package ghidrassistmcp.tools;
 
@@ -14,22 +14,22 @@ import io.modelcontextprotocol.spec.McpSchema;
  * MCP tool that provides basic information about the currently loaded program.
  */
 public class ProgramInfoTool implements McpTool {
-    
+
     @Override
     public String getName() {
         return "get_binary_info";
     }
-    
+
     @Override
     public String getDescription() {
         return "Get information about the currently loaded program";
     }
-    
+
     @Override
     public McpSchema.JsonSchema getInputSchema() {
         return new McpSchema.JsonSchema("object", Map.of(), List.of(), null, null, null);
     }
-    
+
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
@@ -37,13 +37,13 @@ public class ProgramInfoTool implements McpTool {
                 .addTextContent("No program currently loaded")
                 .build();
         }
-        
+
         String info = buildProgramInfo(currentProgram);
         return McpSchema.CallToolResult.builder()
             .addTextContent(info)
             .build();
     }
-    
+
     private String buildProgramInfo(Program program) {
         StringBuilder info = new StringBuilder();
         info.append("Program Information:\n");
@@ -54,7 +54,7 @@ public class ProgramInfoTool implements McpTool {
         info.append("Min Address: ").append(program.getMinAddress()).append("\n");
         info.append("Max Address: ").append(program.getMaxAddress()).append("\n");
         info.append("Function Count: ").append(program.getFunctionManager().getFunctionCount()).append("\n");
-        
+
         return info.toString();
     }
 }

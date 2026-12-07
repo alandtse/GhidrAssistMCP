@@ -1,5 +1,5 @@
-/* 
- * 
+/*
+ *
  */
 package ghidrassistmcp.tools;
 
@@ -32,15 +32,15 @@ public class SetDataTypeTool implements McpTool {
     public String getName() {
         return "set_data_type";
     }
-    
+
     @Override
     public String getDescription() {
         return "Set the data type at a specific address";
     }
-    
+
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object", 
+        return new McpSchema.JsonSchema("object",
             Map.of(
                 "address", new McpSchema.JsonSchema("string", null, null, null, null, null),
                 "data_type", new McpSchema.JsonSchema("string", null, null, null, null, null),
@@ -51,7 +51,7 @@ public class SetDataTypeTool implements McpTool {
             ),
             List.of("address", "data_type"), null, null, null);
     }
-    
+
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
@@ -59,16 +59,16 @@ public class SetDataTypeTool implements McpTool {
                 .addTextContent("No program currently loaded")
                 .build();
         }
-        
+
         String addressStr = (String) arguments.get("address");
         String dataTypeName = (String) arguments.get("data_type");
-        
+
         if (addressStr == null || dataTypeName == null) {
             return McpSchema.CallToolResult.builder()
                 .addTextContent("address and data_type parameters are required")
                 .build();
         }
-        
+
         // Parse the address
         Address address;
         try {
@@ -78,7 +78,7 @@ public class SetDataTypeTool implements McpTool {
                 .addTextContent("Invalid address format: " + addressStr)
                 .build();
         }
-        
+
         DataTypeResolver.Result resolvedType =
             DataTypeResolver.resolve(currentProgram.getDataTypeManager(), dataTypeName, arguments.get("array_count"));
         if (resolvedType.isError()) {
@@ -87,7 +87,7 @@ public class SetDataTypeTool implements McpTool {
                 .build();
         }
         DataType dataType = resolvedType.dataType;
-        
+
         // Start transaction
         int transactionID = currentProgram.startTransaction("Set Data Type");
         try {
@@ -98,9 +98,9 @@ public class SetDataTypeTool implements McpTool {
                 // For dynamic length, clear the current code unit at address
                 currentProgram.getListing().clearCodeUnits(address, address, false);
             }
-            
+
             currentProgram.getListing().createData(address, dataType);
-            
+
             currentProgram.endTransaction(transactionID, true);
             return McpSchema.CallToolResult.builder()
                 .addTextContent("Successfully set data type at " + addressStr + " to " + dataType.getName())

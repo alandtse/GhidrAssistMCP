@@ -1,5 +1,5 @@
-/* 
- * 
+/*
+ *
  */
 package ghidrassistmcp.tools;
 
@@ -42,22 +42,22 @@ public class SetFunctionPrototypeTool implements McpTool {
     public String getName() {
         return "set_function_prototype";
     }
-    
+
     @Override
     public String getDescription() {
         return "Set a function's prototype/signature";
     }
-    
+
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object", 
+        return new McpSchema.JsonSchema("object",
             Map.of(
                 "function_address", new McpSchema.JsonSchema("string", null, null, null, null, null),
                 "prototype", new McpSchema.JsonSchema("string", null, null, null, null, null)
             ),
             List.of("function_address", "prototype"), null, null, null);
     }
-    
+
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         // Fallback for when backend reference is not available
@@ -97,20 +97,20 @@ public class SetFunctionPrototypeTool implements McpTool {
         // This tool doesn't need UI context, so just delegate to the base implementation
         return execute(arguments, currentProgram);
     }
-    
+
     /**
      * Result class for prototype operations
      */
     private static class PrototypeResult {
         final boolean success;
         final String errorMessage;
-        
+
         PrototypeResult(boolean success, String errorMessage) {
             this.success = success;
             this.errorMessage = errorMessage;
         }
     }
-    
+
     /**
      * Set a function's prototype with proper error handling using ApplyFunctionSignatureCmd
      */
@@ -128,7 +128,7 @@ public class SetFunctionPrototypeTool implements McpTool {
         final AtomicBoolean success = new AtomicBoolean(false);
 
         try {
-            SwingUtilities.invokeAndWait(() -> 
+            SwingUtilities.invokeAndWait(() ->
                 applyFunctionPrototype(program, functionAddrStr, prototype, success, errorMessage));
         } catch (Exception e) {
             String msg = "Failed to set function prototype on Swing thread: " + e.getMessage();
@@ -142,7 +142,7 @@ public class SetFunctionPrototypeTool implements McpTool {
     /**
      * Helper method that applies the function prototype within a transaction
      */
-    private void applyFunctionPrototype(Program program, String functionAddrStr, String prototype, 
+    private void applyFunctionPrototype(Program program, String functionAddrStr, String prototype,
                                        AtomicBoolean success, StringBuilder errorMessage) {
         try {
             // Get the address and function
@@ -153,7 +153,7 @@ public class SetFunctionPrototypeTool implements McpTool {
                 Msg.error(this, msg);
                 return;
             }
-            
+
             Function func = program.getFunctionManager().getFunctionAt(addr);
             if (func == null) {
                 String msg = "Could not find function at address: " + functionAddrStr;
@@ -176,7 +176,7 @@ public class SetFunctionPrototypeTool implements McpTool {
             Msg.error(this, msg, e);
         }
     }
-    
+
     /**
      * Parse and apply the function signature with error handling
      */
@@ -225,7 +225,7 @@ public class SetFunctionPrototypeTool implements McpTool {
             program.endTransaction(txProto, success.get());
         }
     }
-    
+
     /**
      * Add prototype as a comment for reference
      */
@@ -246,5 +246,5 @@ public class SetFunctionPrototypeTool implements McpTool {
             program.endTransaction(transactionId, committed);
         }
     }
-    
+
 }

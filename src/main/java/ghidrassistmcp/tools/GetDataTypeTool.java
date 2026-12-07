@@ -160,15 +160,15 @@ public class GetDataTypeTool implements McpTool {
         }
 
         result.append("Fields:\n");
-        
+
         // Track consecutive undefined bytes for consolidation
         Integer undefinedStartOffset = null;
         int undefinedByteCount = 0;
-        
+
         for (DataTypeComponent comp : components) {
             String dataTypeName = comp.getDataType().getName();
             boolean isUndefined = dataTypeName.equalsIgnoreCase("undefined");
-            
+
             if (isUndefined) {
                 // Accumulate undefined bytes
                 if (undefinedStartOffset == null) {
@@ -183,7 +183,7 @@ public class GetDataTypeTool implements McpTool {
                     undefinedStartOffset = null;
                     undefinedByteCount = 0;
                 }
-                
+
                 // Output the non-undefined component
                 result.append(String.format("  +0x%04x [%3d] %-20s %s",
                     comp.getOffset(),
@@ -204,7 +204,7 @@ public class GetDataTypeTool implements McpTool {
                 result.append("\n");
             }
         }
-        
+
         // Flush any remaining undefined bytes at the end
         if (undefinedStartOffset != null) {
             result.append(String.format("  -- %d undefined bytes at 0x%04x --\n",
