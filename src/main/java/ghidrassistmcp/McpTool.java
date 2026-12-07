@@ -3,17 +3,15 @@
  */
 package ghidrassistmcp;
 
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.tasks.McpTask;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.Map;
 
 /**
  * Interface for individual MCP tools that can be registered with the backend.
  */
 public interface McpTool {
-
     /**
      * Get the tool name (used for MCP tool calls)
      */
@@ -40,7 +38,11 @@ public interface McpTool {
      * Tools that need UI context (current address, current function) can access the active plugin via
      * backend.getActivePlugin().
      */
-    default McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram, GhidrAssistMCPBackend backend) {
+    default McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         // Default implementation delegates to the original method for backward compatibility
         return execute(arguments, currentProgram);
     }
@@ -48,8 +50,12 @@ public interface McpTool {
     /**
      * Execute the tool with async task context for progress reporting.
      */
-    default McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                             GhidrAssistMCPBackend backend, McpTask task) {
+    default McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend,
+        McpTask task
+    ) {
         return execute(arguments, currentProgram, backend);
     }
 
@@ -133,8 +139,11 @@ public interface McpTool {
      * Additional state that affects a cacheable result but is not represented by tool arguments
      * or the program modification number.
      */
-    default String getCacheDiscriminator(Map<String, Object> arguments, Program currentProgram,
-            GhidrAssistMCPBackend backend) {
+    default String getCacheDiscriminator(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         return "";
     }
 }

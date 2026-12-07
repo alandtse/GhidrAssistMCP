@@ -4,14 +4,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
-
-import javax.swing.SwingUtilities;
-
 import ghidra.app.cmd.function.ApplyFunctionSignatureCmd;
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.app.util.parser.FunctionSignatureParser;
@@ -31,6 +23,12 @@ import ghidrassistmcp.McpTool;
 import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.decompiler.DecompilerSession;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import javax.swing.SwingUtilities;
 
 public class VariablesTool implements McpTool {
 
@@ -41,16 +39,24 @@ public class VariablesTool implements McpTool {
     }
 
     @Override
-    public boolean isReadOnly() { return false; }
+    public boolean isReadOnly() {
+        return false;
+    }
 
     @Override
-    public boolean isIdempotent() { return true; }
+    public boolean isIdempotent() {
+        return true;
+    }
 
     @Override
-    public boolean isLongRunning() { return true; }
+    public boolean isLongRunning() {
+        return true;
+    }
 
     @Override
-    public String getName() { return "variables"; }
+    public String getName() {
+        return "variables";
+    }
 
     @Override
     public String getDescription() {
@@ -59,56 +65,90 @@ public class VariablesTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("action", Map.of(
-                    "type", "string",
-                    "description", "Operation to perform",
-                    "enum", List.of("list", "rename", "retype", "set_prototype")
-                )),
-                Map.entry("function_name", Map.of(
-                    "type", "string",
-                    "description", "Function name (required for list/rename/retype)"
-                )),
-                Map.entry("function_name_or_address", Map.of(
-                    "type", "string",
-                    "description", "Function name or address alias for local rename operations"
-                )),
-                Map.entry("variable_name", Map.of(
-                    "type", "string",
-                    "description", "Variable name (required for rename/retype)"
-                )),
-                Map.entry("var_name", Map.of(
-                    "type", "string",
-                    "description", "Alias for variable_name; for global rename this may be the current symbol name"
-                )),
-                Map.entry("new_name", Map.of(
-                    "type", "string",
-                    "description", "New name (required for rename)"
-                )),
-                Map.entry("scope", Map.of(
-                    "type", "string",
-                    "description", "Rename scope for action='rename': auto, local, or global",
-                    "enum", List.of("auto", "local", "global")
-                )),
-                Map.entry("address_or_name", Map.of(
-                    "type", "string",
-                    "description", "Global/data symbol address or current name for scope='global'"
-                )),
-                Map.entry("data_type", Map.of(
-                    "type", "string",
-                    "description", "Data type string (required for retype)"
-                )),
-                Map.entry("function_address", Map.of(
-                    "type", "string",
-                    "description", "Function address (required for set_prototype)"
-                )),
-                Map.entry("prototype", Map.of(
-                    "type", "string",
-                    "description", "Function prototype/signature string (required for set_prototype)"
-                ))
+                Map.entry(
+                    "action",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Operation to perform",
+                        "enum",
+                        List.of("list", "rename", "retype", "set_prototype")
+                    )
+                ),
+                Map.entry(
+                    "function_name",
+                    Map.of("type", "string", "description", "Function name (required for list/rename/retype)")
+                ),
+                Map.entry(
+                    "function_name_or_address",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Function name or address alias for local rename operations"
+                    )
+                ),
+                Map.entry(
+                    "variable_name",
+                    Map.of("type", "string", "description", "Variable name (required for rename/retype)")
+                ),
+                Map.entry(
+                    "var_name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Alias for variable_name; for global rename this may be the current symbol name"
+                    )
+                ),
+                Map.entry("new_name", Map.of("type", "string", "description", "New name (required for rename)")),
+                Map.entry(
+                    "scope",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Rename scope for action='rename': auto, local, or global",
+                        "enum",
+                        List.of("auto", "local", "global")
+                    )
+                ),
+                Map.entry(
+                    "address_or_name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Global/data symbol address or current name for scope='global'"
+                    )
+                ),
+                Map.entry(
+                    "data_type",
+                    Map.of("type", "string", "description", "Data type string (required for retype)")
+                ),
+                Map.entry(
+                    "function_address",
+                    Map.of("type", "string", "description", "Function address (required for set_prototype)")
+                ),
+                Map.entry(
+                    "prototype",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Function prototype/signature string (required for set_prototype)"
+                    )
+                )
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -120,11 +160,16 @@ public class VariablesTool implements McpTool {
         if (action == null) return result("action is required");
 
         switch (action.toLowerCase()) {
-            case "list": return executeList(arguments, currentProgram);
-            case "rename": return executeRename(arguments, currentProgram);
-            case "retype": return executeRetype(arguments, currentProgram);
-            case "set_prototype": return executeSetPrototype(arguments, currentProgram);
-            default: return result("Invalid action. Use 'list', 'rename', 'retype', or 'set_prototype'");
+            case "list":
+                return executeList(arguments, currentProgram);
+            case "rename":
+                return executeRename(arguments, currentProgram);
+            case "retype":
+                return executeRetype(arguments, currentProgram);
+            case "set_prototype":
+                return executeSetPrototype(arguments, currentProgram);
+            default:
+                return result("Invalid action. Use 'list', 'rename', 'retype', or 'set_prototype'");
         }
     }
 
@@ -136,8 +181,9 @@ public class VariablesTool implements McpTool {
         if (function == null) return result("Function not found: " + functionName);
 
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
             if (!results.isValid()) return result("Decompilation failed: " + results.getErrorMessage());
 
             HighFunction hf = results.getHighFunction();
@@ -155,8 +201,13 @@ public class VariablesTool implements McpTool {
                 if (sym.isParameter()) {
                     HighVariable hv = sym.getHighVariable();
                     String typeName = hv != null && hv.getDataType() != null ? hv.getDataType().getName() : "unknown";
-                    sb.append("  - ").append(typeName).append(" ").append(sym.getName())
-                      .append(" (param ").append(sym.getCategoryIndex()).append(")\n");
+                    sb.append("  - ")
+                        .append(typeName)
+                        .append(" ")
+                        .append(sym.getName())
+                        .append(" (param ")
+                        .append(sym.getCategoryIndex())
+                        .append(")\n");
                     paramCount++;
                 }
             }
@@ -204,8 +255,10 @@ public class VariablesTool implements McpTool {
         boolean localRequested =
             normalizedScope.equals("local") ||
             (normalizedScope.equals("auto") &&
-                functionName != null && !functionName.isEmpty() &&
-                variableName != null && !variableName.isEmpty() &&
+                functionName != null &&
+                !functionName.isEmpty() &&
+                variableName != null &&
+                !variableName.isEmpty() &&
                 (addressOrName == null || addressOrName.isEmpty()));
 
         if (!localRequested) {
@@ -229,8 +282,9 @@ public class VariablesTool implements McpTool {
         if (function == null) return result("Function not found: " + functionName);
 
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
             if (!results.isValid()) return result("Decompilation failed");
 
             HighFunction hf = results.getHighFunction();
@@ -243,7 +297,11 @@ public class VariablesTool implements McpTool {
                     int txId = program.startTransaction("Rename Variable");
                     try {
                         ghidra.program.model.pcode.HighFunctionDBUtil.updateDBVariable(
-                            sym, newName, null, SourceType.USER_DEFINED);
+                            sym,
+                            newName,
+                            null,
+                            SourceType.USER_DEFINED
+                        );
                         program.endTransaction(txId, true);
                         return result("Renamed '" + variableName + "' to '" + newName + "' in " + functionName);
                     } catch (Exception e) {
@@ -273,8 +331,9 @@ public class VariablesTool implements McpTool {
         if (dataType == null) return result("Data type not found: " + dataTypeName);
 
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
             if (!results.isValid()) return result("Decompilation failed");
 
             HighFunction hf = results.getHighFunction();
@@ -287,9 +346,15 @@ public class VariablesTool implements McpTool {
                     int txId = program.startTransaction("Retype Variable");
                     try {
                         ghidra.program.model.pcode.HighFunctionDBUtil.updateDBVariable(
-                            sym, null, dataType, SourceType.USER_DEFINED);
+                            sym,
+                            null,
+                            dataType,
+                            SourceType.USER_DEFINED
+                        );
                         program.endTransaction(txId, true);
-                        return result("Retyped '" + variableName + "' to " + dataType.getName() + " in " + functionName);
+                        return result(
+                            "Retyped '" + variableName + "' to " + dataType.getName() + " in " + functionName
+                        );
                     } catch (Exception e) {
                         program.endTransaction(txId, false);
                         return result("Error retyping: " + e.getMessage());
@@ -313,20 +378,28 @@ public class VariablesTool implements McpTool {
         try {
             SwingUtilities.invokeAndWait(() -> {
                 Address addr = program.getAddressFactory().getAddress(functionAddrStr);
-                if (addr == null) { errorMessage.append("Invalid address: " + functionAddrStr); return; }
+                if (addr == null) {
+                    errorMessage.append("Invalid address: " + functionAddrStr);
+                    return;
+                }
 
                 Function func = program.getFunctionManager().getFunctionAt(addr);
-                if (func == null) { errorMessage.append("No function at: " + functionAddrStr); return; }
+                if (func == null) {
+                    errorMessage.append("No function at: " + functionAddrStr);
+                    return;
+                }
 
                 int txId = program.startTransaction("Set function prototype");
                 try {
                     DataTypeManager dtm = program.getDataTypeManager();
                     FunctionSignatureParser parser = new FunctionSignatureParser(dtm, null);
                     FunctionDefinitionDataType sig = parser.parse(null, prototype);
-                    if (sig == null) { errorMessage.append("Failed to parse prototype"); return; }
+                    if (sig == null) {
+                        errorMessage.append("Failed to parse prototype");
+                        return;
+                    }
 
-                    ApplyFunctionSignatureCmd cmd = new ApplyFunctionSignatureCmd(
-                        addr, sig, SourceType.USER_DEFINED);
+                    ApplyFunctionSignatureCmd cmd = new ApplyFunctionSignatureCmd(addr, sig, SourceType.USER_DEFINED);
                     if (cmd.applyTo(program, new ConsoleTaskMonitor())) {
                         success.set(true);
                     } else {
@@ -342,9 +415,9 @@ public class VariablesTool implements McpTool {
             return result("Failed on Swing thread: " + e.getMessage());
         }
 
-        return result(success.get() ?
-            "Successfully set function prototype: " + prototype :
-            "Failed: " + errorMessage.toString());
+        return result(
+            success.get() ? "Successfully set function prototype: " + prototype : "Failed: " + errorMessage.toString()
+        );
     }
 
     private Function findFunction(Program program, String name) {
@@ -355,7 +428,9 @@ public class VariablesTool implements McpTool {
                 Function f = program.getFunctionManager().getFunctionAt(addr);
                 if (f != null) return f;
             }
-        } catch (Exception e) { /* not an address */ }
+        } catch (Exception e) {
+            /* not an address */
+        }
 
         return FunctionLookup.findByName(program, name);
     }

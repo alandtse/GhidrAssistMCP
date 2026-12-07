@@ -3,13 +3,6 @@
  */
 package ghidrassistmcp.prompts;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
@@ -22,6 +15,12 @@ import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.decompiler.DecompilerSession;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Prompt for tracing network send/recv call stacks to analyze protocol
@@ -38,48 +37,112 @@ public class TraceNetworkDataPrompt implements McpPrompt {
 
     // POSIX network functions
     private static final String[] POSIX_SEND_FUNCTIONS = {
-        "send", "sendto", "sendmsg", "write", "writev", "sendfile",
-        "SSL_write", "gnutls_record_send", "BIO_write"
+        "send",
+        "sendto",
+        "sendmsg",
+        "write",
+        "writev",
+        "sendfile",
+        "SSL_write",
+        "gnutls_record_send",
+        "BIO_write",
     };
 
     private static final String[] POSIX_RECV_FUNCTIONS = {
-        "recv", "recvfrom", "recvmsg", "read", "readv",
-        "SSL_read", "gnutls_record_recv", "BIO_read"
+        "recv",
+        "recvfrom",
+        "recvmsg",
+        "read",
+        "readv",
+        "SSL_read",
+        "gnutls_record_recv",
+        "BIO_read",
     };
 
     private static final String[] POSIX_SOCKET_FUNCTIONS = {
-        "socket", "connect", "bind", "listen", "accept", "accept4",
-        "shutdown", "close", "getsockopt", "setsockopt",
-        "getpeername", "getsockname", "socketpair"
+        "socket",
+        "connect",
+        "bind",
+        "listen",
+        "accept",
+        "accept4",
+        "shutdown",
+        "close",
+        "getsockopt",
+        "setsockopt",
+        "getpeername",
+        "getsockname",
+        "socketpair",
     };
 
     // Winsock network functions
     private static final String[] WINSOCK_SEND_FUNCTIONS = {
-        "send", "sendto", "WSASend", "WSASendTo", "WSASendMsg",
-        "WSASendDisconnect", "TransmitFile", "TransmitPackets"
+        "send",
+        "sendto",
+        "WSASend",
+        "WSASendTo",
+        "WSASendMsg",
+        "WSASendDisconnect",
+        "TransmitFile",
+        "TransmitPackets",
     };
 
     private static final String[] WINSOCK_RECV_FUNCTIONS = {
-        "recv", "recvfrom", "WSARecv", "WSARecvFrom", "WSARecvMsg",
-        "WSARecvDisconnect"
+        "recv",
+        "recvfrom",
+        "WSARecv",
+        "WSARecvFrom",
+        "WSARecvMsg",
+        "WSARecvDisconnect",
     };
 
     private static final String[] WINSOCK_SOCKET_FUNCTIONS = {
-        "socket", "WSASocket", "WSASocketA", "WSASocketW",
-        "connect", "WSAConnect", "WSAConnectByName", "WSAConnectByList",
-        "bind", "listen", "accept", "WSAAccept",
-        "shutdown", "closesocket", "WSACleanup", "WSAStartup",
-        "getsockopt", "setsockopt", "ioctlsocket", "WSAIoctl",
-        "getpeername", "getsockname", "select", "WSAPoll",
-        "WSAAsyncSelect", "WSAEventSelect"
+        "socket",
+        "WSASocket",
+        "WSASocketA",
+        "WSASocketW",
+        "connect",
+        "WSAConnect",
+        "WSAConnectByName",
+        "WSAConnectByList",
+        "bind",
+        "listen",
+        "accept",
+        "WSAAccept",
+        "shutdown",
+        "closesocket",
+        "WSACleanup",
+        "WSAStartup",
+        "getsockopt",
+        "setsockopt",
+        "ioctlsocket",
+        "WSAIoctl",
+        "getpeername",
+        "getsockname",
+        "select",
+        "WSAPoll",
+        "WSAAsyncSelect",
+        "WSAEventSelect",
     };
 
     // Network-related dangerous patterns
     private static final String[] NETWORK_DANGEROUS_FUNCTIONS = {
-        "strcpy", "strcat", "sprintf", "vsprintf", "gets",
-        "memcpy", "memmove", "bcopy",
-        "atoi", "atol", "strtol", "strtoul",  // Integer parsing from network data
-        "ntohl", "ntohs", "htonl", "htons"     // Byte order conversion
+        "strcpy",
+        "strcat",
+        "sprintf",
+        "vsprintf",
+        "gets",
+        "memcpy",
+        "memmove",
+        "bcopy",
+        "atoi",
+        "atol",
+        "strtol",
+        "strtoul", // Integer parsing from network data
+        "ntohl",
+        "ntohs",
+        "htonl",
+        "htons", // Byte order conversion
     };
 
     @Override
@@ -89,8 +152,10 @@ public class TraceNetworkDataPrompt implements McpPrompt {
 
     @Override
     public String getDescription() {
-        return "Trace network send/recv call stacks for POSIX and Winsock APIs to analyze " +
-               "protocol payload data structures and identify network-related vulnerabilities";
+        return (
+            "Trace network send/recv call stacks for POSIX and Winsock APIs to analyze " +
+            "protocol payload data structures and identify network-related vulnerabilities"
+        );
     }
 
     @Override
@@ -106,11 +171,7 @@ public class TraceNetworkDataPrompt implements McpPrompt {
                 "Filter by direction: 'send', 'recv', or 'both' (default: both)",
                 false
             ),
-            new McpSchema.PromptArgument(
-                "api",
-                "Filter by API: 'posix', 'winsock', or 'both' (default: both)",
-                false
-            )
+            new McpSchema.PromptArgument("api", "Filter by API: 'posix', 'winsock', or 'both' (default: both)", false)
         );
     }
 
@@ -136,7 +197,10 @@ public class TraceNetworkDataPrompt implements McpPrompt {
                     context.append("## Target Function Analysis\n");
                     context.append("- **Name**: ").append(targetFunction.getName()).append("\n");
                     context.append("- **Address**: ").append(targetFunction.getEntryPoint()).append("\n");
-                    context.append("- **Signature**: ").append(targetFunction.getPrototypeString(false, false)).append("\n\n");
+                    context
+                        .append("- **Signature**: ")
+                        .append(targetFunction.getPrototypeString(false, false))
+                        .append("\n\n");
 
                     // Decompile the target function
                     String decompiled = decompileFunction(program, targetFunction);
@@ -161,7 +225,6 @@ public class TraceNetworkDataPrompt implements McpPrompt {
             // Find callers of network functions (call stack analysis)
             context.append("## Network Function Call Stacks\n\n");
             appendCallStackAnalysis(context, networkFunctions, program);
-
         } else {
             context.append("**Note**: No program loaded. Please provide function details manually.\n\n");
         }
@@ -170,10 +233,7 @@ public class TraceNetworkDataPrompt implements McpPrompt {
         appendAnalysisGuidance(context);
 
         List<McpSchema.PromptMessage> messages = new ArrayList<>();
-        messages.add(new McpSchema.PromptMessage(
-            McpSchema.Role.USER,
-            new McpSchema.TextContent(context.toString())
-        ));
+        messages.add(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(context.toString())));
 
         String description = "Trace network data";
         if (functionIdentifier != null && !functionIdentifier.isEmpty()) {
@@ -247,13 +307,21 @@ public class TraceNetworkDataPrompt implements McpPrompt {
         return null;
     }
 
-    private void appendNetworkFunctionSummary(StringBuilder context, Map<String, List<Function>> networkFunctions, Program program) {
+    private void appendNetworkFunctionSummary(
+        StringBuilder context,
+        Map<String, List<Function>> networkFunctions,
+        Program program
+    ) {
         SymbolTable symbolTable = program.getSymbolTable();
 
         context.append("### Send Functions\n");
         if (networkFunctions.get("send").isEmpty()) {
             // Check for external symbols
-            List<String> externalSend = findExternalNetworkSymbols(symbolTable, POSIX_SEND_FUNCTIONS, WINSOCK_SEND_FUNCTIONS);
+            List<String> externalSend = findExternalNetworkSymbols(
+                symbolTable,
+                POSIX_SEND_FUNCTIONS,
+                WINSOCK_SEND_FUNCTIONS
+            );
             if (externalSend.isEmpty()) {
                 context.append("No send functions found.\n\n");
             } else {
@@ -265,7 +333,12 @@ public class TraceNetworkDataPrompt implements McpPrompt {
         } else {
             for (Function func : networkFunctions.get("send")) {
                 if (func != null) {
-                    context.append("- **").append(func.getName(true)).append("** @ ").append(func.getEntryPoint()).append("\n");
+                    context
+                        .append("- **")
+                        .append(func.getName(true))
+                        .append("** @ ")
+                        .append(func.getEntryPoint())
+                        .append("\n");
                 }
             }
             context.append("\n");
@@ -273,7 +346,11 @@ public class TraceNetworkDataPrompt implements McpPrompt {
 
         context.append("### Recv Functions\n");
         if (networkFunctions.get("recv").isEmpty()) {
-            List<String> externalRecv = findExternalNetworkSymbols(symbolTable, POSIX_RECV_FUNCTIONS, WINSOCK_RECV_FUNCTIONS);
+            List<String> externalRecv = findExternalNetworkSymbols(
+                symbolTable,
+                POSIX_RECV_FUNCTIONS,
+                WINSOCK_RECV_FUNCTIONS
+            );
             if (externalRecv.isEmpty()) {
                 context.append("No recv functions found.\n\n");
             } else {
@@ -285,7 +362,12 @@ public class TraceNetworkDataPrompt implements McpPrompt {
         } else {
             for (Function func : networkFunctions.get("recv")) {
                 if (func != null) {
-                    context.append("- **").append(func.getName(true)).append("** @ ").append(func.getEntryPoint()).append("\n");
+                    context
+                        .append("- **")
+                        .append(func.getName(true))
+                        .append("** @ ")
+                        .append(func.getEntryPoint())
+                        .append("\n");
                 }
             }
             context.append("\n");
@@ -293,7 +375,11 @@ public class TraceNetworkDataPrompt implements McpPrompt {
 
         context.append("### Socket Management Functions\n");
         if (networkFunctions.get("socket").isEmpty()) {
-            List<String> externalSocket = findExternalNetworkSymbols(symbolTable, POSIX_SOCKET_FUNCTIONS, WINSOCK_SOCKET_FUNCTIONS);
+            List<String> externalSocket = findExternalNetworkSymbols(
+                symbolTable,
+                POSIX_SOCKET_FUNCTIONS,
+                WINSOCK_SOCKET_FUNCTIONS
+            );
             if (externalSocket.isEmpty()) {
                 context.append("No socket functions found.\n\n");
             } else {
@@ -305,7 +391,12 @@ public class TraceNetworkDataPrompt implements McpPrompt {
         } else {
             for (Function func : networkFunctions.get("socket")) {
                 if (func != null) {
-                    context.append("- **").append(func.getName(true)).append("** @ ").append(func.getEntryPoint()).append("\n");
+                    context
+                        .append("- **")
+                        .append(func.getName(true))
+                        .append("** @ ")
+                        .append(func.getEntryPoint())
+                        .append("\n");
                 }
             }
             context.append("\n");
@@ -333,8 +424,12 @@ public class TraceNetworkDataPrompt implements McpPrompt {
         return found;
     }
 
-    private void appendCalledNetworkFunctions(StringBuilder context, Function targetFunction,
-                                              Map<String, List<Function>> networkFunctions, Program program) {
+    private void appendCalledNetworkFunctions(
+        StringBuilder context,
+        Function targetFunction,
+        Map<String, List<Function>> networkFunctions,
+        Program program
+    ) {
         Set<String> allNetworkNames = new HashSet<>();
 
         for (String f : POSIX_SEND_FUNCTIONS) allNetworkNames.add(f);
@@ -350,8 +445,14 @@ public class TraceNetworkDataPrompt implements McpPrompt {
         for (Function called : calledFunctions) {
             if (allNetworkNames.contains(called.getName())) {
                 String category = categorizeNetworkFunction(called.getName());
-                context.append("- **").append(called.getName()).append("** (").append(category).append(") @ ")
-                       .append(called.getEntryPoint()).append("\n");
+                context
+                    .append("- **")
+                    .append(called.getName())
+                    .append("** (")
+                    .append(category)
+                    .append(") @ ")
+                    .append(called.getEntryPoint())
+                    .append("\n");
                 foundNetwork = true;
             }
         }
@@ -372,7 +473,11 @@ public class TraceNetworkDataPrompt implements McpPrompt {
         return "network";
     }
 
-    private void appendCallStackAnalysis(StringBuilder context, Map<String, List<Function>> networkFunctions, Program program) {
+    private void appendCallStackAnalysis(
+        StringBuilder context,
+        Map<String, List<Function>> networkFunctions,
+        Program program
+    ) {
         SymbolTable symbolTable = program.getSymbolTable();
 
         // Find callers of send functions
@@ -383,8 +488,13 @@ public class TraceNetworkDataPrompt implements McpPrompt {
         appendCallersForCategory(context, "recv", symbolTable, program, POSIX_RECV_FUNCTIONS, WINSOCK_RECV_FUNCTIONS);
     }
 
-    private void appendCallersForCategory(StringBuilder context, String category, SymbolTable symbolTable,
-                                          Program program, String[]... functionArrays) {
+    private void appendCallersForCategory(
+        StringBuilder context,
+        String category,
+        SymbolTable symbolTable,
+        Program program,
+        String[]... functionArrays
+    ) {
         Set<String> targetNames = new HashSet<>();
         for (String[] arr : functionArrays) {
             for (String name : arr) {
@@ -505,8 +615,9 @@ public class TraceNetworkDataPrompt implements McpPrompt {
 
     private String decompileFunction(Program program, Function function) {
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
             if (results.decompileCompleted()) {
                 return results.getDecompiledFunction().getC();
             }

@@ -3,14 +3,13 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Data;
 import ghidra.program.model.listing.DataIterator;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that lists string data found in the program.
@@ -34,22 +33,29 @@ public class ListStringsTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "offset", new McpSchema.JsonSchema("integer", null, null, null, null, null),
-                "limit", new McpSchema.JsonSchema("integer", null, null, null, null, null),
-                "min_length", new McpSchema.JsonSchema("integer", null, null, null, null, null),
-                "filter", new McpSchema.JsonSchema("string", null, null, null, null, null)
+                "offset",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null),
+                "limit",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null),
+                "min_length",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null),
+                "filter",
+                new McpSchema.JsonSchema("string", null, null, null, null, null)
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         // Parse optional parameters
@@ -116,10 +122,14 @@ public class ListStringsTool implements McpTool {
                             displayString = displayString.substring(0, 77) + "...";
                         }
 
-                        result.append("@ ").append(data.getAddress())
-                              .append(" (").append(stringText.length()).append(" chars): ")
-                              .append(displayString)
-                              .append("\n");
+                        result
+                            .append("@ ")
+                            .append(data.getAddress())
+                            .append(" (")
+                            .append(stringText.length())
+                            .append(" chars): ")
+                            .append(displayString)
+                            .append("\n");
 
                         count++;
                     }
@@ -136,9 +146,7 @@ public class ListStringsTool implements McpTool {
             }
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     /**

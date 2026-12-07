@@ -3,9 +3,8 @@
  */
 package ghidrassistmcp.cache;
 
-import java.time.Instant;
-
 import io.modelcontextprotocol.spec.McpSchema;
+import java.time.Instant;
 
 /**
  * Represents a cached tool result with metadata for validation.
@@ -22,8 +21,12 @@ public class CacheEntry {
     /**
      * Create a new cache entry
      */
-    public CacheEntry(String cacheKey, McpSchema.CallToolResult result,
-                      String programName, long programModificationNumber) {
+    public CacheEntry(
+        String cacheKey,
+        McpSchema.CallToolResult result,
+        String programName,
+        long programModificationNumber
+    ) {
         this.cacheKey = cacheKey;
         this.result = result;
         this.programName = programName;
@@ -106,7 +109,13 @@ public class CacheEntry {
 
     @Override
     public String toString() {
-        return String.format("CacheEntry[key=%s, program=%s, modNum=%d, hits=%d, age=%dms]",
-            cacheKey, programName, programModificationNumber, hitCount, getAgeMillis());
+        return String.format(
+            "CacheEntry[key=%s, program=%s, modNum=%d, hits=%d, age=%dms]",
+            cacheKey,
+            programName,
+            programModificationNumber,
+            hitCount,
+            getAgeMillis()
+        );
     }
 }

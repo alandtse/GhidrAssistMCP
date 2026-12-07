@@ -4,9 +4,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.cmd.disassemble.DisassembleCommand;
 import ghidra.app.cmd.function.CreateFunctionCmd;
 import ghidra.program.model.address.Address;
@@ -18,50 +15,93 @@ import ghidra.program.model.listing.Program;
 import ghidra.program.model.symbol.SourceType;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
+
 public class CreateFunctionTool implements McpTool {
 
     @Override
-    public boolean isReadOnly() { return false; }
+    public boolean isReadOnly() {
+        return false;
+    }
 
     @Override
-    public boolean isIdempotent() { return true; }
+    public boolean isIdempotent() {
+        return true;
+    }
 
     @Override
-    public String getName() { return "create_function"; }
+    public String getName() {
+        return "create_function";
+    }
 
     @Override
     public String getDescription() {
-        return "Create (define) a function at a specific address. "
-             + "Ghidra will auto-detect the function body via flow analysis. "
-             + "Optionally clear existing code/data units first and provide a name for the function.";
+        return (
+            "Create (define) a function at a specific address. " +
+            "Ghidra will auto-detect the function body via flow analysis. " +
+            "Optionally clear existing code/data units first and provide a name for the function."
+        );
     }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("address", Map.of("type", "string",
-                    "description", "Entry point address for the function (e.g. '0xC121' or 'C121')")),
-                Map.entry("name", Map.of("type", "string",
-                    "description", "Optional name for the function (default: auto-generated FUN_xxxx)")),
-                Map.entry("clear_existing", Map.of(
-                    "type", "boolean",
-                    "description", "Clear existing instructions/data before creating the function. Default: false.",
-                    "default", false)),
-                Map.entry("clear_length", Map.of(
-                    "type", "integer",
-                    "description", "When clear_existing=true, bytes to clear from the entry address. " +
-                        "If omitted, clears only the code/data unit containing the entry.",
-                    "minimum", 1))
+                Map.entry(
+                    "address",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Entry point address for the function (e.g. '0xC121' or 'C121')"
+                    )
+                ),
+                Map.entry(
+                    "name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Optional name for the function (default: auto-generated FUN_xxxx)"
+                    )
+                ),
+                Map.entry(
+                    "clear_existing",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "Clear existing instructions/data before creating the function. Default: false.",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry(
+                    "clear_length",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "When clear_existing=true, bytes to clear from the entry address. " +
+                            "If omitted, clears only the code/data unit containing the entry.",
+                        "minimum",
+                        1
+                    )
+                )
             ),
-            List.of("address"), null, null, null);
+            List.of("address"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded").build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String addressStr = (String) arguments.get("address");
@@ -74,20 +114,29 @@ public class CreateFunctionTool implements McpTool {
             entryPoint = currentProgram.getAddressFactory().getAddress(addressStr);
         } catch (Exception e) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Invalid address: " + addressStr).build();
+                .addTextContent("Invalid address: " + addressStr)
+                .build();
         }
 
         if (entryPoint == null) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Could not parse address: " + addressStr).build();
+                .addTextContent("Could not parse address: " + addressStr)
+                .build();
         }
 
         // Check if a function already exists at this address
         Function existing = currentProgram.getFunctionManager().getFunctionAt(entryPoint);
         if (existing != null) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Function already exists at " + addressStr + ": "
-                    + existing.getName() + " (" + existing.getBody().getNumAddresses() + " bytes)")
+                .addTextContent(
+                    "Function already exists at " +
+                        addressStr +
+                        ": " +
+                        existing.getName() +
+                        " (" +
+                        existing.getBody().getNumAddresses() +
+                        " bytes)"
+                )
                 .build();
         }
 
@@ -97,8 +146,7 @@ public class CreateFunctionTool implements McpTool {
                 clearResult = clearExistingCodeUnits(currentProgram, entryPoint, clearLength);
             } catch (Exception e) {
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Failed to clear existing code/data units at " + addressStr +
-                        ": " + e.getMessage())
+                    .addTextContent("Failed to clear existing code/data units at " + addressStr + ": " + e.getMessage())
                     .build();
             }
         }
@@ -121,8 +169,11 @@ public class CreateFunctionTool implements McpTool {
 
                 if (!disassembled) {
                     return McpSchema.CallToolResult.builder()
-                        .addTextContent("Failed to disassemble at " + addressStr +
-                            ". Try clear_existing=true with an explicit clear_length if the region is data.")
+                        .addTextContent(
+                            "Failed to disassemble at " +
+                                addressStr +
+                                ". Try clear_existing=true with an explicit clear_length if the region is data."
+                        )
                         .build();
                 }
 
@@ -141,8 +192,11 @@ public class CreateFunctionTool implements McpTool {
 
         if (!success) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Failed to create function at " + addressStr
-                    + ". The address may not contain valid code or may overlap an existing function.")
+                .addTextContent(
+                    "Failed to create function at " +
+                        addressStr +
+                        ". The address may not contain valid code or may overlap an existing function."
+                )
                 .build();
         }
 
@@ -163,8 +217,7 @@ public class CreateFunctionTool implements McpTool {
             } catch (Exception e) {
                 currentProgram.endTransaction(txId, false);
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Function created at " + addressStr
-                        + " but rename failed: " + e.getMessage())
+                    .addTextContent("Function created at " + addressStr + " but rename failed: " + e.getMessage())
                     .build();
             }
         }
@@ -174,19 +227,22 @@ public class CreateFunctionTool implements McpTool {
         sb.append("  Name: ").append(func.getName(true)).append("\n");
         sb.append("  Entry: ").append(func.getEntryPoint()).append("\n");
         sb.append("  Body size: ").append(func.getBody().getNumAddresses()).append(" bytes\n");
-        sb.append("  Range: ").append(func.getBody().getMinAddress())
-          .append(" - ").append(func.getBody().getMaxAddress()).append("\n");
+        sb.append("  Range: ")
+            .append(func.getBody().getMinAddress())
+            .append(" - ")
+            .append(func.getBody().getMaxAddress())
+            .append("\n");
         sb.append("  Cleared existing code/data units: ").append(clearResult.description());
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(sb.toString()).build();
+        return McpSchema.CallToolResult.builder().addTextContent(sb.toString()).build();
     }
 
     @Override
-    public boolean isDestructive() { return true; }
+    public boolean isDestructive() {
+        return true;
+    }
 
-    private ClearResult clearExistingCodeUnits(Program program, Address entryPoint, int clearLength)
-            throws Exception {
+    private ClearResult clearExistingCodeUnits(Program program, Address entryPoint, int clearLength) throws Exception {
         Listing listing = program.getListing();
         Address clearStart = entryPoint;
         Address clearEnd;

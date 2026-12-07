@@ -7,7 +7,6 @@ import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.listing.InstructionIterator;
 import ghidra.program.model.listing.Program;
 import ghidra.util.task.TaskMonitor;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +22,7 @@ public class NativeFunctionSignatureGenerator {
     private static final Pattern IDA_HEX_IMMEDIATE = Pattern.compile("\\b[0-9a-f]+h\\b");
 
     private final Program program;
+
     @SuppressWarnings("unused")
     private final TaskMonitor monitor;
 
@@ -95,12 +95,14 @@ public class NativeFunctionSignatureGenerator {
     }
 
     private boolean isBranchLike(String mnemonic) {
-        return mnemonic.startsWith("j") ||
-               mnemonic.startsWith("call") ||
-               mnemonic.startsWith("b") ||
-               mnemonic.equals("loop") ||
-               mnemonic.equals("loopne") ||
-               mnemonic.equals("loope");
+        return (
+            mnemonic.startsWith("j") ||
+            mnemonic.startsWith("call") ||
+            mnemonic.startsWith("b") ||
+            mnemonic.equals("loop") ||
+            mnemonic.equals("loopne") ||
+            mnemonic.equals("loope")
+        );
     }
 
     private boolean shouldMaskOperands(String operandText) {
@@ -119,7 +121,7 @@ public class NativeFunctionSignatureGenerator {
             "data_",
             "cs:",
             "ds:",
-            "0x"
+            "0x",
         };
         for (String marker : markers) {
             if (operandText.contains(marker)) {
@@ -129,11 +131,7 @@ public class NativeFunctionSignatureGenerator {
         return IDA_HEX_IMMEDIATE.matcher(operandText).find();
     }
 
-    private List<Instruction> getInstructionsFrom(
-            AddressSetView body,
-            Address startAddress,
-            int maxInstructions
-    ) {
+    private List<Instruction> getInstructionsFrom(AddressSetView body, Address startAddress, int maxInstructions) {
         List<Instruction> instructions = new ArrayList<>();
         InstructionIterator iterator = program.getListing().getInstructions(startAddress, true);
         int count = 0;

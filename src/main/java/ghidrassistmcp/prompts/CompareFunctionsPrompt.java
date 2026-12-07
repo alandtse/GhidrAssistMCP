@@ -1,8 +1,5 @@
 package ghidrassistmcp.prompts;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
@@ -10,6 +7,8 @@ import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.decompiler.DecompilerSession;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 public class CompareFunctionsPrompt implements McpPrompt {
 
@@ -20,10 +19,14 @@ public class CompareFunctionsPrompt implements McpPrompt {
     }
 
     @Override
-    public String getName() { return "compare_functions"; }
+    public String getName() {
+        return "compare_functions";
+    }
 
     @Override
-    public String getDescription() { return "Compare two functions for similarity and differences"; }
+    public String getDescription() {
+        return "Compare two functions for similarity and differences";
+    }
 
     @Override
     public List<McpSchema.PromptArgument> getArguments() {
@@ -66,15 +69,23 @@ public class CompareFunctionsPrompt implements McpPrompt {
         context.append("3. **Key Similarities**: Shared patterns\n");
         context.append("4. **Assessment**: Related? (duplicate, patched, different implementation?)\n");
 
-        return new McpSchema.GetPromptResult("Compare: " + func1 + " vs " + func2,
-            List.of(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(context.toString()))));
+        return new McpSchema.GetPromptResult(
+            "Compare: " + func1 + " vs " + func2,
+            List.of(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(context.toString())))
+        );
     }
 
     private void appendFunctionContext(StringBuilder context, Program program, String identifier, String label) {
         Function function = findFunction(program, identifier);
         if (function != null) {
-            context.append("## ").append(label).append(": ").append(function.getName(true))
-                   .append(" @ ").append(function.getEntryPoint()).append("\n");
+            context
+                .append("## ")
+                .append(label)
+                .append(": ")
+                .append(function.getName(true))
+                .append(" @ ")
+                .append(function.getEntryPoint())
+                .append("\n");
             context.append("- Signature: ").append(function.getPrototypeString(false, false)).append("\n");
             context.append("- Size: ").append(function.getBody().getNumAddresses()).append(" bytes\n");
 
@@ -94,7 +105,7 @@ public class CompareFunctionsPrompt implements McpPrompt {
                 Function f = program.getFunctionManager().getFunctionAt(addr);
                 if (f != null) return f;
             }
-        } catch (Exception e) { }
+        } catch (Exception e) {}
         for (Function f : program.getFunctionManager().getFunctions(true)) {
             if (f.getName().equals(identifier)) return f;
         }
@@ -103,8 +114,9 @@ public class CompareFunctionsPrompt implements McpPrompt {
 
     private String decompile(Program program, Function function) {
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
             if (results.decompileCompleted()) return results.getDecompiledFunction().getC();
         }
         return null;

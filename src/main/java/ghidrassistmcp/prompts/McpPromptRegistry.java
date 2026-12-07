@@ -3,14 +3,13 @@
  */
 package ghidrassistmcp.prompts;
 
+import ghidra.program.model.listing.Program;
+import ghidra.util.Msg;
+import io.modelcontextprotocol.spec.McpSchema;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-
-import ghidra.program.model.listing.Program;
-import ghidra.util.Msg;
-import io.modelcontextprotocol.spec.McpSchema;
 
 /**
  * Registry for MCP prompts that can be queried by clients.
@@ -60,10 +59,12 @@ public class McpPromptRegistry {
             Msg.warn(this, "Prompt not found: " + name);
             return new McpSchema.GetPromptResult(
                 "Error: Prompt not found: " + name,
-                List.of(new McpSchema.PromptMessage(
-                    McpSchema.Role.USER,
-                    new McpSchema.TextContent("Error: Prompt not found: " + name)
-                ))
+                List.of(
+                    new McpSchema.PromptMessage(
+                        McpSchema.Role.USER,
+                        new McpSchema.TextContent("Error: Prompt not found: " + name)
+                    )
+                )
             );
         }
 

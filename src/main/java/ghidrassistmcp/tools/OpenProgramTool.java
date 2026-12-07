@@ -3,11 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.services.ProgramManager;
 import ghidra.framework.model.DomainFile;
 import ghidra.framework.model.DomainFolder;
@@ -21,6 +16,10 @@ import ghidrassistmcp.GhidrAssistMCPManager;
 import ghidrassistmcp.McpTool;
 import ghidrassistmcp.tasks.McpTask;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that opens an existing program from the Ghidra project in CodeBrowser.
@@ -35,13 +34,15 @@ public class OpenProgramTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Open a program from the Ghidra project in CodeBrowser, or list all " +
-               "project files (programs and Version Tracking sessions). " +
-               "Use action 'list' to see all project files, 'open' to open a program by name or " +
-               "full path, 'open_vt' to open a Version Tracking session headlessly (no GUI needed) " +
-               "so eval_python's VT helpers (get_vt_sessions/find_addr_in_version/etc.) can see it, " +
-               "or 'close_vt' to release one opened this way. " +
-               "Example: {\"action\": \"open\", \"name\": \"/banks/bank00.bin\"}";
+        return (
+            "Open a program from the Ghidra project in CodeBrowser, or list all " +
+            "project files (programs and Version Tracking sessions). " +
+            "Use action 'list' to see all project files, 'open' to open a program by name or " +
+            "full path, 'open_vt' to open a Version Tracking session headlessly (no GUI needed) " +
+            "so eval_python's VT helpers (get_vt_sessions/find_addr_in_version/etc.) can see it, " +
+            "or 'close_vt' to release one opened this way. " +
+            "Example: {\"action\": \"open\", \"name\": \"/banks/bank00.bin\"}"
+        );
     }
 
     @Override
@@ -56,44 +57,89 @@ public class OpenProgramTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("action", Map.of(
-                    "type", "string",
-                    "description", "Operation to perform",
-                    "enum", List.of("list", "open", "open_vt", "close_vt")
-                )),
-                Map.entry("name", Map.of(
-                    "type", "string",
-                    "description", "Program or Version Tracking session name/full project path " +
-                        "(required for actions 'open'/'open_vt'/'close_vt'). Supports partial name matching for 'open'/'open_vt'."
-                )),
-                Map.entry("folder", Map.of(
-                    "type", "string",
-                    "description", "Project folder to search in (e.g. '/' or '/banks'). Default: search all folders."
-                )),
-                Map.entry("suppress_analysis_prompt", Map.of(
-                    "type", "boolean",
-                    "description", "For action 'open': set 'Should Ask To Analyze' to false before opening. Default: true.",
-                    "default", true
-                )),
-                Map.entry("analyze_after_open", Map.of(
-                    "type", "boolean",
-                    "description", "For action 'open': submit an analyze_program task after opening. Default: false.",
-                    "default", false
-                )),
-                Map.entry("analysis_mode", Map.of(
-                    "type", "string",
-                    "description", "For analyze_after_open: analysis mode",
-                    "enum", List.of("full", "changes"),
-                    "default", "full"
-                )),
-                Map.entry("analysis_options", Map.of(
-                    "type", "object",
-                    "description", "For analyze_after_open: optional analysis option overrides"
-                ))
+                Map.entry(
+                    "action",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Operation to perform",
+                        "enum",
+                        List.of("list", "open", "open_vt", "close_vt")
+                    )
+                ),
+                Map.entry(
+                    "name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Program or Version Tracking session name/full project path " +
+                            "(required for actions 'open'/'open_vt'/'close_vt'). Supports partial name matching for 'open'/'open_vt'."
+                    )
+                ),
+                Map.entry(
+                    "folder",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Project folder to search in (e.g. '/' or '/banks'). Default: search all folders."
+                    )
+                ),
+                Map.entry(
+                    "suppress_analysis_prompt",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For action 'open': set 'Should Ask To Analyze' to false before opening. Default: true.",
+                        "default",
+                        true
+                    )
+                ),
+                Map.entry(
+                    "analyze_after_open",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For action 'open': submit an analyze_program task after opening. Default: false.",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry(
+                    "analysis_mode",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For analyze_after_open: analysis mode",
+                        "enum",
+                        List.of("full", "changes"),
+                        "default",
+                        "full"
+                    )
+                ),
+                Map.entry(
+                    "analysis_options",
+                    Map.of(
+                        "type",
+                        "object",
+                        "description",
+                        "For analyze_after_open: optional analysis option overrides"
+                    )
+                )
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -102,8 +148,11 @@ public class OpenProgramTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         GhidrAssistMCPManager manager = GhidrAssistMCPManager.getInstance();
         PluginTool pluginTool = manager.getActiveTool();
         if (pluginTool == null) {
@@ -162,15 +211,15 @@ public class OpenProgramTool implements McpTool {
         sb.append("\nTotal: ").append(files.size()).append(" file(s)\n");
         sb.append("\nUse {\"action\": \"open\", \"name\": \"<pathname>\"} to open one in CodeBrowser.");
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(sb.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(sb.toString()).build();
     }
 
-    private McpSchema.CallToolResult openProgram(DomainFolder rootFolder,
-                                                  Map<String, Object> arguments,
-                                                  PluginTool pluginTool,
-                                                  GhidrAssistMCPBackend backend) {
+    private McpSchema.CallToolResult openProgram(
+        DomainFolder rootFolder,
+        Map<String, Object> arguments,
+        PluginTool pluginTool,
+        GhidrAssistMCPBackend backend
+    ) {
         String name = (String) arguments.get("name");
         if (name == null || name.isBlank()) {
             return textResult("'name' is required for action 'open'.");
@@ -196,8 +245,7 @@ public class OpenProgramTool implements McpTool {
         DomainFile match = findFile(allFiles, name);
 
         if (match == null) {
-            return textResult("Program not found: '" + name +
-                "'. Use action 'list' to see available programs.");
+            return textResult("Program not found: '" + name + "'. Use action 'list' to see available programs.");
         }
 
         // Open it in CodeBrowser
@@ -209,13 +257,24 @@ public class OpenProgramTool implements McpTool {
         Program program = null;
         try {
             ghidra.framework.model.DomainObject domainObject = match.getDomainObject(
-                this, false, false, TaskMonitor.DUMMY);
+                this,
+                false,
+                false,
+                TaskMonitor.DUMMY
+            );
             if (!(domainObject instanceof Program)) {
                 String contentType = match.getContentType();
                 domainObject.release(this);
-                return textResult("'" + name + "' is not a Program (content type: " + contentType +
-                    "). The 'open' action only opens Program files — for a Version Tracking " +
-                    "session, use {\"action\": \"open_vt\", \"name\": \"" + name + "\"} instead.");
+                return textResult(
+                    "'" +
+                        name +
+                        "' is not a Program (content type: " +
+                        contentType +
+                        "). The 'open' action only opens Program files — for a Version Tracking " +
+                        "session, use {\"action\": \"open_vt\", \"name\": \"" +
+                        name +
+                        "\"} instead."
+                );
             }
             program = (Program) domainObject;
 
@@ -226,8 +285,11 @@ public class OpenProgramTool implements McpTool {
             pm.openProgram(program);
 
             StringBuilder sb = new StringBuilder();
-            sb.append("Opened '").append(match.getName()).append("' (").append(match.getPathname())
-              .append(") in CodeBrowser.\n");
+            sb.append("Opened '")
+                .append(match.getName())
+                .append("' (")
+                .append(match.getPathname())
+                .append(") in CodeBrowser.\n");
             sb.append("Language: ").append(program.getLanguageID()).append("\n");
             sb.append("Image Base: ").append(program.getImageBase()).append("\n");
             sb.append("Should Ask To Analyze: ").append(AnalysisUtils.shouldAskToAnalyze(program)).append("\n");
@@ -261,10 +323,16 @@ public class OpenProgramTool implements McpTool {
 
         try {
             ghidrassistmcp.VtSessionRegistry.getInstance().open(match);
-            return textResult("Opened Version Tracking session '" + match.getName() + "' (" +
-                match.getPathname() + "). It is now visible to eval_python's dbg./reng./" +
-                "get_vt_sessions() VT helpers. Use {\"action\": \"close_vt\", \"name\": \"" +
-                match.getPathname() + "\"} to release it when done.");
+            return textResult(
+                "Opened Version Tracking session '" +
+                    match.getName() +
+                    "' (" +
+                    match.getPathname() +
+                    "). It is now visible to eval_python's dbg./reng./" +
+                    "get_vt_sessions() VT helpers. Use {\"action\": \"close_vt\", \"name\": \"" +
+                    match.getPathname() +
+                    "\"} to release it when done."
+            );
         } catch (IllegalArgumentException e) {
             return textResult(e.getMessage());
         } catch (Exception e) {
@@ -281,14 +349,17 @@ public class OpenProgramTool implements McpTool {
             return textResult("'name' is required for action 'close_vt'.");
         }
         boolean closed = ghidrassistmcp.VtSessionRegistry.getInstance().close(name);
-        return textResult(closed
-            ? "Closed Version Tracking session '" + name + "'."
-            : "'" + name + "' was not open via 'open_vt' (nothing to close here — " +
-              "it may only be open in the Version Tracking GUI tool, if at all).");
+        return textResult(
+            closed
+                ? "Closed Version Tracking session '" + name + "'."
+                : "'" +
+                      name +
+                      "' was not open via 'open_vt' (nothing to close here — " +
+                      "it may only be open in the Version Tracking GUI tool, if at all)."
+        );
     }
 
-    private String maybeSubmitAnalysis(Program program, Map<String, Object> arguments,
-                                       GhidrAssistMCPBackend backend) {
+    private String maybeSubmitAnalysis(Program program, Map<String, Object> arguments, GhidrAssistMCPBackend backend) {
         if (!getBoolean(arguments, "analyze_after_open", false)) {
             return "";
         }
@@ -309,13 +380,18 @@ public class OpenProgramTool implements McpTool {
 
         AnalyzeProgramTool analyzeTool = new AnalyzeProgramTool();
         int timeoutSeconds = ghidrassistmcp.tasks.McpTaskManager.clampTimeoutSeconds(
-            arguments.get("timeout_seconds"), analyzeTool.getDefaultTimeoutSeconds());
-        McpTask task = backend.submitTask(
-            analyzeTool.getName(), taskArgs, timeoutSeconds, program,
-            taskContext -> analyzeTool.execute(taskArgs, program, backend, taskContext));
+            arguments.get("timeout_seconds"),
+            analyzeTool.getDefaultTimeoutSeconds()
+        );
+        McpTask task = backend.submitTask(analyzeTool.getName(), taskArgs, timeoutSeconds, program, taskContext ->
+            analyzeTool.execute(taskArgs, program, backend, taskContext)
+        );
 
-        return "Analysis task submitted: " + task.getTaskId() +
-            "\nUse get_task_status with this task_id to retrieve the result.\n";
+        return (
+            "Analysis task submitted: " +
+            task.getTaskId() +
+            "\nUse get_task_status with this task_id to retrieve the result.\n"
+        );
     }
 
     private boolean getBoolean(Map<String, Object> arguments, String name, boolean defaultValue) {
@@ -376,8 +452,6 @@ public class OpenProgramTool implements McpTool {
     }
 
     private static McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 }

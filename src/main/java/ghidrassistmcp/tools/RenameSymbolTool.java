@@ -4,15 +4,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.Iterator;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
-
-import javax.swing.SwingUtilities;
-
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Data;
@@ -33,6 +24,13 @@ import ghidrassistmcp.McpTool;
 import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.decompiler.DecompilerSession;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import javax.swing.SwingUtilities;
 
 /**
  * MCP tool that renames symbols (functions, data, or variables).
@@ -68,42 +66,55 @@ public class RenameSymbolTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "target_type", Map.of(
-                    "type", "string",
-                    "description", "What kind of symbol to rename",
-                    "enum", List.of("function", "data", "variable")
+                "target_type",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "What kind of symbol to rename",
+                    "enum",
+                    List.of("function", "data", "variable")
                 ),
-                "identifier", Map.of(
-                    "type", "string",
-                    "description", "Target identifier (function: old function name; data: address string; variable: function name)"
+                "identifier",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Target identifier (function: old function name; data: address string; variable: function name)"
                 ),
-                "new_name", Map.of(
-                    "type", "string",
-                    "description", "New symbol name (functions may be qualified like Namespace::Func)"
+                "new_name",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "New symbol name (functions may be qualified like Namespace::Func)"
                 ),
-                "variable_name", Map.of(
-                    "type", "string",
-                    "description", "Required when target_type is 'variable': old local name to rename"
+                "variable_name",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Required when target_type is 'variable': old local name to rename"
                 )
             ),
-            List.of("target_type", "identifier", "new_name"), null, null, null);
+            List.of("target_type", "identifier", "new_name"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
-        RenameSymbolCore.RenameResult result =
-            RenameSymbolCore.renameOne(arguments, currentProgram, decompilerService);
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.message)
-            .build();
+        RenameSymbolCore.RenameResult result = RenameSymbolCore.renameOne(arguments, currentProgram, decompilerService);
+        return McpSchema.CallToolResult.builder().addTextContent(result.message).build();
     }
 }
 
@@ -116,6 +127,7 @@ public class RenameSymbolTool implements McpTool {
 final class RenameSymbolCore {
 
     static final class RenameResult {
+
         final boolean success;
         final String message;
 
@@ -129,8 +141,7 @@ final class RenameSymbolCore {
         // utility
     }
 
-    static RenameResult renameOne(Map<String, Object> arguments, Program program,
-            DecompilerService decompilerService) {
+    static RenameResult renameOne(Map<String, Object> arguments, Program program, DecompilerService decompilerService) {
         if (program == null) {
             return new RenameResult(false, "No program currently loaded");
         }
@@ -159,10 +170,12 @@ final class RenameSymbolCore {
             case "variable": {
                 String variableName = getString(arguments, "variable_name");
                 if (variableName == null || variableName.isEmpty()) {
-                    return new RenameResult(false, "variable_name parameter is required when target_type is 'variable'");
+                    return new RenameResult(
+                        false,
+                        "variable_name parameter is required when target_type is 'variable'"
+                    );
                 }
-                return renameVariable(program, identifier, variableName, newName,
-                    decompilerService);
+                return renameVariable(program, identifier, variableName, newName, decompilerService);
             }
             default:
                 return new RenameResult(false, "Invalid target_type. Use 'function', 'data', or 'variable'");
@@ -178,6 +191,7 @@ final class RenameSymbolCore {
     }
 
     static final class VariableRenameRequest {
+
         final int index;
         final String oldName;
         final String newName;
@@ -197,8 +211,12 @@ final class RenameSymbolCore {
      *
      * Returns a result per request index (partial success supported).
      */
-    static Map<Integer, RenameResult> renameVariablesBatch(Program program, String functionName,
-            List<VariableRenameRequest> renames, DecompilerService decompilerService) {
+    static Map<Integer, RenameResult> renameVariablesBatch(
+        Program program,
+        String functionName,
+        List<VariableRenameRequest> renames,
+        DecompilerService decompilerService
+    ) {
         Map<Integer, RenameResult> resultsByIndex = new HashMap<>();
 
         if (program == null) {
@@ -223,20 +241,31 @@ final class RenameSymbolCore {
         }
 
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults decompileResults = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults decompileResults = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
 
             if (decompileResults.isTimedOut()) {
                 for (VariableRenameRequest r : renames) {
-                    resultsByIndex.put(r.index, new RenameResult(false,
-                        "Decompilation timed out for function: " + functionName));
+                    resultsByIndex.put(
+                        r.index,
+                        new RenameResult(false, "Decompilation timed out for function: " + functionName)
+                    );
                 }
                 return resultsByIndex;
             }
             if (!decompileResults.isValid()) {
                 for (VariableRenameRequest r : renames) {
-                    resultsByIndex.put(r.index, new RenameResult(false,
-                        "Decompilation error for function " + functionName + ": " + decompileResults.getErrorMessage()));
+                    resultsByIndex.put(
+                        r.index,
+                        new RenameResult(
+                            false,
+                            "Decompilation error for function " +
+                                functionName +
+                                ": " +
+                                decompileResults.getErrorMessage()
+                        )
+                    );
                 }
                 return resultsByIndex;
             }
@@ -244,8 +273,10 @@ final class RenameSymbolCore {
             HighFunction highFunction = decompileResults.getHighFunction();
             if (highFunction == null) {
                 for (VariableRenameRequest r : renames) {
-                    resultsByIndex.put(r.index, new RenameResult(false,
-                        "Could not get high function for: " + functionName));
+                    resultsByIndex.put(
+                        r.index,
+                        new RenameResult(false, "Could not get high function for: " + functionName)
+                    );
                 }
                 return resultsByIndex;
             }
@@ -272,8 +303,13 @@ final class RenameSymbolCore {
 
                 HighSymbol sym = symbolsByName.get(req.oldName);
                 if (sym == null) {
-                    resultsByIndex.put(req.index, new RenameResult(false,
-                        "Variable '" + req.oldName + "' not found in function '" + functionName + "'"));
+                    resultsByIndex.put(
+                        req.index,
+                        new RenameResult(
+                            false,
+                            "Variable '" + req.oldName + "' not found in function '" + functionName + "'"
+                        )
+                    );
                     continue;
                 }
                 toApply.add(new ResolvedVarRename(req.index, req.oldName, req.newName, sym));
@@ -287,27 +323,51 @@ final class RenameSymbolCore {
                         try {
                             HighFunctionDBUtil.updateDBVariable(r.symbol, r.newName, null, SourceType.USER_DEFINED);
                             program.endTransaction(txId, true);
-                            resultsByIndex.put(r.index, new RenameResult(true,
-                                "Successfully renamed variable '" + r.oldName + "' to '" + r.newName +
-                                    "' in function '" + functionName + "'"));
+                            resultsByIndex.put(
+                                r.index,
+                                new RenameResult(
+                                    true,
+                                    "Successfully renamed variable '" +
+                                        r.oldName +
+                                        "' to '" +
+                                        r.newName +
+                                        "' in function '" +
+                                        functionName +
+                                        "'"
+                                )
+                            );
                         } catch (DuplicateNameException e) {
                             program.endTransaction(txId, false);
-                            resultsByIndex.put(r.index, new RenameResult(false,
-                                "Variable with name '" + r.newName + "' already exists in function '" + functionName + "'"));
+                            resultsByIndex.put(
+                                r.index,
+                                new RenameResult(
+                                    false,
+                                    "Variable with name '" +
+                                        r.newName +
+                                        "' already exists in function '" +
+                                        functionName +
+                                        "'"
+                                )
+                            );
                         } catch (InvalidInputException e) {
                             program.endTransaction(txId, false);
                             resultsByIndex.put(r.index, new RenameResult(false, "Invalid variable name: " + r.newName));
                         } catch (Exception e) {
                             program.endTransaction(txId, false);
-                            resultsByIndex.put(r.index, new RenameResult(false, "Error renaming variable: " + e.getMessage()));
+                            resultsByIndex.put(
+                                r.index,
+                                new RenameResult(false, "Error renaming variable: " + e.getMessage())
+                            );
                         }
                     }
                 });
             } catch (Exception e) {
                 // If EDT dispatch fails, mark anything that wasn't already resolved as a failure.
                 for (ResolvedVarRename r : toApply) {
-                    resultsByIndex.putIfAbsent(r.index, new RenameResult(false,
-                        "Error executing rename on EDT: " + e.getMessage()));
+                    resultsByIndex.putIfAbsent(
+                        r.index,
+                        new RenameResult(false, "Error executing rename on EDT: " + e.getMessage())
+                    );
                 }
             }
 
@@ -321,6 +381,7 @@ final class RenameSymbolCore {
     }
 
     private static final class ResolvedVarRename {
+
         final int index;
         final String oldName;
         final String newName;
@@ -367,12 +428,22 @@ final class RenameSymbolCore {
 
                     // Check if a function with this name already exists in the target namespace
                     Function existingFunction = findFunctionByName(program, simpleName);
-                    if (existingFunction != null && existingFunction != targetFunction &&
-                        existingFunction.getParentNamespace().equals(targetNamespace)) {
+                    if (
+                        existingFunction != null &&
+                        existingFunction != targetFunction &&
+                        existingFunction.getParentNamespace().equals(targetNamespace)
+                    ) {
                         program.endTransaction(transactionID, false);
-                        resultRef.set(new RenameResult(false,
-                            "Function with name '" + simpleName + "' already exists in namespace '" +
-                                targetNamespace.getName(true) + "'"));
+                        resultRef.set(
+                            new RenameResult(
+                                false,
+                                "Function with name '" +
+                                    simpleName +
+                                    "' already exists in namespace '" +
+                                    targetNamespace.getName(true) +
+                                    "'"
+                            )
+                        );
                         return;
                     }
 
@@ -386,8 +457,12 @@ final class RenameSymbolCore {
                     String resultName = targetNamespace.isGlobal()
                         ? simpleName
                         : targetNamespace.getName(true) + "::" + simpleName;
-                    resultRef.set(new RenameResult(true,
-                        "Successfully renamed function '" + oldName + "' to '" + resultName + "'"));
+                    resultRef.set(
+                        new RenameResult(
+                            true,
+                            "Successfully renamed function '" + oldName + "' to '" + resultName + "'"
+                        )
+                    );
                 } catch (Exception e) {
                     program.endTransaction(transactionID, false);
                     resultRef.set(new RenameResult(false, "Error renaming function: " + e.getMessage()));
@@ -427,14 +502,24 @@ final class RenameSymbolCore {
                             try {
                                 primarySymbol.setName(newName, SourceType.USER_DEFINED);
                                 program.endTransaction(transactionID, true);
-                                resultRef.set(new RenameResult(true,
-                                    "Successfully renamed data at " + identifier +
-                                        " from '" + oldName + "' to '" + newName + "'"));
+                                resultRef.set(
+                                    new RenameResult(
+                                        true,
+                                        "Successfully renamed data at " +
+                                            identifier +
+                                            " from '" +
+                                            oldName +
+                                            "' to '" +
+                                            newName +
+                                            "'"
+                                    )
+                                );
                                 return;
                             } catch (DuplicateNameException e) {
                                 program.endTransaction(transactionID, false);
-                                resultRef.set(new RenameResult(false,
-                                    "Symbol with name '" + newName + "' already exists"));
+                                resultRef.set(
+                                    new RenameResult(false, "Symbol with name '" + newName + "' already exists")
+                                );
                                 return;
                             } catch (InvalidInputException e) {
                                 program.endTransaction(transactionID, false);
@@ -445,8 +530,9 @@ final class RenameSymbolCore {
 
                         program.getSymbolTable().createLabel(targetAddress, newName, SourceType.USER_DEFINED);
                         program.endTransaction(transactionID, true);
-                        resultRef.set(new RenameResult(true,
-                            "Successfully created label '" + newName + "' at " + identifier));
+                        resultRef.set(
+                            new RenameResult(true, "Successfully created label '" + newName + "' at " + identifier)
+                        );
                         return;
                     }
 
@@ -457,14 +543,22 @@ final class RenameSymbolCore {
                         try {
                             symbol.setName(newName, SourceType.USER_DEFINED);
                             program.endTransaction(transactionID, true);
-                            resultRef.set(new RenameResult(true,
-                                "Successfully renamed symbol at " + identifier +
-                                    " from '" + oldName + "' to '" + newName + "'"));
+                            resultRef.set(
+                                new RenameResult(
+                                    true,
+                                    "Successfully renamed symbol at " +
+                                        identifier +
+                                        " from '" +
+                                        oldName +
+                                        "' to '" +
+                                        newName +
+                                        "'"
+                                )
+                            );
                             return;
                         } catch (DuplicateNameException e) {
                             program.endTransaction(transactionID, false);
-                            resultRef.set(new RenameResult(false,
-                                "Symbol with name '" + newName + "' already exists"));
+                            resultRef.set(new RenameResult(false, "Symbol with name '" + newName + "' already exists"));
                             return;
                         } catch (InvalidInputException e) {
                             program.endTransaction(transactionID, false);
@@ -475,8 +569,9 @@ final class RenameSymbolCore {
 
                     program.getSymbolTable().createLabel(targetAddress, newName, SourceType.USER_DEFINED);
                     program.endTransaction(transactionID, true);
-                    resultRef.set(new RenameResult(true,
-                        "Successfully created label '" + newName + "' at " + identifier));
+                    resultRef.set(
+                        new RenameResult(true, "Successfully created label '" + newName + "' at " + identifier)
+                    );
                 } catch (Exception e) {
                     program.endTransaction(transactionID, false);
                     resultRef.set(new RenameResult(false, "Error creating label: " + e.getMessage()));
@@ -521,23 +616,31 @@ final class RenameSymbolCore {
      * Note: Symbol operations must run on the Swing EDT to avoid race conditions with
      * Ghidra's Symbol Tree UI updates.
      */
-    private static RenameResult renameVariable(Program program, String functionName,
-            String oldVariableName, String newVariableName, DecompilerService decompilerService) {
+    private static RenameResult renameVariable(
+        Program program,
+        String functionName,
+        String oldVariableName,
+        String newVariableName,
+        DecompilerService decompilerService
+    ) {
         Function function = findFunctionByName(program, functionName);
         if (function == null) {
             return new RenameResult(false, "Function not found: " + functionName);
         }
 
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
 
             if (results.isTimedOut()) {
                 return new RenameResult(false, "Decompilation timed out for function: " + functionName);
             }
             if (!results.isValid()) {
-                return new RenameResult(false,
-                    "Decompilation error for function " + functionName + ": " + results.getErrorMessage());
+                return new RenameResult(
+                    false,
+                    "Decompilation error for function " + functionName + ": " + results.getErrorMessage()
+                );
             }
 
             HighFunction highFunction = results.getHighFunction();
@@ -556,8 +659,10 @@ final class RenameSymbolCore {
             }
 
             if (targetSymbol == null) {
-                return new RenameResult(false,
-                    "Variable '" + oldVariableName + "' not found in function '" + functionName + "'");
+                return new RenameResult(
+                    false,
+                    "Variable '" + oldVariableName + "' not found in function '" + functionName + "'"
+                );
             }
 
             AtomicReference<RenameResult> resultRef = new AtomicReference<>();
@@ -568,13 +673,30 @@ final class RenameSymbolCore {
                 try {
                     HighFunctionDBUtil.updateDBVariable(symbolToRename, newVariableName, null, SourceType.USER_DEFINED);
                     program.endTransaction(transactionID, true);
-                    resultRef.set(new RenameResult(true,
-                        "Successfully renamed variable '" + oldVariableName + "' to '" + newVariableName +
-                            "' in function '" + functionName + "'"));
+                    resultRef.set(
+                        new RenameResult(
+                            true,
+                            "Successfully renamed variable '" +
+                                oldVariableName +
+                                "' to '" +
+                                newVariableName +
+                                "' in function '" +
+                                functionName +
+                                "'"
+                        )
+                    );
                 } catch (DuplicateNameException e) {
                     program.endTransaction(transactionID, false);
-                    resultRef.set(new RenameResult(false,
-                        "Variable with name '" + newVariableName + "' already exists in function '" + functionName + "'"));
+                    resultRef.set(
+                        new RenameResult(
+                            false,
+                            "Variable with name '" +
+                                newVariableName +
+                                "' already exists in function '" +
+                                functionName +
+                                "'"
+                        )
+                    );
                 } catch (InvalidInputException e) {
                     program.endTransaction(transactionID, false);
                     resultRef.set(new RenameResult(false, "Invalid variable name: " + newVariableName));
@@ -584,7 +706,9 @@ final class RenameSymbolCore {
                 }
             });
 
-            return resultRef.get() != null ? resultRef.get() : new RenameResult(false, "Unknown error renaming variable");
+            return resultRef.get() != null
+                ? resultRef.get()
+                : new RenameResult(false, "Unknown error renaming variable");
         } catch (Exception e) {
             return new RenameResult(false, "Error renaming variable: " + e.getMessage());
         }

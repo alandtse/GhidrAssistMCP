@@ -3,11 +3,10 @@
  */
 package ghidrassistmcp.tasks;
 
+import io.modelcontextprotocol.spec.McpSchema;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
-
-import io.modelcontextprotocol.spec.McpSchema;
 
 /**
  * Represents an asynchronous MCP task with its state and result.
@@ -18,14 +17,14 @@ public class McpTask {
      * Task status enumeration
      */
     public enum Status {
-        PENDING,    // Task is queued but not yet started
-        RUNNING,    // Task is currently executing
-        COMPLETED,  // Task completed successfully
-        FAILED,     // Task failed with an error
-        CANCELLED,  // Task was cancelled (explicitly, or auto-cancelled by the watchdog under pool pressure)
-        TIMED_OUT   // Task exceeded its watchdog timeout; the caller has been unblocked but the
-                    // worker thread may still be running in the background unless/until the pool
-                    // becomes saturated and the watchdog force-cancels it
+        PENDING, // Task is queued but not yet started
+        RUNNING, // Task is currently executing
+        COMPLETED, // Task completed successfully
+        FAILED, // Task failed with an error
+        CANCELLED, // Task was cancelled (explicitly, or auto-cancelled by the watchdog under pool pressure)
+        TIMED_OUT, // Task exceeded its watchdog timeout; the caller has been unblocked but the
+        // worker thread may still be running in the background unless/until the pool
+        // becomes saturated and the watchdog force-cancels it
     }
 
     private final String taskId;
@@ -52,14 +51,11 @@ public class McpTask {
     /**
      * Create a new task with an immutable snapshot of its target program.
      */
-    public McpTask(String toolName, Map<String, Object> arguments,
-                   McpProgramContext programContext) {
+    public McpTask(String toolName, Map<String, Object> arguments, McpProgramContext programContext) {
         this.taskId = UUID.randomUUID().toString();
         this.toolName = toolName;
         this.arguments = arguments;
-        this.programContext = programContext != null
-                ? programContext
-                : McpProgramContext.empty();
+        this.programContext = programContext != null ? programContext : McpProgramContext.empty();
         this.createdAt = Instant.now();
         this.status = Status.PENDING;
         this.progressPercent = 0;
@@ -202,7 +198,10 @@ public class McpTask {
     public synchronized void markTimedOut() {
         if (this.status == Status.PENDING || this.status == Status.RUNNING) {
             this.status = Status.TIMED_OUT;
-            this.progressMessage = "Exceeded " + timeoutSeconds + "s timeout; still running in the " +
+            this.progressMessage =
+                "Exceeded " +
+                timeoutSeconds +
+                "s timeout; still running in the " +
                 "background unless the worker pool saturates and forces cancellation.";
         }
     }

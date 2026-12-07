@@ -1,8 +1,5 @@
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressIterator;
 import ghidra.program.model.listing.Function;
@@ -10,17 +7,25 @@ import ghidra.program.model.listing.Program;
 import ghidra.program.model.symbol.Symbol;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 public class GetEntryPointsTool implements McpTool {
 
     @Override
-    public boolean isCacheable() { return true; }
+    public boolean isCacheable() {
+        return true;
+    }
 
     @Override
-    public String getName() { return "get_entry_points"; }
+    public String getName() {
+        return "get_entry_points";
+    }
 
     @Override
-    public String getDescription() { return "Get the entry points of the program"; }
+    public String getDescription() {
+        return "Get the entry points of the program";
+    }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
@@ -42,8 +47,7 @@ public class GetEntryPointsTool implements McpTool {
             Address addr = entryPoints.next();
             Function func = currentProgram.getFunctionManager().getFunctionAt(addr);
             Symbol[] symbols = currentProgram.getSymbolTable().getSymbols(addr);
-            String name = func != null ? func.getName(true) :
-                          (symbols.length > 0 ? symbols[0].getName(true) : "unknown");
+            String name = func != null ? func.getName(true) : symbols.length > 0 ? symbols[0].getName(true) : "unknown";
 
             sb.append("- ").append(addr).append(" ").append(name);
             if (func != null) {

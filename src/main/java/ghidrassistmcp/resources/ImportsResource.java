@@ -3,19 +3,17 @@
  */
 package ghidrassistmcp.resources;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.symbol.Symbol;
 import ghidra.program.model.symbol.SymbolIterator;
 import ghidra.program.model.symbol.SymbolType;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Resource that provides the import table from the program.
@@ -77,10 +75,10 @@ public class ImportsResource implements McpResource {
             while (symbolIter.hasNext()) {
                 Symbol symbol = symbolIter.next();
 
-                if (symbol.isExternal() &&
-                    (symbol.getSymbolType() == SymbolType.FUNCTION ||
-                     symbol.getSymbolType() == SymbolType.LABEL)) {
-
+                if (
+                    symbol.isExternal() &&
+                    (symbol.getSymbolType() == SymbolType.FUNCTION || symbol.getSymbolType() == SymbolType.LABEL)
+                ) {
                     ObjectNode importNode = objectMapper.createObjectNode();
                     importNode.put("name", symbol.getName());
                     importNode.put("address", symbol.getAddress().toString());
@@ -99,7 +97,6 @@ public class ImportsResource implements McpResource {
             json.set("imports", importsArray);
 
             return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(json);
-
         } catch (Exception e) {
             return "{\"error\": \"" + e.getMessage() + "\"}";
         }

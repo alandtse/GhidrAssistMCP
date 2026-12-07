@@ -3,9 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.HashSet;
-import java.util.Set;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.FunctionManager;
@@ -15,6 +12,8 @@ import ghidra.program.model.symbol.Symbol;
 import ghidra.program.model.symbol.SymbolIterator;
 import ghidra.program.model.symbol.SymbolType;
 import ghidra.program.model.symbol.SymbolUtilities;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Resolves functions by name using the symbol table's name index instead of
@@ -26,8 +25,7 @@ import ghidra.program.model.symbol.SymbolUtilities;
  */
 public final class FunctionLookup {
 
-    private FunctionLookup() {
-    }
+    private FunctionLookup() {}
 
     /**
      * Find a non-external function whose plain name equals {@code name}. This
@@ -85,6 +83,7 @@ public final class FunctionLookup {
      * without returning to a program-wide function scan.
      */
     private static final class Lookup {
+
         private static final String DEFAULT_THUNK_PREFIX = "thunk_";
 
         private final Program program;
@@ -118,16 +117,14 @@ public final class FunctionLookup {
             SymbolIterator symbols = program.getSymbolTable().getSymbols(indexedName);
             while (symbols.hasNext()) {
                 Symbol symbol = symbols.next();
-                if (symbol.getSymbolType() == SymbolType.FUNCTION
-                        && symbol.getObject() instanceof Function function) {
+                if (symbol.getSymbolType() == SymbolType.FUNCTION && symbol.getObject() instanceof Function function) {
                     addSource(function);
                 }
             }
         }
 
         private void addDynamicSource(String dynamicName) {
-            Address address = SymbolUtilities.parseDynamicName(
-                program.getAddressFactory(), dynamicName);
+            Address address = SymbolUtilities.parseDynamicName(program.getAddressFactory(), dynamicName);
             if (address != null) {
                 addSource(functionManager.getFunctionAt(address));
             }
@@ -156,8 +153,7 @@ public final class FunctionLookup {
             if (namespaceParts != null && !matchesNamespaceHierarchy(function, namespaceParts)) {
                 return;
             }
-            if (best == null
-                    || function.getEntryPoint().compareTo(best.getEntryPoint()) < 0) {
+            if (best == null || function.getEntryPoint().compareTo(best.getEntryPoint()) < 0) {
                 best = function;
             }
         }

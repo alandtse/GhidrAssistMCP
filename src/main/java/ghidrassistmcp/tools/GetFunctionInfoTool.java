@@ -3,12 +3,11 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that provides detailed information about a specific function.
@@ -32,30 +31,29 @@ public class GetFunctionInfoTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of("function_name", new McpSchema.JsonSchema("string", null, null, null, null, null)),
-            List.of("function_name"), null, null, null);
+            List.of("function_name"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String functionName = (String) arguments.get("function_name");
         if (functionName == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("Function name is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("Function name is required").build();
         }
 
         String info = getFunctionInfo(currentProgram, functionName);
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(info)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(info).build();
     }
 
     private String getFunctionInfo(Program program, String functionName) {

@@ -1,10 +1,5 @@
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.framework.model.DomainFile;
 import ghidra.framework.model.DomainFolder;
 import ghidra.framework.model.Project;
@@ -14,6 +9,10 @@ import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.GhidrAssistMCPManager;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 
 public class ProjectFilesTool implements McpTool {
 
@@ -24,8 +23,10 @@ public class ProjectFilesTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "List or delete files/folders in the active Ghidra project. " +
-            "Deletion requires confirm=true and removes Ghidra project database entries, not original imported files.";
+        return (
+            "List or delete files/folders in the active Ghidra project. " +
+            "Deletion requires confirm=true and removes Ghidra project database entries, not original imported files."
+        );
     }
 
     @Override
@@ -45,49 +46,70 @@ public class ProjectFilesTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("action", Map.of(
-                    "type", "string",
-                    "description", "Operation to perform",
-                    "enum", List.of("list", "delete")
-                )),
-                Map.entry("path", Map.of(
-                    "type", "string",
-                    "description", "Project path for action='delete' (e.g. '/banks/bank00.bin' or '/banks')"
-                )),
-                Map.entry("folder", Map.of(
-                    "type", "string",
-                    "description", "Project folder to list. Default: '/'"
-                )),
-                Map.entry("target_type", Map.of(
-                    "type", "string",
-                    "description", "For delete: file, folder, or auto. Default: auto",
-                    "enum", List.of("auto", "file", "folder"),
-                    "default", "auto"
-                )),
-                Map.entry("recursive", Map.of(
-                    "type", "boolean",
-                    "description", "For list/delete folder: include/delete children recursively. Default: false",
-                    "default", false
-                )),
-                Map.entry("confirm", Map.of(
-                    "type", "boolean",
-                    "description", "Required true for action='delete'"
-                ))
+                Map.entry(
+                    "action",
+                    Map.of("type", "string", "description", "Operation to perform", "enum", List.of("list", "delete"))
+                ),
+                Map.entry(
+                    "path",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Project path for action='delete' (e.g. '/banks/bank00.bin' or '/banks')"
+                    )
+                ),
+                Map.entry("folder", Map.of("type", "string", "description", "Project folder to list. Default: '/'")),
+                Map.entry(
+                    "target_type",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For delete: file, folder, or auto. Default: auto",
+                        "enum",
+                        List.of("auto", "file", "folder"),
+                        "default",
+                        "auto"
+                    )
+                ),
+                Map.entry(
+                    "recursive",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For list/delete folder: include/delete children recursively. Default: false",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry("confirm", Map.of("type", "boolean", "description", "Required true for action='delete'"))
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, ghidra.program.model.listing.Program currentProgram) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        ghidra.program.model.listing.Program currentProgram
+    ) {
         return textResult("This tool requires backend context (project access).");
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments,
-                                            ghidra.program.model.listing.Program currentProgram,
-                                            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        ghidra.program.model.listing.Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         Project project = getProject();
         if (project == null) {
             return textResult("No Ghidra project is open.");
@@ -130,12 +152,18 @@ public class ProjectFilesTool implements McpTool {
         for (String row : rows) {
             sb.append(row).append("\n");
         }
-        sb.append("\nTotal: ").append(rows.size()).append(" entr").append(rows.size() == 1 ? "y" : "ies");
+        sb.append("\nTotal: ")
+            .append(rows.size())
+            .append(" entr")
+            .append(rows.size() == 1 ? "y" : "ies");
         return textResult(sb.toString());
     }
 
-    private McpSchema.CallToolResult delete(DomainFolder root, Map<String, Object> arguments,
-                                            GhidrAssistMCPBackend backend) {
+    private McpSchema.CallToolResult delete(
+        DomainFolder root,
+        Map<String, Object> arguments,
+        GhidrAssistMCPBackend backend
+    ) {
         if (!Boolean.TRUE.equals(arguments.get("confirm"))) {
             return textResult("Refusing to delete. Pass confirm=true to delete a project file or folder.");
         }
@@ -178,16 +206,29 @@ public class ProjectFilesTool implements McpTool {
                 if (backend != null) {
                     backend.clearCache();
                 }
-                return textResult("Deleted project folder: " + normalizedPath +
-                    " (" + deleted + " entr" + (deleted == 1 ? "y" : "ies") + ")");
+                return textResult(
+                    "Deleted project folder: " +
+                        normalizedPath +
+                        " (" +
+                        deleted +
+                        " entr" +
+                        (deleted == 1 ? "y" : "ies") +
+                        ")"
+                );
             }
 
             return textResult("Invalid target_type: " + targetType + ". Use auto, file, or folder.");
         } catch (Exception e) {
             Msg.error(this, "Failed to delete project entry: " + normalizedPath, e);
-            return textResult("Failed to delete '" + normalizedPath + "': " +
-                e.getClass().getSimpleName() + ": " + e.getMessage() +
-                "\nIf the file is open in CodeBrowser, close it and try again.");
+            return textResult(
+                "Failed to delete '" +
+                    normalizedPath +
+                    "': " +
+                    e.getClass().getSimpleName() +
+                    ": " +
+                    e.getMessage() +
+                    "\nIf the file is open in CodeBrowser, close it and try again."
+            );
         }
     }
 
@@ -276,8 +317,6 @@ public class ProjectFilesTool implements McpTool {
     }
 
     private McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 }

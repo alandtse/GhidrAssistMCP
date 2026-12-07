@@ -1,24 +1,25 @@
 package ghidrassistmcp.prompts;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 public class ReverseEngineerStructPrompt implements McpPrompt {
 
     @Override
-    public String getName() { return "reverse_engineer_struct"; }
+    public String getName() {
+        return "reverse_engineer_struct";
+    }
 
     @Override
-    public String getDescription() { return "Reverse engineer a data structure from usage patterns"; }
+    public String getDescription() {
+        return "Reverse engineer a data structure from usage patterns";
+    }
 
     @Override
     public List<McpSchema.PromptArgument> getArguments() {
-        return List.of(
-            new McpSchema.PromptArgument("address", "Address where structure is used", true)
-        );
+        return List.of(new McpSchema.PromptArgument("address", "Address where structure is used", true));
     }
 
     @Override
@@ -32,7 +33,9 @@ public class ReverseEngineerStructPrompt implements McpPrompt {
         context.append("## Analysis Steps\n\n");
         context.append("1. **Get Context**: Call `get_data_at` to see the raw data\n");
         context.append("2. **Find Usage**: Call `xrefs` to find all references to this address\n");
-        context.append("3. **Get Functions**: For each referencing function, call `get_code` with format='decompile'\n");
+        context.append(
+            "3. **Get Functions**: For each referencing function, call `get_code` with format='decompile'\n"
+        );
         context.append("4. **Analyze Access Patterns**: Look at how the data is accessed\n\n");
 
         context.append("## Structure Recovery\n\n");
@@ -53,9 +56,13 @@ public class ReverseEngineerStructPrompt implements McpPrompt {
         context.append("    type1 field1;    // offset 0x00 - description\n");
         context.append("    type2 field2;    // offset 0x04 - description\n");
         context.append("} StructureName;\n```\n\n");
-        context.append("Then call `types` with action='create_struct' or `struct` with action='create' to define it.\n");
+        context.append(
+            "Then call `types` with action='create_struct' or `struct` with action='create' to define it.\n"
+        );
 
-        return new McpSchema.GetPromptResult("Reverse engineer struct at " + address,
-            List.of(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(context.toString()))));
+        return new McpSchema.GetPromptResult(
+            "Reverse engineer struct at " + address,
+            List.of(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(context.toString())))
+        );
     }
 }

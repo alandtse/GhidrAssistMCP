@@ -3,15 +3,14 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.data.DataType;
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.util.CodeUnitInsertionException;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that sets the data type at a specific address.
@@ -40,24 +39,32 @@ public class SetDataTypeTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "address", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "data_type", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "array_count", Map.of(
-                    "type", "integer",
-                    "description", "Optional: wraps data_type in an array of this many elements. Alternatively use suffix syntax like 'int[16]'."
+                "address",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "data_type",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "array_count",
+                Map.of(
+                    "type",
+                    "integer",
+                    "description",
+                    "Optional: wraps data_type in an array of this many elements. Alternatively use suffix syntax like 'int[16]'."
                 )
             ),
-            List.of("address", "data_type"), null, null, null);
+            List.of("address", "data_type"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String addressStr = (String) arguments.get("address");
@@ -79,12 +86,13 @@ public class SetDataTypeTool implements McpTool {
                 .build();
         }
 
-        DataTypeResolver.Result resolvedType =
-            DataTypeResolver.resolve(currentProgram.getDataTypeManager(), dataTypeName, arguments.get("array_count"));
+        DataTypeResolver.Result resolvedType = DataTypeResolver.resolve(
+            currentProgram.getDataTypeManager(),
+            dataTypeName,
+            arguments.get("array_count")
+        );
         if (resolvedType.isError()) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(resolvedType.errorMessage)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(resolvedType.errorMessage).build();
         }
         DataType dataType = resolvedType.dataType;
 

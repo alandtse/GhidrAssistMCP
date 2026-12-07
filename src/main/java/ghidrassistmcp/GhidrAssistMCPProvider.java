@@ -3,6 +3,14 @@
  */
 package ghidrassistmcp;
 
+import docking.ActionContext;
+import docking.ComponentProvider;
+import docking.action.DockingAction;
+import docking.action.ToolBarData;
+import ghidra.framework.options.Options;
+import ghidra.framework.plugintool.PluginTool;
+import ghidra.framework.preferences.Preferences;
+import ghidra.util.HelpLocation;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -12,18 +20,8 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
-
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-
-import docking.ActionContext;
-import docking.ComponentProvider;
-import docking.action.DockingAction;
-import docking.action.ToolBarData;
-import ghidra.framework.options.Options;
-import ghidra.framework.plugintool.PluginTool;
-import ghidra.framework.preferences.Preferences;
-import ghidra.util.HelpLocation;
 import resources.Icons;
 
 /**
@@ -108,28 +106,42 @@ public class GhidrAssistMCPProvider extends ComponentProvider implements McpEven
         GridBagConstraints gbc = new GridBagConstraints();
 
         // Host setting
-        gbc.gridx = 0; gbc.gridy = 0; gbc.anchor = GridBagConstraints.WEST;
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.anchor = GridBagConstraints.WEST;
         serverPanel.add(new JLabel("Host:"), gbc);
-        gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
         hostField = new JTextField(DEFAULT_HOST, 20);
         serverPanel.add(hostField, gbc);
 
         // Port setting
-        gbc.gridx = 0; gbc.gridy = 1; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0;
         serverPanel.add(new JLabel("Port:"), gbc);
-        gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
         portSpinner = new JSpinner(new SpinnerNumberModel(DEFAULT_PORT, 1, 65535, 1));
         serverPanel.add(portSpinner, gbc);
 
         // Enabled setting
-        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 2; gbc.fill = GridBagConstraints.NONE;
+        gbc.gridx = 0;
+        gbc.gridy = 2;
+        gbc.gridwidth = 2;
+        gbc.fill = GridBagConstraints.NONE;
         enabledCheckBox = new JCheckBox("Enable MCP Server", DEFAULT_ENABLED);
         serverPanel.add(enabledCheckBox, gbc);
 
         // Async execution setting
         gbc.gridy = 3;
         asyncEnabledCheckBox = new JCheckBox("Enable async tool execution", DEFAULT_ASYNC_ENABLED);
-        asyncEnabledCheckBox.setToolTipText("When enabled, long-running tools execute asynchronously and return a task ID. When disabled, all tools execute synchronously.");
+        asyncEnabledCheckBox.setToolTipText(
+            "When enabled, long-running tools execute asynchronously and return a task ID. When disabled, all tools execute synchronously."
+        );
         serverPanel.add(asyncEnabledCheckBox, gbc);
 
         panel.add(serverPanel, BorderLayout.NORTH);
@@ -139,7 +151,7 @@ public class GhidrAssistMCPProvider extends ComponentProvider implements McpEven
         toolsPanel.setBorder(BorderFactory.createTitledBorder("MCP Tools"));
 
         // Tools table
-        String[] columnNames = {"Enabled", "Tool Name", "Description"};
+        String[] columnNames = { "Enabled", "Tool Name", "Description" };
         toolsTableModel = new DefaultTableModel(columnNames, 0) {
             @Override
             public Class<?> getColumnClass(int column) {
@@ -215,22 +227,24 @@ public class GhidrAssistMCPProvider extends ComponentProvider implements McpEven
 
     private void addFocusListener() {
         // Add focus listener to the main component to refresh tools when window receives focus
-        tabbedPane.addFocusListener(new FocusListener() {
-            @Override
-            public void focusGained(FocusEvent e) {
-                // Notify manager that this tool's window gained focus
-                if (plugin != null && plugin.getManager() != null) {
-                    plugin.getManager().setActiveTool(tool);
+        tabbedPane.addFocusListener(
+            new FocusListener() {
+                @Override
+                public void focusGained(FocusEvent e) {
+                    // Notify manager that this tool's window gained focus
+                    if (plugin != null && plugin.getManager() != null) {
+                        plugin.getManager().setActiveTool(tool);
+                    }
+                    // Refresh tools list when the window receives focus
+                    refreshToolsList();
                 }
-                // Refresh tools list when the window receives focus
-                refreshToolsList();
-            }
 
-            @Override
-            public void focusLost(FocusEvent e) {
-                // No action needed when focus is lost
+                @Override
+                public void focusLost(FocusEvent e) {
+                    // No action needed when focus is lost
+                }
             }
-        });
+        );
     }
 
     public void refreshToolsList() {
@@ -257,7 +271,7 @@ public class GhidrAssistMCPProvider extends ComponentProvider implements McpEven
                         description = description.substring(0, 77) + "...";
                     }
 
-                    toolsTableModel.addRow(new Object[]{enabled, toolName, description});
+                    toolsTableModel.addRow(new Object[] { enabled, toolName, description });
                 }
                 logMessage("Refreshed tools list: " + tools.size() + " tools available");
             } catch (Exception e) {
@@ -272,8 +286,14 @@ public class GhidrAssistMCPProvider extends ComponentProvider implements McpEven
         // Load server settings from Ghidra's global preferences
         String host = Preferences.getProperty(SETTINGS_CATEGORY + "." + HOST_SETTING, DEFAULT_HOST);
         String portStr = Preferences.getProperty(SETTINGS_CATEGORY + "." + PORT_SETTING, String.valueOf(DEFAULT_PORT));
-        String enabledStr = Preferences.getProperty(SETTINGS_CATEGORY + "." + ENABLED_SETTING, String.valueOf(DEFAULT_ENABLED));
-        String asyncEnabledStr = Preferences.getProperty(SETTINGS_CATEGORY + "." + ASYNC_ENABLED_SETTING, String.valueOf(DEFAULT_ASYNC_ENABLED));
+        String enabledStr = Preferences.getProperty(
+            SETTINGS_CATEGORY + "." + ENABLED_SETTING,
+            String.valueOf(DEFAULT_ENABLED)
+        );
+        String asyncEnabledStr = Preferences.getProperty(
+            SETTINGS_CATEGORY + "." + ASYNC_ENABLED_SETTING,
+            String.valueOf(DEFAULT_ASYNC_ENABLED)
+        );
 
         int port = DEFAULT_PORT;
         boolean enabled = DEFAULT_ENABLED;
@@ -320,8 +340,14 @@ public class GhidrAssistMCPProvider extends ComponentProvider implements McpEven
         // Save server settings to Ghidra's global preferences
         Preferences.setProperty(SETTINGS_CATEGORY + "." + HOST_SETTING, hostField.getText());
         Preferences.setProperty(SETTINGS_CATEGORY + "." + PORT_SETTING, String.valueOf(portSpinner.getValue()));
-        Preferences.setProperty(SETTINGS_CATEGORY + "." + ENABLED_SETTING, String.valueOf(enabledCheckBox.isSelected()));
-        Preferences.setProperty(SETTINGS_CATEGORY + "." + ASYNC_ENABLED_SETTING, String.valueOf(asyncEnabledCheckBox.isSelected()));
+        Preferences.setProperty(
+            SETTINGS_CATEGORY + "." + ENABLED_SETTING,
+            String.valueOf(enabledCheckBox.isSelected())
+        );
+        Preferences.setProperty(
+            SETTINGS_CATEGORY + "." + ASYNC_ENABLED_SETTING,
+            String.valueOf(asyncEnabledCheckBox.isSelected())
+        );
 
         // Force preferences to be saved to disk
         Preferences.store();
@@ -340,9 +366,13 @@ public class GhidrAssistMCPProvider extends ComponentProvider implements McpEven
         logMessage("Saved configuration to Ghidra options: server + " + savedCount + " tools");
 
         // Apply changes to the plugin
-        plugin.applyConfiguration(hostField.getText(), (Integer) portSpinner.getValue(),
-                                enabledCheckBox.isSelected(), asyncEnabledCheckBox.isSelected(),
-                                toolEnabledStates);
+        plugin.applyConfiguration(
+            hostField.getText(),
+            (Integer) portSpinner.getValue(),
+            enabledCheckBox.isSelected(),
+            asyncEnabledCheckBox.isSelected(),
+            toolEnabledStates
+        );
     }
 
     public void logMessage(String message) {
@@ -379,6 +409,7 @@ public class GhidrAssistMCPProvider extends ComponentProvider implements McpEven
     }
 
     private class SaveConfigurationListener implements ActionListener {
+
         @Override
         public void actionPerformed(ActionEvent e) {
             saveSettings();

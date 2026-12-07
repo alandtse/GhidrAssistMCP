@@ -3,13 +3,12 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that cancels a running async task.
@@ -33,11 +32,14 @@ public class CancelTaskTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
-            Map.of(
-                "task_id", new McpSchema.JsonSchema("string", null, null, null, null, null)
-            ),
-            List.of("task_id"), null, null, null);
+        return new McpSchema.JsonSchema(
+            "object",
+            Map.of("task_id", new McpSchema.JsonSchema("string", null, null, null, null, null)),
+            List.of("task_id"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -48,20 +50,20 @@ public class CancelTaskTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram, GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         String taskId = (String) arguments.get("task_id");
 
         if (taskId == null || taskId.trim().isEmpty()) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("task_id parameter is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("task_id parameter is required").build();
         }
 
         var taskManager = backend.getTaskManager();
         if (taskManager == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("Task manager not available")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("Task manager not available").build();
         }
 
         boolean cancelled = taskManager.cancelTask(taskId);
@@ -72,8 +74,7 @@ public class CancelTaskTool implements McpTool {
                 .build();
         }
         return McpSchema.CallToolResult.builder()
-            .addTextContent("Could not cancel task: " + taskId +
-                ". Task may have already completed or does not exist.")
+            .addTextContent("Could not cancel task: " + taskId + ". Task may have already completed or does not exist.")
             .build();
     }
 }

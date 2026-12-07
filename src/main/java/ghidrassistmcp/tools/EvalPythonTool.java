@@ -7,16 +7,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.PrintWriter;
-import java.io.StringWriter;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Map;
-
 import generic.jar.ResourceFile;
 import ghidra.app.script.GhidraScript;
 import ghidra.app.script.GhidraScriptProvider;
@@ -30,6 +20,15 @@ import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.GhidrAssistMCPPlugin;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Tool to execute arbitrary Python code.
@@ -68,10 +67,15 @@ public class EvalPythonTool implements McpTool {
             try {
                 String content = java.nio.file.Files.readString(override, StandardCharsets.UTF_8);
                 lastGoodOverride = content;
-                return "# prelude-source: " + override.toAbsolutePath() + " (" + content.length() + " chars)\n" + content;
+                return (
+                    "# prelude-source: " + override.toAbsolutePath() + " (" + content.length() + " chars)\n" + content
+                );
             } catch (IOException e) {
-                Msg.warn(EvalPythonTool.class,
-                    "Failed to read prelude override: " + override + ", falling back to last good copy", e);
+                Msg.warn(
+                    EvalPythonTool.class,
+                    "Failed to read prelude override: " + override + ", falling back to last good copy",
+                    e
+                );
                 if (lastGoodOverride != null) {
                     return "# prelude-source: " + override.toAbsolutePath() + " (fallback-cached)\n" + lastGoodOverride;
                 }
@@ -94,38 +98,57 @@ public class EvalPythonTool implements McpTool {
     }
 
     @Override
-    public boolean isReadOnly() { return false; }
+    public boolean isReadOnly() {
+        return false;
+    }
 
     @Override
-    public boolean isLongRunning() { return true; }
+    public boolean isLongRunning() {
+        return true;
+    }
 
     // eval_python runs arbitrary scripts (RTTI scans, address iteration) that can legitimately
     // take longer than the platform default; still bounded, still overridable per-call via
     // {"timeout_seconds": N}. See EvalPythonTool docstring's timeout-cap warning below.
     @Override
-    public int getDefaultTimeoutSeconds() { return 90; }
+    public int getDefaultTimeoutSeconds() {
+        return 90;
+    }
 
     @Override
-    public boolean isCacheable() { return false; }
+    public boolean isCacheable() {
+        return false;
+    }
 
     @Override
-    public boolean isDestructive() { return true; }
+    public boolean isDestructive() {
+        return true;
+    }
 
     @Override
-    public boolean isIdempotent() { return false; }
+    public boolean isIdempotent() {
+        return false;
+    }
 
     @Override
-    public String getName() { return "eval_python"; }
+    public String getName() {
+        return "eval_python";
+    }
 
     @Override
     public String getDescription() {
-        return "Execute Python in Ghidra's context. Requires pyghidra (Python 3) or falls back to Jython 2.7. " +
+        return (
+            "Execute Python in Ghidra's context. Requires pyghidra (Python 3) or falls back to Jython 2.7. " +
             "Async by default: returns a task_id; poll get_task_status. Pass {\"sync\": true} for inline " +
             "result on quick scripts (<2s) — skips the poll round-trip.\n\n" +
-            "TIMEOUT: default " + getDefaultTimeoutSeconds() + "s watchdog, override per-call with " +
+            "TIMEOUT: default " +
+            getDefaultTimeoutSeconds() +
+            "s watchdog, override per-call with " +
             "{\"timeout_seconds\": N} (5-3600). If your script legitimately needs longer (e.g. a full " +
             "binary sweep you can't easily chunk), ask for it explicitly — an unrequested slow script " +
-            "only gets " + getDefaultTimeoutSeconds() + "s. Exceeding the timeout marks the task TIMED_OUT " +
+            "only gets " +
+            getDefaultTimeoutSeconds() +
+            "s. Exceeding the timeout marks the task TIMED_OUT " +
             "(you're unblocked, the script keeps running quietly) UNLESS the worker pool is fully busy, " +
             "in which case it is force-cancelled immediately to free capacity for other calls — the same " +
             "rollback risk described below then applies. Prefer many small calls over one large one so a " +
@@ -185,29 +208,51 @@ public class EvalPythonTool implements McpTool {
             "dbg.read_memory returning all zeros usually means cold page not yet captured —\n" +
             "call dbg.refresh_memory(addr, len) first.\n\n" +
             "Companion MCP tools: `scripts` (Script Manager), `open_program` (list/open project programs), `import_file`. " +
-            "Debugger session management is all in dbg.* (attach/status/list_sessions/detach).";
+            "Debugger session management is all in dbg.* (attach/status/list_sessions/detach)."
+        );
     }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("script", Map.of(
-                    "type", "string",
-                    "description", "The Python script content to execute. Variables like 'currentProgram' and 'monitor' are globally available, just like a standard Ghidra Script."
-                )),
-                Map.entry("sync", Map.of(
-                    "type", "boolean",
-                    "description", "If true, execute synchronously and return the result inline — skips the task-id round-trip. Use for quick scripts (<2s). Default false (async via task manager) to avoid blocking on long-running operations like full RTTI scans."
-                )),
-                Map.entry("timeout_seconds", Map.of(
-                    "type", "integer",
-                    "description", "Watchdog timeout override, 5-3600 seconds. Default " + getDefaultTimeoutSeconds() +
-                        "s. Ask for more only when the script's scope genuinely needs it — the default is " +
-                        "deliberately tight so an unbounded/impossibly slow script doesn't pin a worker thread."
-                ))
+                Map.entry(
+                    "script",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "The Python script content to execute. Variables like 'currentProgram' and 'monitor' are globally available, just like a standard Ghidra Script."
+                    )
+                ),
+                Map.entry(
+                    "sync",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "If true, execute synchronously and return the result inline — skips the task-id round-trip. Use for quick scripts (<2s). Default false (async via task manager) to avoid blocking on long-running operations like full RTTI scans."
+                    )
+                ),
+                Map.entry(
+                    "timeout_seconds",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "Watchdog timeout override, 5-3600 seconds. Default " +
+                            getDefaultTimeoutSeconds() +
+                            "s. Ask for more only when the script's scope genuinely needs it — the default is " +
+                            "deliberately tight so an unbounded/impossibly slow script doesn't pin a worker thread."
+                    )
+                )
             ),
-            List.of("script"), null, null, null);
+            List.of("script"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -218,12 +263,14 @@ public class EvalPythonTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram, GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         String scriptContent = (String) arguments.get("script");
         if (scriptContent == null || scriptContent.trim().isEmpty()) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("script parameter is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("script parameter is required").build();
         }
 
         File tempFile = null;
@@ -239,7 +286,9 @@ public class EvalPythonTool implements McpTool {
             GhidraScriptProvider provider = GhidraScriptUtil.getProvider(sourceFile);
             if (provider == null) {
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Error: No GhidraScriptProvider found for .py extension. Check PyGhidra or Jython installation.")
+                    .addTextContent(
+                        "Error: No GhidraScriptProvider found for .py extension. Check PyGhidra or Jython installation."
+                    )
                     .build();
             }
 
@@ -256,7 +305,14 @@ public class EvalPythonTool implements McpTool {
             GhidraState state;
             GhidrAssistMCPPlugin plugin = backend.getActivePlugin();
             if (plugin != null && plugin.getTool() != null) {
-                state = new GhidraState(plugin.getTool(), plugin.getTool().getProject(), currentProgram, null, null, null);
+                state = new GhidraState(
+                    plugin.getTool(),
+                    plugin.getTool().getProject(),
+                    currentProgram,
+                    null,
+                    null,
+                    null
+                );
             } else {
                 state = new GhidraState(null, null, currentProgram, null, null, null);
             }
@@ -269,7 +325,6 @@ public class EvalPythonTool implements McpTool {
             return McpSchema.CallToolResult.builder()
                 .addTextContent(output.isEmpty() ? "Script executed successfully (no output)." : output)
                 .build();
-
         } catch (Exception e) {
             Msg.error(this, "Error executing python script", e);
             return McpSchema.CallToolResult.builder()

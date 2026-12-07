@@ -3,17 +3,16 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
 import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * MCP tool that gets the function call graph (callers and callees).
@@ -37,33 +36,43 @@ public class GetCallGraphTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "function", Map.of(
-                    "type", "string",
-                    "description", "Function identifier (name or address)"
+                "function",
+                Map.of("type", "string", "description", "Function identifier (name or address)"),
+                "depth",
+                Map.of(
+                    "type",
+                    "integer",
+                    "description",
+                    "Optional: max graph depth (default 2, capped at 5)",
+                    "default",
+                    2
                 ),
-                "depth", Map.of(
-                    "type", "integer",
-                    "description", "Optional: max graph depth (default 2, capped at 5)",
-                    "default", 2
-                ),
-                "direction", Map.of(
-                    "type", "string",
-                    "description", "Optional: which side of the call graph to return",
-                    "enum", List.of("both", "callers", "callees"),
-                    "default", "both"
+                "direction",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Optional: which side of the call graph to return",
+                    "enum",
+                    List.of("both", "callers", "callees"),
+                    "default",
+                    "both"
                 )
             ),
-            List.of("function"), null, null, null);
+            List.of("function"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String functionIdentifier = (String) arguments.get("function");
@@ -97,8 +106,12 @@ public class GetCallGraphTool implements McpTool {
         }
 
         StringBuilder result = new StringBuilder();
-        result.append("Call Graph for: ").append(function.getName(true))
-              .append(" @ ").append(function.getEntryPoint()).append("\n\n");
+        result
+            .append("Call Graph for: ")
+            .append(function.getName(true))
+            .append(" @ ")
+            .append(function.getEntryPoint())
+            .append("\n\n");
 
         Set<String> visited = new HashSet<>();
 
@@ -117,26 +130,39 @@ public class GetCallGraphTool implements McpTool {
             buildCalleeTree(currentProgram, function, depth, 0, visited, result);
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
-    private void buildCallerTree(Program program, Function function, int maxDepth, int currentDepth,
-                                  Set<String> visited, StringBuilder result) {
+    private void buildCallerTree(
+        Program program,
+        Function function,
+        int maxDepth,
+        int currentDepth,
+        Set<String> visited,
+        StringBuilder result
+    ) {
         String indent = "  ".repeat(currentDepth);
         String key = function.getEntryPoint().toString();
 
         if (visited.contains(key)) {
-            result.append(indent).append("- ").append(function.getName(true))
-                  .append(" @ ").append(function.getEntryPoint())
-                  .append(" (recursive/already visited)\n");
+            result
+                .append(indent)
+                .append("- ")
+                .append(function.getName(true))
+                .append(" @ ")
+                .append(function.getEntryPoint())
+                .append(" (recursive/already visited)\n");
             return;
         }
 
         visited.add(key);
-        result.append(indent).append("- ").append(function.getName(true))
-              .append(" @ ").append(function.getEntryPoint()).append("\n");
+        result
+            .append(indent)
+            .append("- ")
+            .append(function.getName(true))
+            .append(" @ ")
+            .append(function.getEntryPoint())
+            .append("\n");
 
         if (currentDepth < maxDepth) {
             Set<Function> callers = function.getCallingFunctions(TaskMonitor.DUMMY);
@@ -146,21 +172,36 @@ public class GetCallGraphTool implements McpTool {
         }
     }
 
-    private void buildCalleeTree(Program program, Function function, int maxDepth, int currentDepth,
-                                  Set<String> visited, StringBuilder result) {
+    private void buildCalleeTree(
+        Program program,
+        Function function,
+        int maxDepth,
+        int currentDepth,
+        Set<String> visited,
+        StringBuilder result
+    ) {
         String indent = "  ".repeat(currentDepth);
         String key = function.getEntryPoint().toString();
 
         if (visited.contains(key)) {
-            result.append(indent).append("- ").append(function.getName(true))
-                  .append(" @ ").append(function.getEntryPoint())
-                  .append(" (recursive/already visited)\n");
+            result
+                .append(indent)
+                .append("- ")
+                .append(function.getName(true))
+                .append(" @ ")
+                .append(function.getEntryPoint())
+                .append(" (recursive/already visited)\n");
             return;
         }
 
         visited.add(key);
-        result.append(indent).append("- ").append(function.getName(true))
-              .append(" @ ").append(function.getEntryPoint()).append("\n");
+        result
+            .append(indent)
+            .append("- ")
+            .append(function.getName(true))
+            .append(" @ ")
+            .append(function.getEntryPoint())
+            .append("\n");
 
         if (currentDepth < maxDepth) {
             Set<Function> callees = function.getCalledFunctions(TaskMonitor.DUMMY);

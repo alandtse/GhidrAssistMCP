@@ -4,16 +4,15 @@
  */
 package ghidrassistmcp;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.feature.vt.api.main.VTSession;
 import ghidra.framework.model.DomainFile;
 import ghidra.framework.model.DomainObject;
 import ghidra.util.Msg;
 import ghidra.util.task.TaskMonitor;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Owns the long-lived consumer reference for Version Tracking sessions opened via MCP
@@ -77,7 +76,8 @@ public final class VtSessionRegistry {
             String contentType = file.getContentType();
             domainObject.release(this);
             throw new IllegalArgumentException(
-                "'" + path + "' is not a Version Tracking session (content type: " + contentType + ")");
+                "'" + path + "' is not a Version Tracking session (content type: " + contentType + ")"
+            );
         }
 
         if (sessionsByPath.size() >= MAX_OPEN_SESSIONS) {

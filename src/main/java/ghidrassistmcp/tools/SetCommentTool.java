@@ -4,9 +4,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.CodeUnit;
 import ghidra.program.model.listing.CommentType;
@@ -14,6 +11,8 @@ import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that sets comments on functions or addresses.
@@ -43,41 +42,47 @@ public class SetCommentTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "target", Map.of(
-                    "type", "string",
-                    "description", "Where to set the comment",
-                    "enum", List.of("function", "address")
+                "target",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Where to set the comment",
+                    "enum",
+                    List.of("function", "address")
                 ),
-                "function_name", Map.of(
-                    "type", "string",
-                    "description", "Required when target is 'function': function name"
-                ),
-                "address", Map.of(
-                    "type", "string",
-                    "description", "Required when target is 'address': address string"
-                ),
-                "comment", Map.of(
-                    "type", "string",
-                    "description", "Comment text"
-                ),
-                "comment_type", Map.of(
-                    "type", "string",
-                    "description", "Optional: comment type for target 'address' (canonical values). Aliases like 'eol_comment' are accepted at runtime.",
-                    "enum", List.of("eol", "pre", "post", "plate", "repeatable"),
-                    "default", "eol"
+                "function_name",
+                Map.of("type", "string", "description", "Required when target is 'function': function name"),
+                "address",
+                Map.of("type", "string", "description", "Required when target is 'address': address string"),
+                "comment",
+                Map.of("type", "string", "description", "Comment text"),
+                "comment_type",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Optional: comment type for target 'address' (canonical values). Aliases like 'eol_comment' are accepted at runtime.",
+                    "enum",
+                    List.of("eol", "pre", "post", "plate", "repeatable"),
+                    "default",
+                    "eol"
                 )
             ),
-            List.of("target", "comment"), null, null, null);
+            List.of("target", "comment"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String target = (String) arguments.get("target");
@@ -90,9 +95,7 @@ public class SetCommentTool implements McpTool {
         }
 
         if (comment == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("comment parameter is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("comment parameter is required").build();
         }
 
         target = target.toLowerCase();
@@ -112,7 +115,11 @@ public class SetCommentTool implements McpTool {
     /**
      * Set a comment on a function (appears in decompiler view).
      */
-    private McpSchema.CallToolResult setFunctionComment(Map<String, Object> arguments, Program program, String comment) {
+    private McpSchema.CallToolResult setFunctionComment(
+        Map<String, Object> arguments,
+        Program program,
+        String comment
+    ) {
         String functionName = (String) arguments.get("function_name");
 
         if (functionName == null || functionName.isEmpty()) {
@@ -136,8 +143,9 @@ public class SetCommentTool implements McpTool {
             program.endTransaction(transactionID, true);
 
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Successfully set decompiler comment on function '" + functionName +
-                              "': \"" + comment + "\"")
+                .addTextContent(
+                    "Successfully set decompiler comment on function '" + functionName + "': \"" + comment + "\""
+                )
                 .build();
         } catch (Exception e) {
             program.endTransaction(transactionID, false);
@@ -194,8 +202,9 @@ public class SetCommentTool implements McpTool {
 
             String commentTypeName = getCommentTypeName(commentType);
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Successfully set " + commentTypeName + " comment at " + addressStr +
-                              ": \"" + comment + "\"")
+                .addTextContent(
+                    "Successfully set " + commentTypeName + " comment at " + addressStr + ": \"" + comment + "\""
+                )
                 .build();
         } catch (Exception e) {
             program.endTransaction(transactionID, false);

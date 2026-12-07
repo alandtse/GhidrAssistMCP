@@ -3,10 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.data.DataType;
 import ghidra.program.model.data.DataTypeManager;
@@ -20,6 +16,9 @@ import ghidrassistmcp.McpTool;
 import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.decompiler.DecompilerSession;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that sets the data type of a local variable within a function.
@@ -54,21 +53,27 @@ public class SetLocalVariableTypeTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "function_name", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "variable_name", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "data_type", new McpSchema.JsonSchema("string", null, null, null, null, null)
+                "function_name",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "variable_name",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "data_type",
+                new McpSchema.JsonSchema("string", null, null, null, null, null)
             ),
-            List.of("function_name", "variable_name", "data_type"), null, null, null);
+            List.of("function_name", "variable_name", "data_type"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String functionName = (String) arguments.get("function_name");
@@ -98,15 +103,17 @@ public class SetLocalVariableTypeTool implements McpTool {
         }
         if (dataType == null) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Data type not found: " + dataTypeName +
-                              ". Use built-in types like 'int', 'char', 'void*', etc.")
+                .addTextContent(
+                    "Data type not found: " + dataTypeName + ". Use built-in types like 'int', 'char', 'void*', etc."
+                )
                 .build();
         }
 
         // Get the high function and find the variable
         try (DecompilerSession session = decompilerService.open(currentProgram)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
 
             if (results.isTimedOut()) {
                 return McpSchema.CallToolResult.builder()
@@ -116,7 +123,9 @@ public class SetLocalVariableTypeTool implements McpTool {
 
             if (results.isValid() == false) {
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Decompilation error for function " + functionName + ": " + results.getErrorMessage())
+                    .addTextContent(
+                        "Decompilation error for function " + functionName + ": " + results.getErrorMessage()
+                    )
                     .build();
             }
 
@@ -154,22 +163,29 @@ public class SetLocalVariableTypeTool implements McpTool {
                     String currentTypeName = currentType != null ? currentType.getName() : "unknown";
 
                     return McpSchema.CallToolResult.builder()
-                        .addTextContent("Variable '" + variableName + "' in function '" + functionName +
-                                      "' currently has type: " + currentTypeName +
-                                      ". Requested type: " + dataType.getName() +
-                                      " (Type setting not fully implemented - changes may not persist)")
+                        .addTextContent(
+                            "Variable '" +
+                                variableName +
+                                "' in function '" +
+                                functionName +
+                                "' currently has type: " +
+                                currentTypeName +
+                                ". Requested type: " +
+                                dataType.getName() +
+                                " (Type setting not fully implemented - changes may not persist)"
+                        )
                         .build();
                 }
-				return McpSchema.CallToolResult.builder()
-				    .addTextContent("Cannot access type for variable '" + variableName +
-				                  "' - no high variable available")
-				    .build();
+                return McpSchema.CallToolResult.builder()
+                    .addTextContent(
+                        "Cannot access type for variable '" + variableName + "' - no high variable available"
+                    )
+                    .build();
             } catch (Exception e) {
                 return McpSchema.CallToolResult.builder()
                     .addTextContent("Error accessing variable type: " + e.getMessage())
                     .build();
             }
-
         } catch (Exception e) {
             return McpSchema.CallToolResult.builder()
                 .addTextContent("Error processing function: " + e.getMessage())

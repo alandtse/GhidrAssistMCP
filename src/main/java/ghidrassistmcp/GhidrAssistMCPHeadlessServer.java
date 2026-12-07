@@ -5,11 +5,10 @@
  */
 package ghidrassistmcp;
 
-import java.util.Collections;
-import java.util.List;
-
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Manages a headless MCP server instance that holds a direct program reference
@@ -24,8 +23,7 @@ public class GhidrAssistMCPHeadlessServer {
     private HeadlessBackend headlessBackend;
     private volatile boolean running = false;
 
-    private GhidrAssistMCPHeadlessServer() {
-    }
+    private GhidrAssistMCPHeadlessServer() {}
 
     public static GhidrAssistMCPHeadlessServer getInstance() {
         if (instance == null) {
@@ -79,8 +77,10 @@ public class GhidrAssistMCPHeadlessServer {
         server.start();
         running = true;
 
-        Msg.info(this, "Headless MCP server started successfully with " +
-                headlessBackend.getAvailableTools().size() + " tools");
+        Msg.info(
+            this,
+            "Headless MCP server started successfully with " + headlessBackend.getAvailableTools().size() + " tools"
+        );
     }
 
     /**

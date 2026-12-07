@@ -1,9 +1,5 @@
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.services.ProgramManager;
 import ghidra.framework.model.DomainFile;
 import ghidra.framework.plugintool.PluginTool;
@@ -13,6 +9,9 @@ import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.GhidrAssistMCPManager;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * eval_python mutations only ever touch the in-memory program; the active
@@ -29,9 +28,11 @@ public class SaveProgramTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Save an open program's pending changes to the Ghidra project. If name is omitted, " +
+        return (
+            "Save an open program's pending changes to the Ghidra project. If name is omitted, " +
             "saves the current program. Use this after eval_python or other write tools have modified " +
-            "a program, since eval_python cannot save from inside its own transaction.";
+            "a program, since eval_python cannot save from inside its own transaction."
+        );
     }
 
     @Override
@@ -46,12 +47,22 @@ public class SaveProgramTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
-            Map.of("name", Map.of(
-                "type", "string",
-                "description", "Open program name or project path to save. If omitted, saves the current program."
-            )),
-            List.of(), null, null, null);
+        return new McpSchema.JsonSchema(
+            "object",
+            Map.of(
+                "name",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Open program name or project path to save. If omitted, saves the current program."
+                )
+            ),
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -60,8 +71,11 @@ public class SaveProgramTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram,
-                                            GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         GhidrAssistMCPManager manager = GhidrAssistMCPManager.getInstance();
         PluginTool pluginTool = manager.getActiveTool();
         if (pluginTool == null) {
@@ -74,8 +88,10 @@ public class SaveProgramTool implements McpTool {
         }
 
         String name = stringArg(arguments.get("name"), null);
-        Program target = name == null ? programManager.getCurrentProgram() :
-            resolveOpenProgram(programManager.getAllOpenPrograms(), name);
+        Program target =
+            name == null
+                ? programManager.getCurrentProgram()
+                : resolveOpenProgram(programManager.getAllOpenPrograms(), name);
         if (target == null) {
             if (name == null) {
                 return textResult("No current program is open.");
@@ -92,8 +108,7 @@ public class SaveProgramTool implements McpTool {
             programManager.saveProgram(target);
         } catch (Exception e) {
             Msg.error(this, "Failed to save program: " + label, e);
-            return textResult("Failed to save " + label + ": " +
-                e.getClass().getSimpleName() + ": " + e.getMessage());
+            return textResult("Failed to save " + label + ": " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
 
         if (target.isChanged()) {
@@ -114,12 +129,9 @@ public class SaveProgramTool implements McpTool {
             String path = projectPath(program);
             if (programName.equals(name) || name.equals(path)) {
                 exactMatches.add(program);
-            }
-            else if (programName.equalsIgnoreCase(name) || path.equalsIgnoreCase(name)) {
+            } else if (programName.equalsIgnoreCase(name) || path.equalsIgnoreCase(name)) {
                 caseInsensitiveMatches.add(program);
-            }
-            else if (programName.toLowerCase().contains(lowerName) ||
-                     path.toLowerCase().contains(lowerName)) {
+            } else if (programName.toLowerCase().contains(lowerName) || path.toLowerCase().contains(lowerName)) {
                 partialMatches.add(program);
             }
         }
@@ -157,8 +169,6 @@ public class SaveProgramTool implements McpTool {
     }
 
     private McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 }

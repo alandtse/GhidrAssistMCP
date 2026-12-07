@@ -3,18 +3,17 @@
  */
 package ghidrassistmcp;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.concurrent.CopyOnWriteArrayList;
-
 import ghidra.app.services.ProgramManager;
 import ghidra.framework.model.DomainFile;
 import ghidra.framework.plugintool.PluginTool;
 import ghidra.framework.preferences.Preferences;
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Singleton manager that coordinates the MCP server across multiple CodeBrowser windows.
@@ -363,10 +362,17 @@ public class GhidrAssistMCPManager {
     /**
      * Apply configuration changes.
      */
-    public void applyConfiguration(String host, int port, boolean enabled, boolean asyncEnabled,
-                                   Map<String, Boolean> toolStates) {
+    public void applyConfiguration(
+        String host,
+        int port,
+        boolean enabled,
+        boolean asyncEnabled,
+        Map<String, Boolean> toolStates
+    ) {
         if (provider != null) {
-            provider.logMessage("Applying configuration: " + host + ":" + port + " enabled=" + enabled + " async=" + asyncEnabled);
+            provider.logMessage(
+                "Applying configuration: " + host + ":" + port + " enabled=" + enabled + " async=" + asyncEnabled
+            );
         }
 
         boolean needsRestart = false;
@@ -423,8 +429,7 @@ public class GhidrAssistMCPManager {
         Map<String, Boolean> currentStates = backend.getToolEnabledStates();
         for (Map.Entry<String, Boolean> entry : toolStates.entrySet()) {
             String toolName = entry.getKey();
-            if (currentStates.containsKey(toolName) &&
-                !Objects.equals(currentStates.get(toolName), entry.getValue())) {
+            if (currentStates.containsKey(toolName) && !Objects.equals(currentStates.get(toolName), entry.getValue())) {
                 return true;
             }
         }
@@ -471,10 +476,29 @@ public class GhidrAssistMCPManager {
             backend.setAsyncExecutionEnabled(asyncEnabled);
         }
 
-        Msg.info(this, "Loaded settings from Ghidra preferences: " + currentHost + ":" + currentPort + " enabled=" + serverEnabled + " async=" + asyncEnabled);
+        Msg.info(
+            this,
+            "Loaded settings from Ghidra preferences: " +
+                currentHost +
+                ":" +
+                currentPort +
+                " enabled=" +
+                serverEnabled +
+                " async=" +
+                asyncEnabled
+        );
 
         if (provider != null) {
-            provider.logMessage("Loaded configuration: " + currentHost + ":" + currentPort + " enabled=" + serverEnabled + " async=" + asyncEnabled);
+            provider.logMessage(
+                "Loaded configuration: " +
+                    currentHost +
+                    ":" +
+                    currentPort +
+                    " enabled=" +
+                    serverEnabled +
+                    " async=" +
+                    asyncEnabled
+            );
         }
     }
 

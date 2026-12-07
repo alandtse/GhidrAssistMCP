@@ -3,13 +3,12 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that lists memory segments/blocks in the program.
@@ -28,20 +27,25 @@ public class ListSegmentsTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "offset", new McpSchema.JsonSchema("integer", null, null, null, null, null),
-                "limit", new McpSchema.JsonSchema("integer", null, null, null, null, null)
+                "offset",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null),
+                "limit",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null)
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         // Parse optional offset and limit
@@ -71,13 +75,22 @@ public class ListSegmentsTool implements McpTool {
             if (block.isWrite()) permissions += "W";
             if (block.isExecute()) permissions += "X";
 
-            result.append("- ").append(block.getName())
-                  .append(" @ ").append(block.getStart())
-                  .append("-").append(block.getEnd())
-                  .append(" (").append(String.format("0x%x", block.getSize())).append(" bytes)")
-                  .append(" [").append(permissions).append("]")
-                  .append(" Type: ").append(block.getType())
-                  .append("\n");
+            result
+                .append("- ")
+                .append(block.getName())
+                .append(" @ ")
+                .append(block.getStart())
+                .append("-")
+                .append(block.getEnd())
+                .append(" (")
+                .append(String.format("0x%x", block.getSize()))
+                .append(" bytes)")
+                .append(" [")
+                .append(permissions)
+                .append("]")
+                .append(" Type: ")
+                .append(block.getType())
+                .append("\n");
 
             count++;
         }
@@ -91,8 +104,6 @@ public class ListSegmentsTool implements McpTool {
             }
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 }

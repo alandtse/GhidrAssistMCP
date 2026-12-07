@@ -1,10 +1,18 @@
 package ghidrassistmcp;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.Map;
-import java.util.function.BiFunction;
-
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import ghidra.program.model.listing.Program;
+import ghidra.util.Msg;
+import ghidrassistmcp.prompts.McpPrompt;
+import ghidrassistmcp.resources.McpResource;
+import io.modelcontextprotocol.json.jackson2.JacksonMcpJsonMapper;
+import io.modelcontextprotocol.server.McpServer;
+import io.modelcontextprotocol.server.McpServerFeatures;
+import io.modelcontextprotocol.server.McpSyncServerExchange;
+import io.modelcontextprotocol.server.transport.HttpServletSseServerTransportProvider;
+import io.modelcontextprotocol.server.transport.HttpServletStreamableServerTransportProvider;
+import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -14,29 +22,17 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.Enumeration;
-
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.servlet.FilterHolder;
 import org.eclipse.jetty.servlet.ServletContextHandler;
 import org.eclipse.jetty.servlet.ServletHolder;
-
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.modelcontextprotocol.json.jackson2.JacksonMcpJsonMapper;
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpServerFeatures;
-import io.modelcontextprotocol.server.McpSyncServerExchange;
-import io.modelcontextprotocol.server.transport.HttpServletSseServerTransportProvider;
-import io.modelcontextprotocol.server.transport.HttpServletStreamableServerTransportProvider;
-import io.modelcontextprotocol.spec.McpSchema;
-
-import ghidra.program.model.listing.Program;
-import ghidra.util.Msg;
-import ghidrassistmcp.prompts.McpPrompt;
-import ghidrassistmcp.resources.McpResource;
 
 /**
  * Refactored MCP Server implementation that uses the backend architecture.
@@ -83,60 +79,75 @@ public class GhidrAssistMCPServer {
             jettyServer.setHandler(context);
 
             // Add CORS and Accept header normalization filter
-            FilterHolder corsFilterHolder = new FilterHolder(new Filter() {
-                @Override
-                public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
-                        throws IOException, ServletException {
-                    HttpServletRequest httpRequest = (HttpServletRequest) req;
-                    HttpServletResponse httpResponse = (HttpServletResponse) res;
+            FilterHolder corsFilterHolder = new FilterHolder(
+                new Filter() {
+                    @Override
+                    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
+                        throws IOException, ServletException
+                    {
+                        HttpServletRequest httpRequest = (HttpServletRequest) req;
+                        HttpServletResponse httpResponse = (HttpServletResponse) res;
 
-                    // Add CORS and Expose-Headers so fetch/mcp-remote clients can read Mcp-Session-Id
-                    httpResponse.setHeader("Access-Control-Allow-Origin", "*");
-                    httpResponse.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-                    httpResponse.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Session-Id, mcp-session-id, Authorization");
-                    httpResponse.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id, mcp-session-id");
+                        // Add CORS and Expose-Headers so fetch/mcp-remote clients can read Mcp-Session-Id
+                        httpResponse.setHeader("Access-Control-Allow-Origin", "*");
+                        httpResponse.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+                        httpResponse.setHeader(
+                            "Access-Control-Allow-Headers",
+                            "Content-Type, Accept, Mcp-Session-Id, mcp-session-id, Authorization"
+                        );
+                        httpResponse.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id, mcp-session-id");
 
-                    if ("OPTIONS".equalsIgnoreCase(httpRequest.getMethod())) {
-                        httpResponse.setStatus(HttpServletResponse.SC_OK);
-                        return;
-                    }
+                        if ("OPTIONS".equalsIgnoreCase(httpRequest.getMethod())) {
+                            httpResponse.setStatus(HttpServletResponse.SC_OK);
+                            return;
+                        }
 
-                    // Forward GET requests without session ID (targeting base /mcp) to SSE transport handler for native SSE clients
-                    String uri = httpRequest.getRequestURI();
-                    if ("GET".equalsIgnoreCase(httpRequest.getMethod()) &&
-                        httpRequest.getHeader("Mcp-Session-Id") == null &&
-                        httpRequest.getHeader("mcp-session-id") == null &&
-                        !uri.endsWith("/sse") && !uri.endsWith("/message")) {
-                        req.getRequestDispatcher("/mcp/sse").forward(req, res);
-                        return;
-                    }
+                        // Forward GET requests without session ID (targeting base /mcp) to SSE transport handler for native SSE clients
+                        String uri = httpRequest.getRequestURI();
+                        if (
+                            "GET".equalsIgnoreCase(httpRequest.getMethod()) &&
+                            httpRequest.getHeader("Mcp-Session-Id") == null &&
+                            httpRequest.getHeader("mcp-session-id") == null &&
+                            !uri.endsWith("/sse") &&
+                            !uri.endsWith("/message")
+                        ) {
+                            req.getRequestDispatcher("/mcp/sse").forward(req, res);
+                            return;
+                        }
 
-                    // Normalize Accept header if missing or incomplete for streamable transport
-                    String accept = httpRequest.getHeader("Accept");
-                    if (accept == null || !accept.contains("text/event-stream") || !accept.contains("application/json")) {
-                        httpRequest = new HttpServletRequestWrapper(httpRequest) {
-                            @Override
-                            public String getHeader(String name) {
-                                if ("Accept".equalsIgnoreCase(name)) {
-                                    String orig = super.getHeader("Accept");
-                                    return orig != null ? orig + ", text/event-stream, application/json" : "text/event-stream, application/json";
+                        // Normalize Accept header if missing or incomplete for streamable transport
+                        String accept = httpRequest.getHeader("Accept");
+                        if (
+                            accept == null ||
+                            !accept.contains("text/event-stream") ||
+                            !accept.contains("application/json")
+                        ) {
+                            httpRequest = new HttpServletRequestWrapper(httpRequest) {
+                                @Override
+                                public String getHeader(String name) {
+                                    if ("Accept".equalsIgnoreCase(name)) {
+                                        String orig = super.getHeader("Accept");
+                                        return orig != null
+                                            ? orig + ", text/event-stream, application/json"
+                                            : "text/event-stream, application/json";
+                                    }
+                                    return super.getHeader(name);
                                 }
-                                return super.getHeader(name);
-                            }
 
-                            @Override
-                            public Enumeration<String> getHeaders(String name) {
-                                if ("Accept".equalsIgnoreCase(name)) {
-                                    return Collections.enumeration(List.of("text/event-stream, application/json"));
+                                @Override
+                                public Enumeration<String> getHeaders(String name) {
+                                    if ("Accept".equalsIgnoreCase(name)) {
+                                        return Collections.enumeration(List.of("text/event-stream, application/json"));
+                                    }
+                                    return super.getHeaders(name);
                                 }
-                                return super.getHeaders(name);
-                            }
-                        };
-                    }
+                            };
+                        }
 
-                    chain.doFilter(httpRequest, httpResponse);
+                        chain.doFilter(httpRequest, httpResponse);
+                    }
                 }
-            });
+            );
             context.addFilter(corsFilterHolder, "/*", java.util.EnumSet.of(jakarta.servlet.DispatcherType.REQUEST));
 
             // Create MCP transport provider using custom ObjectMapper that ignores unknown properties
@@ -153,12 +164,11 @@ public class GhidrAssistMCPServer {
                     .keepAliveInterval(Duration.ofSeconds(15))
                     .build();
 
-            HttpServletSseServerTransportProvider sseTransportProvider =
-                HttpServletSseServerTransportProvider.builder()
-                    .jsonMapper(mapper)
-                    .sseEndpoint("/mcp/sse")
-                    .messageEndpoint("/mcp/message")
-                    .build();
+            HttpServletSseServerTransportProvider sseTransportProvider = HttpServletSseServerTransportProvider.builder()
+                .jsonMapper(mapper)
+                .sseEndpoint("/mcp/sse")
+                .messageEndpoint("/mcp/message")
+                .build();
 
             // Build MCP server using backend for configuration
             Msg.info(this, "Building MCP server with backend tools");
@@ -173,12 +183,14 @@ public class GhidrAssistMCPServer {
             // Register each tool individually with its own handler
             for (McpSchema.Tool toolSchema : backend.getAvailableTools()) {
                 String toolName = toolSchema.name();
-                BiFunction<McpSyncServerExchange, McpSchema.CallToolRequest, McpSchema.CallToolResult> toolHandler =
-                    (exchange, request) -> {
-                        // The backend now handles all logging through event listeners
-                        Map<String, Object> params = request.arguments();
-                        return backend.callTool(toolName, params);
-                    };
+                BiFunction<McpSyncServerExchange, McpSchema.CallToolRequest, McpSchema.CallToolResult> toolHandler = (
+                    exchange,
+                    request
+                ) -> {
+                    // The backend now handles all logging through event listeners
+                    Map<String, Object> params = request.arguments();
+                    return backend.callTool(toolName, params);
+                };
 
                 streamableServerBuilder.toolCall(toolSchema, toolHandler);
                 sseServerBuilder.toolCall(toolSchema, toolHandler);
@@ -208,16 +220,21 @@ public class GhidrAssistMCPServer {
                 context.addServlet(mcpSseServletHolder, "/mcp/sse");
                 context.addServlet(mcpSseServletHolder, "/mcp/message");
 
-                ServletHolder mcpStreamableServletHolder = new ServletHolder("mcp-streamable-transport", streamableTransportProvider);
+                ServletHolder mcpStreamableServletHolder = new ServletHolder(
+                    "mcp-streamable-transport",
+                    streamableTransportProvider
+                );
                 mcpStreamableServletHolder.setAsyncSupported(true);
                 context.addServlet(mcpStreamableServletHolder, "/mcp");
                 context.addServlet(mcpStreamableServletHolder, "/mcp/");
                 Msg.info(this, "Registered MCP Streamable and SSE servlet mappings");
 
                 // Log configuration
-                Msg.info(this, "Streamable HTTP transport provider class: " + streamableTransportProvider.getClass().getName());
+                Msg.info(
+                    this,
+                    "Streamable HTTP transport provider class: " + streamableTransportProvider.getClass().getName()
+                );
                 Msg.info(this, "Streamable MCP endpoint: http://" + host + ":" + port + mcpEndpoint);
-
             } catch (Exception e) {
                 Msg.error(this, "Failed to register MCP servlet", e);
             }
@@ -237,7 +254,10 @@ public class GhidrAssistMCPServer {
                 var servletMappings = servletHandler.getServletMappings();
                 Msg.info(this, "Registered servlet mappings:");
                 for (var mapping : servletMappings) {
-                    Msg.info(this, "  " + mapping.getServletName() + " -> " + String.join(", ", mapping.getPathSpecs()));
+                    Msg.info(
+                        this,
+                        "  " + mapping.getServletName() + " -> " + String.join(", ", mapping.getPathSpecs())
+                    );
                 }
 
                 // Log server startup to UI
@@ -249,7 +269,6 @@ public class GhidrAssistMCPServer {
             } else {
                 Msg.error(this, "Failed to start Jetty server - server not in started state");
             }
-
         } catch (Exception e) {
             Msg.error(this, "Exception during MCP Server startup: " + e.getMessage(), e);
             throw e;
@@ -271,8 +290,7 @@ public class GhidrAssistMCPServer {
      * Register MCP prompts with the server builders.
      */
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    private void registerPrompts(McpServer.SyncSpecification serverBuilder,
-                                  GhidrAssistMCPBackend ghidraBackend) {
+    private void registerPrompts(McpServer.SyncSpecification serverBuilder, GhidrAssistMCPBackend ghidraBackend) {
         try {
             List<McpPrompt> prompts = ghidraBackend.getAvailablePrompts();
             java.util.List<McpServerFeatures.SyncPromptSpecification> promptSpecs = new java.util.ArrayList<>();
@@ -300,8 +318,10 @@ public class GhidrAssistMCPServer {
                     };
 
                 // Create specification
-                McpServerFeatures.SyncPromptSpecification spec =
-                    new McpServerFeatures.SyncPromptSpecification(mcpPrompt, promptHandler);
+                McpServerFeatures.SyncPromptSpecification spec = new McpServerFeatures.SyncPromptSpecification(
+                    mcpPrompt,
+                    promptHandler
+                );
                 promptSpecs.add(spec);
                 Msg.info(this, "Prepared prompt for registration: " + prompt.getName());
             }
@@ -311,7 +331,6 @@ public class GhidrAssistMCPServer {
                 serverBuilder.prompts(promptSpecs);
                 Msg.info(this, "Registered " + promptSpecs.size() + " MCP prompts");
             }
-
         } catch (Exception e) {
             Msg.warn(this, "Failed to register MCP prompts: " + e.getMessage(), e);
         }
@@ -321,8 +340,7 @@ public class GhidrAssistMCPServer {
      * Register MCP resources with the server builders.
      */
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    private void registerResources(McpServer.SyncSpecification serverBuilder,
-                                   GhidrAssistMCPBackend ghidraBackend) {
+    private void registerResources(McpServer.SyncSpecification serverBuilder, GhidrAssistMCPBackend ghidraBackend) {
         try {
             List<McpResource> resources = ghidraBackend.getAvailableResources();
             java.util.List<McpServerFeatures.SyncResourceSpecification> resourceSpecs = new java.util.ArrayList<>();
@@ -337,27 +355,32 @@ public class GhidrAssistMCPServer {
                     .build();
 
                 // Create handler for reading the resource
-                BiFunction<McpSyncServerExchange, McpSchema.ReadResourceRequest, McpSchema.ReadResourceResult> readHandler =
-                    (exchange, request) -> {
-                        String uri = request.uri();
-                        String content = ghidraBackend.readResource(uri);
+                BiFunction<
+                    McpSyncServerExchange,
+                    McpSchema.ReadResourceRequest,
+                    McpSchema.ReadResourceResult
+                > readHandler = (exchange, request) -> {
+                    String uri = request.uri();
+                    String content = ghidraBackend.readResource(uri);
 
-                        if (content == null) {
-                            content = "{\"error\": \"Resource not found: " + uri + "\"}";
-                        }
+                    if (content == null) {
+                        content = "{\"error\": \"Resource not found: " + uri + "\"}";
+                    }
 
-                        McpSchema.ResourceContents contents = new McpSchema.TextResourceContents(
-                            uri,
-                            resource.getMimeType(),
-                            content
-                        );
+                    McpSchema.ResourceContents contents = new McpSchema.TextResourceContents(
+                        uri,
+                        resource.getMimeType(),
+                        content
+                    );
 
-                        return new McpSchema.ReadResourceResult(List.of(contents));
-                    };
+                    return new McpSchema.ReadResourceResult(List.of(contents));
+                };
 
                 // Create specification
-                McpServerFeatures.SyncResourceSpecification spec =
-                    new McpServerFeatures.SyncResourceSpecification(mcpResource, readHandler);
+                McpServerFeatures.SyncResourceSpecification spec = new McpServerFeatures.SyncResourceSpecification(
+                    mcpResource,
+                    readHandler
+                );
                 resourceSpecs.add(spec);
                 Msg.info(this, "Prepared resource for registration: " + resource.getName());
             }
@@ -367,7 +390,6 @@ public class GhidrAssistMCPServer {
                 serverBuilder.resources(resourceSpecs);
                 Msg.info(this, "Registered " + resourceSpecs.size() + " MCP resources");
             }
-
         } catch (Exception e) {
             Msg.warn(this, "Failed to register MCP resources: " + e.getMessage(), e);
         }

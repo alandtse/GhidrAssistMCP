@@ -3,18 +3,16 @@
  */
 package ghidrassistmcp;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Interface for the MCP backend that handles tool management and execution.
  * This provides separation between the HTTP transport layer and business logic.
  */
 public interface McpBackend {
-
     /**
      * Register a new MCP tool
      */

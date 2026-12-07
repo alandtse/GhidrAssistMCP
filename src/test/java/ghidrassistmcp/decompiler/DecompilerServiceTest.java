@@ -8,13 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Proxy;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
-
-import org.junit.jupiter.api.Test;
-
 import docking.options.OptionsService;
 import ghidra.GhidraOptions;
 import ghidra.app.decompiler.DecompInterface;
@@ -22,6 +15,11 @@ import ghidra.app.decompiler.DecompileOptions;
 import ghidra.framework.options.ToolOptions;
 import ghidra.framework.plugintool.ServiceProvider;
 import ghidra.program.model.listing.Program;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Test;
 
 class DecompilerServiceTest {
 
@@ -44,7 +42,8 @@ class DecompilerServiceTest {
                 resolvedProgram.set(actualProgram);
                 return options;
             },
-            () -> decompiler);
+            () -> decompiler
+        );
 
         try (DecompilerSession session = service.open(program)) {
             assertSame(decompiler, session.decompiler());
@@ -69,7 +68,8 @@ class DecompilerServiceTest {
                 resolvedProvider.set(provider);
                 return new DecompileOptions();
             },
-            () -> decompiler);
+            () -> decompiler
+        );
 
         try (DecompilerSession ignored = service.open(program)) {
             assertEquals(List.of("setOptions", "openProgram"), decompiler.events);
@@ -84,10 +84,10 @@ class DecompilerServiceTest {
         DecompilerService service = new DecompilerService(
             requestedProgram -> null,
             (provider, requestedProgram) -> new DecompileOptions(),
-            () -> decompiler);
+            () -> decompiler
+        );
 
-        IllegalStateException error = assertThrows(IllegalStateException.class,
-            () -> service.open(program));
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> service.open(program));
 
         assertTrue(error.getMessage().contains("rejected its options"));
         assertEquals(List.of("setOptions"), decompiler.events);
@@ -102,10 +102,10 @@ class DecompilerServiceTest {
         DecompilerService service = new DecompilerService(
             requestedProgram -> null,
             (provider, requestedProgram) -> new DecompileOptions(),
-            () -> decompiler);
+            () -> decompiler
+        );
 
-        IllegalStateException error = assertThrows(IllegalStateException.class,
-            () -> service.open(program));
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> service.open(program));
 
         assertTrue(error.getMessage().contains("broken"));
         assertTrue(error.getMessage().contains("native startup failed"));
@@ -129,8 +129,7 @@ class DecompilerServiceTest {
         ToolOptions browserOptions = new ToolOptions(GhidraOptions.CATEGORY_BROWSER_FIELDS);
         decompilerOptions.setBoolean("Display.Casts", true);
         OptionsService optionsService = optionsService(decompilerOptions, browserOptions);
-        DecompilerService service = new DecompilerService(
-            requestedProgram -> serviceProvider(optionsService));
+        DecompilerService service = new DecompilerService(requestedProgram -> serviceProvider(optionsService));
         Program program = program("test", false);
 
         String before = service.getOptionsFingerprint(program);
@@ -144,49 +143,61 @@ class DecompilerServiceTest {
     @Test
     void rejectsClosedProgramsBeforeAllocatingDecompiler() {
         Program program = program("closed", true);
-        DecompilerService service = new DecompilerService(requestedProgram -> null,
+        DecompilerService service = new DecompilerService(
+            requestedProgram -> null,
             (provider, requestedProgram) -> new DecompileOptions(),
             () -> {
                 throw new AssertionError("Decompiler must not be allocated");
-            });
+            }
+        );
 
         assertThrows(IllegalStateException.class, () -> service.open(program));
     }
 
     private static Program program(String name, boolean closed) {
-        return (Program) Proxy.newProxyInstance(Program.class.getClassLoader(),
-            new Class<?>[] { Program.class }, (proxy, method, args) -> switch (method.getName()) {
-                case "getName" -> name;
-                case "isClosed" -> closed;
-                case "equals" -> proxy == args[0];
-                case "hashCode" -> System.identityHashCode(proxy);
-                case "toString" -> "FakeProgram[" + name + "]";
-                default -> throw new UnsupportedOperationException(method.getName());
-            });
+        return (Program) Proxy.newProxyInstance(
+            Program.class.getClassLoader(),
+            new Class<?>[] { Program.class },
+            (proxy, method, args) ->
+                switch (method.getName()) {
+                    case "getName" -> name;
+                    case "isClosed" -> closed;
+                    case "equals" -> proxy == args[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "toString" -> "FakeProgram[" + name + "]";
+                    default -> throw new UnsupportedOperationException(method.getName());
+                }
+        );
     }
 
     private static ServiceProvider serviceProvider(OptionsService optionsService) {
-        return (ServiceProvider) Proxy.newProxyInstance(ServiceProvider.class.getClassLoader(),
-            new Class<?>[] { ServiceProvider.class }, (proxy, method, args) -> {
+        return (ServiceProvider) Proxy.newProxyInstance(
+            ServiceProvider.class.getClassLoader(),
+            new Class<?>[] { ServiceProvider.class },
+            (proxy, method, args) -> {
                 if (method.getName().equals("getService") && args[0] == OptionsService.class) {
                     return optionsService;
                 }
                 return null;
-            });
+            }
+        );
     }
 
-    private static OptionsService optionsService(ToolOptions decompilerOptions,
-            ToolOptions browserOptions) {
-        return (OptionsService) Proxy.newProxyInstance(OptionsService.class.getClassLoader(),
-            new Class<?>[] { OptionsService.class }, (proxy, method, args) -> {
+    private static OptionsService optionsService(ToolOptions decompilerOptions, ToolOptions browserOptions) {
+        return (OptionsService) Proxy.newProxyInstance(
+            OptionsService.class.getClassLoader(),
+            new Class<?>[] { OptionsService.class },
+            (proxy, method, args) -> {
                 if (!method.getName().equals("getOptions")) {
                     return null;
                 }
                 return "Decompiler".equals(args[0]) ? decompilerOptions : browserOptions;
-            });
+            }
+        );
     }
 
     private static final class FakeDecompiler extends DecompInterface {
+
         private final List<String> events = new ArrayList<>();
         private final boolean setOptionsResult;
         private final boolean openResult;
