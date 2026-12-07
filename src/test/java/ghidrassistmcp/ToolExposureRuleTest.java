@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 class ToolExposureRuleTest {
+
     @Test
     void agenticModeExposesOnlyEnabledCoreTools() {
         assertTrue(GhidrAssistMCPBackend.isExposed("eval_python", true, true));
@@ -29,12 +30,24 @@ class ToolExposureRuleTest {
         GhidrAssistMCPBackend backend = new GhidrAssistMCPBackend();
         try {
             backend.setAgenticMode(true);
-            var listed = backend.getAvailableTools().stream()
-                .map(io.modelcontextprotocol.spec.McpSchema.Tool::name).toList();
-            backend.getAllTools().forEach(tool -> assertEquals(
-                GhidrAssistMCPBackend.isExposed(tool.name(),
-                    backend.getToolEnabledStates().getOrDefault(tool.name(), true), true),
-                listed.contains(tool.name()), tool.name()));
+            var listed = backend
+                .getAvailableTools()
+                .stream()
+                .map(io.modelcontextprotocol.spec.McpSchema.Tool::name)
+                .toList();
+            backend
+                .getAllTools()
+                .forEach(tool ->
+                    assertEquals(
+                        GhidrAssistMCPBackend.isExposed(
+                            tool.name(),
+                            backend.getToolEnabledStates().getOrDefault(tool.name(), true),
+                            true
+                        ),
+                        listed.contains(tool.name()),
+                        tool.name()
+                    )
+                );
         } finally {
             backend.shutdown();
         }
