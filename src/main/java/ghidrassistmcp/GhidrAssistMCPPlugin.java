@@ -1,5 +1,5 @@
-/* 
- * 
+/*
+ *
  */
 package ghidrassistmcp;
 
@@ -43,12 +43,12 @@ public class GhidrAssistMCPPlugin extends ProgramPlugin {
 
 	/**
 	 * Plugin constructor.
-	 * 
+	 *
 	 * @param tool The plugin tool that this plugin is added to.
 	 */
 	public GhidrAssistMCPPlugin(PluginTool tool) {
 		super(tool);
-		
+
 		// Create the UI provider but don't register it yet
 		provider = new GhidrAssistMCPProvider(tool, this);
 	}
@@ -95,7 +95,7 @@ public class GhidrAssistMCPPlugin extends ProgramPlugin {
 			manager.setActivePlugin(this);
 		}
 	}
-	
+
 	/**
 	 * Apply new configuration from the UI.
 	 * Delegates to the singleton manager which handles server restart if needed.
@@ -105,7 +105,7 @@ public class GhidrAssistMCPPlugin extends ProgramPlugin {
 			manager.applyConfiguration(host, port, enabled, asyncEnabled, toolStates);
 		}
 	}
-	
+
 	@Override
 	protected void programActivated(Program program) {
 		super.programActivated(program);
@@ -124,7 +124,7 @@ public class GhidrAssistMCPPlugin extends ProgramPlugin {
 			provider.logSession("Program activated: " + program.getName());
 		}
 	}
-	
+
 	@Override
 	protected void locationChanged(ProgramLocation loc) {
 		super.locationChanged(loc);
@@ -139,7 +139,7 @@ public class GhidrAssistMCPPlugin extends ProgramPlugin {
 			provider.logMessage("Location changed to: " + loc.getAddress());
 		}
 	}
-	
+
 	@Override
 	protected void programDeactivated(Program program) {
 		super.programDeactivated(program);
@@ -151,7 +151,7 @@ public class GhidrAssistMCPPlugin extends ProgramPlugin {
 			provider.logSession("Program deactivated: " + (program != null ? program.getName() : "null"));
 		}
 	}
-	
+
 	@Override
 	protected void dispose() {
 		if (provider != null) {
@@ -173,7 +173,7 @@ public class GhidrAssistMCPPlugin extends ProgramPlugin {
 
 		super.dispose();
 	}
-	
+
 	/**
 	 * Get the MCP backend for tool management.
 	 * Returns the shared backend from the singleton manager.
@@ -204,7 +204,7 @@ public class GhidrAssistMCPPlugin extends ProgramPlugin {
 	public boolean isServerEnabled() {
 		return manager != null ? manager.isServerEnabled() : false;
 	}
-	
+
 	/**
 	 * Get the current program using ProgramManager service for accurate tracking.
 	 * This method properly handles multi-program scenarios.

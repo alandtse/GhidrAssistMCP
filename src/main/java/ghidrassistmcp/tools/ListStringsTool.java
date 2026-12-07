@@ -1,5 +1,5 @@
-/* 
- * 
+/*
+ *
  */
 package ghidrassistmcp.tools;
 
@@ -26,15 +26,15 @@ public class ListStringsTool implements McpTool {
     public String getName() {
         return "get_strings";
     }
-    
+
     @Override
     public String getDescription() {
         return "List string data found in the program, with optional filtering";
     }
-    
+
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object", 
+        return new McpSchema.JsonSchema("object",
             Map.of(
                 "offset", new McpSchema.JsonSchema("integer", null, null, null, null, null),
                 "limit", new McpSchema.JsonSchema("integer", null, null, null, null, null),
@@ -43,7 +43,7 @@ public class ListStringsTool implements McpTool {
             ),
             List.of(), null, null, null);
     }
-    
+
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
@@ -51,13 +51,13 @@ public class ListStringsTool implements McpTool {
                 .addTextContent("No program currently loaded")
                 .build();
         }
-        
+
         // Parse optional parameters
         int offset = 0;
         int limit = 100; // Default limit
         int minLength = 4; // Default minimum string length
         String filter = null;
-        
+
         if (arguments.get("offset") instanceof Number) {
             offset = ((Number) arguments.get("offset")).intValue();
         }
@@ -73,27 +73,27 @@ public class ListStringsTool implements McpTool {
                 filter = null;
             }
         }
-        
+
         StringBuilder result = new StringBuilder();
         result.append("Strings in program (min length: ").append(minLength);
         if (filter != null) {
             result.append(", filter: \"").append(filter).append("\"");
         }
         result.append("):\n\n");
-        
+
         DataIterator dataIter = currentProgram.getListing().getDefinedData(true);
-        
+
         int count = 0;
         int totalCount = 0;
-        
+
         while (dataIter.hasNext()) {
             Data data = dataIter.next();
-            
+
             // Check if this is string data
             if (data.hasStringValue()) {
                 String stringValue = data.getDefaultValueRepresentation();
                 String stringText = extractStringText(stringValue);
-                
+
                 // Apply minimum length filter
                 if (stringText != null && stringText.length() >= minLength) {
                     // Apply optional contains filter (applies before offset/limit)
@@ -102,12 +102,12 @@ public class ListStringsTool implements McpTool {
                     }
 
                     totalCount++;
-                    
+
                     // Apply offset
                     if (totalCount <= offset) {
                         continue;
                     }
-                    
+
                     // Apply limit to displayed results only; keep scanning for a true total.
                     if (count < limit) {
                         // Clean up the string representation for display
@@ -126,7 +126,7 @@ public class ListStringsTool implements McpTool {
                 }
             }
         }
-        
+
         if (totalCount == 0) {
             result.append("No strings found in the program with minimum length ").append(minLength).append(".");
         } else {
@@ -135,7 +135,7 @@ public class ListStringsTool implements McpTool {
                 result.append(" (offset: ").append(offset).append(")");
             }
         }
-        
+
         return McpSchema.CallToolResult.builder()
             .addTextContent(result.toString())
             .build();

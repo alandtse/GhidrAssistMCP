@@ -1,5 +1,5 @@
-/* 
- * 
+/*
+ *
  */
 package ghidrassistmcp.tools;
 
@@ -24,19 +24,19 @@ public class GetFunctionInfoTool implements McpTool {
     public String getName() {
         return "analyze_function";
     }
-    
+
     @Override
     public String getDescription() {
         return "Get detailed information about a specific function";
     }
-    
+
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object", 
+        return new McpSchema.JsonSchema("object",
             Map.of("function_name", new McpSchema.JsonSchema("string", null, null, null, null, null)),
             List.of("function_name"), null, null, null);
     }
-    
+
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
@@ -44,20 +44,20 @@ public class GetFunctionInfoTool implements McpTool {
                 .addTextContent("No program currently loaded")
                 .build();
         }
-        
+
         String functionName = (String) arguments.get("function_name");
         if (functionName == null) {
             return McpSchema.CallToolResult.builder()
                 .addTextContent("Function name is required")
                 .build();
         }
-        
+
         String info = getFunctionInfo(currentProgram, functionName);
         return McpSchema.CallToolResult.builder()
             .addTextContent(info)
             .build();
     }
-    
+
     private String getFunctionInfo(Program program, String functionName) {
         var function = FunctionLookup.findByName(program, functionName);
         if (function == null) {
