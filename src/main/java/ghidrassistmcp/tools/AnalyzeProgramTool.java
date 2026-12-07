@@ -3,6 +3,7 @@ package ghidrassistmcp.tools;
 import ghidra.program.model.address.AddressSet;
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
+import ghidra.util.exception.CancelledException;
 import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.McpTool;
@@ -16,6 +17,11 @@ import java.util.Map;
 public class AnalyzeProgramTool implements McpTool {
 
     @Override
+    public boolean supportsRequestMonitoring() {
+        return true;
+    }
+
+    @Override
     public String getName() {
         return "analyze_program";
     }
@@ -27,6 +33,11 @@ public class AnalyzeProgramTool implements McpTool {
             "Supports full re-analysis, pending-changes analysis, optional address range restriction, " +
             "and per-call analysis option overrides."
         );
+    }
+
+    @Override
+    public boolean requiresProgramContext(Map<String, Object> arguments) {
+        return !"all_open".equalsIgnoreCase((String) arguments.get("scope"));
     }
 
     @Override
@@ -68,6 +79,17 @@ public class AnalyzeProgramTool implements McpTool {
                         List.of("current", "all_open"),
                         "default",
                         "current"
+                    )
+                ),
+                Map.entry(
+                    "background",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "default",
+                        false,
+                        "description",
+                        "Return a pollable task immediately when asynchronous jobs are enabled"
                     )
                 ),
                 Map.entry(
@@ -150,9 +172,32 @@ public class AnalyzeProgramTool implements McpTool {
     ) {
         List<Program> programs = resolvePrograms(arguments, currentProgram, backend);
         if (programs.isEmpty()) {
-            return textResult("No program currently loaded.");
+            return errorResult("No program currently loaded.");
         }
 
+        Object consumer = new Object();
+        List<Program> retained = new ArrayList<>();
+        try {
+            for (Program program : programs) {
+                if (!program.addConsumer(consumer)) {
+                    return errorResult("Program is already closed: " + program.getName());
+                }
+                retained.add(program);
+            }
+            return analyzeRetainedPrograms(arguments, programs, backend, task);
+        } finally {
+            for (Program program : retained) {
+                program.release(consumer);
+            }
+        }
+    }
+
+    private McpSchema.CallToolResult analyzeRetainedPrograms(
+        Map<String, Object> arguments,
+        List<Program> programs,
+        GhidrAssistMCPBackend backend,
+        McpTask task
+    ) {
         String mode = (String) arguments.get("mode");
         Map<String, Object> options = AnalysisUtils.objectMap(arguments.get("options"));
         String startAddress = (String) arguments.get("start_address");
@@ -162,22 +207,35 @@ public class AnalyzeProgramTool implements McpTool {
             programs.size() > 1 &&
             ((startAddress != null && !startAddress.isBlank()) || (endAddress != null && !endAddress.isBlank()))
         ) {
-            return textResult("Address range analysis is only supported for a single target program.");
+            return errorResult("Address range analysis is only supported for a single target program.");
         }
 
         StringBuilder sb = new StringBuilder();
         sb.append("Auto Analysis Results\n\n");
+        boolean failed = false;
         int total = programs.size();
         for (int i = 0; i < total; i++) {
+            if (
+                Thread.currentThread().isInterrupted() || (task != null && task.getStatus() == McpTask.Status.CANCELLED)
+            ) {
+                return errorResult(sb + "Analysis cancelled.");
+            }
             Program program = programs.get(i);
             TaskMonitor monitor = monitorForProgram(task, program, i, total);
             try {
                 publishProgramProgress(task, program, i, total, "Preparing");
                 AddressSet range = AnalysisUtils.parseRange(program, startAddress, endAddress);
-                sb.append(AnalysisUtils.runAnalysis(program, mode, range, options, monitor));
+                String outcome = AnalysisUtils.runAnalysis(program, mode, range, options, monitor);
+                failed |=
+                    outcome.startsWith("Analysis option errors:") ||
+                    outcome.startsWith("mode 'changes' cannot be restricted");
+                sb.append(outcome);
                 sb.append("\n\n");
                 publishProgramProgress(task, program, i, total, "Completed");
+            } catch (CancelledException e) {
+                return errorResult(sb + "Analysis cancelled for " + program.getName());
             } catch (Exception e) {
+                failed = true;
                 Msg.error(this, "Analysis failed for " + program.getName(), e);
                 sb.append("Analysis failed for ")
                     .append(program.getName())
@@ -190,7 +248,7 @@ public class AnalyzeProgramTool implements McpTool {
         if (backend != null) {
             backend.clearCache();
         }
-        return textResult(sb.toString().trim());
+        return McpSchema.CallToolResult.builder().addTextContent(sb.toString().trim()).isError(failed).build();
     }
 
     private TaskMonitor monitorForProgram(McpTask task, Program program, int index, int total) {
@@ -239,6 +297,10 @@ public class AnalyzeProgramTool implements McpTool {
             result.add(currentProgram);
         }
         return result;
+    }
+
+    private McpSchema.CallToolResult errorResult(String message) {
+        return McpSchema.CallToolResult.builder().addTextContent(message).isError(true).build();
     }
 
     private McpSchema.CallToolResult textResult(String message) {

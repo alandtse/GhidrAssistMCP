@@ -2,6 +2,11 @@ import ghidra.app.decompiler.DecompInterface as DecompInterface
 import ghidra.util.task.TaskMonitor as TaskMonitor
 import ghidra.program.model.listing.CommentType as CommentType
 import ghidra.program.model.symbol.SourceType as SourceType
+import ghidra.program.model.address.Address as _Address
+try:
+    _INT_TYPES = (int, long)  # Jython 2.7: values above 2^31 are long
+except NameError:
+    _INT_TYPES = (int,)
 try:
     from ghidra.feature.vt.api.main import VTSession, VTMatchInfo
 except: pass
@@ -92,7 +97,7 @@ class GhidraHelpers:
         except: pass
     def get_vt_sessions(self):
         '''Return all open VTSessions: GUI-opened (found across all running Ghidra tools) plus
-        any opened headlessly via open_program's 'open_vt' action (no human needed to have
+        any opened headlessly via the open_vt_session tool (no human needed to have
         opened the Version Tracking GUI tool on them). Ghidra caches one DomainObject instance
         per DomainFile, so a session open both ways is still the same object — identity dedup
         (id()) is sufficient, no path-based matching needed.'''
@@ -125,7 +130,7 @@ class GhidraHelpers:
                                 seen.add(id(sess)); sessions.append(sess)
                         except: pass
             except: pass
-        # Headlessly-opened sessions (open_program action 'open_vt') last, so GUI sessions
+        # Headlessly-opened sessions (open_vt_session tool) last, so GUI sessions
         # keep index priority — get_vt_session(0) stays stable for existing callers.
         try:
             from ghidrassistmcp import VtSessionRegistry
@@ -153,8 +158,14 @@ class GhidraHelpers:
         except: pass
         return False
     def get_addr(self, s):
-        '''Convert a string or address object to a Ghidra Address object.'''
+        '''Convert an int (any size), hex string, Address, or code unit/function to an Address.'''
+        if isinstance(s, _Address): return s
+        if hasattr(s, 'getEntryPoint'): return s.getEntryPoint()
         if hasattr(s, 'getAddress'): return s.getAddress()
+        if isinstance(s, _INT_TYPES) and not isinstance(s, bool):
+            # AddressSpace.getAddress(long) — passing the int through FlatProgramAPI.toAddr
+            # picks its int overload and overflows above 2^31; str(int) would be read as hex.
+            return currentProgram.getAddressFactory().getDefaultAddressSpace().getAddress(s)
         return currentProgram.getAddressFactory().getAddress(str(s))
     def get_func(self, id):
         '''Retrieve a Ghidra Function object by its static address, hex address string, or function name.'''
@@ -180,6 +191,34 @@ class GhidraHelpers:
         '''Return a list of source address strings that reference the given target address.'''
         rm = currentProgram.getReferenceManager()
         return [r.getFromAddress().toString() for r in rm.getReferencesTo(self.get_addr(addr))]
+    def callers(self, id):
+        '''Call sites of a function (address, hex string, name, or Function), as
+        [(caller_entry, caller_name, call_site)] strings sorted by call site. caller_entry
+        and caller_name are None when the call site is outside any defined function.'''
+        f = id if hasattr(id, 'getEntryPoint') else self.get_func(id)
+        target = f.getEntryPoint() if f else self.get_addr(id)
+        fm = currentProgram.getFunctionManager()
+        out = []
+        for r in currentProgram.getReferenceManager().getReferencesTo(target):
+            if not r.getReferenceType().isCall(): continue
+            site = r.getFromAddress()
+            c = fm.getFunctionContaining(site)
+            out.append((str(c.getEntryPoint()) if c else None, c.getName(True) if c else None, str(site)))
+        return sorted(out, key=lambda t: t[2])
+    def callees(self, id):
+        '''Calls made by a function (address, hex string, name, or Function), as
+        [(callee_entry, callee_name, call_site)] strings in body order. callee_name is None
+        for a call target with no defined function (e.g. an unresolved pointer).'''
+        f = id if hasattr(id, 'getEntryPoint') else self.get_func(id)
+        if not f: return []
+        fm = currentProgram.getFunctionManager()
+        out = []
+        for ins in currentProgram.getListing().getInstructions(f.getBody(), True):
+            for r in ins.getReferencesFrom():
+                if not r.getReferenceType().isCall(): continue
+                g = fm.getFunctionAt(r.getToAddress())
+                out.append((str(r.getToAddress()), g.getName(True) if g else None, str(ins.getAddress())))
+        return out
     def set_comment(self, addr, text, type='eol'):
         '''Set a comment of the specified type (eol, pre, post, plate) at the target address.'''
         ct = {'eol': CommentType.EOL, 'pre': CommentType.PRE, 'post': CommentType.POST, 'plate': CommentType.PLATE}.get(type, CommentType.EOL)
@@ -272,6 +311,18 @@ class GhidraHelpers:
             except Exception as e: result.append({'error': str(e)})
         return result
 ghidra = GhidraHelpers()
+
+try:
+    _flat_toAddr = toAddr
+except NameError:
+    _flat_toAddr = None
+
+def toAddr(x):
+    '''FlatProgramAPI.toAddr that also accepts ints above 2^31. Given a Python int, the
+    script API picks toAddr(int) and fails with "Cannot convert value to Java int".'''
+    if _flat_toAddr is None or (isinstance(x, _INT_TYPES) and not isinstance(x, bool)):
+        return ghidra.get_addr(x)
+    return _flat_toAddr(x)
 
 class DebuggerHelpers:
     '''Debugger access. Call dbg.status() first to confirm a session is active.

@@ -7,6 +7,8 @@ import io.modelcontextprotocol.spec.McpSchema;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Represents an asynchronous MCP task with its state and result.
@@ -27,11 +29,15 @@ public class McpTask {
         // becomes saturated and the watchdog force-cancels it
     }
 
+    /** Progress message for a plain cancellation, as opposed to a watchdog auto-cancel. */
+    public static final String DEFAULT_CANCEL_REASON = "Cancelled";
+
     private final String taskId;
     private final String toolName;
     private final Map<String, Object> arguments;
     private final McpProgramContext programContext;
     private final Instant createdAt;
+    private final CountDownLatch completion = new CountDownLatch(1);
     private volatile Status status;
     private volatile Instant startedAt;
     private volatile Instant completedAt;
@@ -54,7 +60,10 @@ public class McpTask {
     public McpTask(String toolName, Map<String, Object> arguments, McpProgramContext programContext) {
         this.taskId = UUID.randomUUID().toString();
         this.toolName = toolName;
-        this.arguments = arguments;
+        this.arguments =
+            arguments == null
+                ? Map.of()
+                : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(arguments));
         this.programContext = programContext != null ? programContext : McpProgramContext.empty();
         this.createdAt = Instant.now();
         this.status = Status.PENDING;
@@ -150,11 +159,23 @@ public class McpTask {
      */
     public synchronized void markCompleted(McpSchema.CallToolResult taskResult) {
         if (this.status == Status.RUNNING || this.status == Status.PENDING || this.status == Status.TIMED_OUT) {
-            this.status = Status.COMPLETED;
+            boolean failed = Boolean.TRUE.equals(taskResult.isError());
+            if (failed) {
+                this.errorMessage = taskResult
+                    .content()
+                    .stream()
+                    .filter(McpSchema.TextContent.class::isInstance)
+                    .map(McpSchema.TextContent.class::cast)
+                    .map(McpSchema.TextContent::text)
+                    .findFirst()
+                    .orElse("Tool execution failed");
+            }
             this.completedAt = Instant.now();
             this.result = taskResult;
             this.progressPercent = 100;
-            this.progressMessage = "Completed";
+            this.progressMessage = failed ? "Failed: " + errorMessage : "Completed";
+            this.status = failed ? Status.FAILED : Status.COMPLETED;
+            completion.countDown();
         }
     }
 
@@ -163,10 +184,11 @@ public class McpTask {
      */
     public synchronized void markFailed(String taskErrorMessage) {
         if (this.status == Status.RUNNING || this.status == Status.PENDING || this.status == Status.TIMED_OUT) {
-            this.status = Status.FAILED;
             this.completedAt = Instant.now();
             this.errorMessage = taskErrorMessage;
             this.progressMessage = "Failed: " + taskErrorMessage;
+            this.status = Status.FAILED;
+            completion.countDown();
         }
     }
 
@@ -174,7 +196,7 @@ public class McpTask {
      * Mark task as cancelled
      */
     public synchronized void markCancelled() {
-        markCancelled("Cancelled");
+        markCancelled(DEFAULT_CANCEL_REASON);
     }
 
     /**
@@ -182,10 +204,27 @@ public class McpTask {
      */
     public synchronized void markCancelled(String reason) {
         if (this.status == Status.PENDING || this.status == Status.RUNNING || this.status == Status.TIMED_OUT) {
-            this.status = Status.CANCELLED;
             this.completedAt = Instant.now();
             this.progressMessage = reason;
+            this.status = Status.CANCELLED;
+            completion.countDown();
         }
+    }
+
+    /** Observe completion without cancelling or otherwise changing the running task. */
+    public boolean awaitCompletion(long timeoutMillis) throws InterruptedException {
+        return completion.await(timeoutMillis, TimeUnit.MILLISECONDS);
+    }
+
+    /** Compact handle shared by submission and nonterminal status polling. */
+    public McpSchema.CallToolResult toPendingResult() {
+        String taskStatus = status.name().toLowerCase(java.util.Locale.ROOT);
+        return McpSchema.CallToolResult.builder()
+            .addTextContent("task_id=" + taskId + " status=" + taskStatus)
+            .structuredContent(
+                Map.of("task_id", taskId, "tool", toolName, "status", taskStatus, "poll_interval_ms", 1000)
+            )
+            .build();
     }
 
     /**

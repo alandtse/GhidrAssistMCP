@@ -139,7 +139,8 @@ public class EvalPythonTool implements McpTool {
     public String getDescription() {
         return (
             "Execute Python in Ghidra's context. Requires pyghidra (Python 3) or falls back to Jython 2.7. " +
-            "Async by default: returns a task_id; poll get_task_status. Pass {\"sync\": true} for inline " +
+            "Async by default: returns a task_id; call get_task_status with {\"wait_seconds\": N} (up to 60) " +
+            "to block until it finishes instead of polling. Pass {\"sync\": true} for inline " +
             "result on quick scripts (<2s) — skips the poll round-trip.\n\n" +
             "TIMEOUT: default " +
             getDefaultTimeoutSeconds() +
@@ -165,11 +166,15 @@ public class EvalPythonTool implements McpTool {
             "data you expected to change) rather than trusting the script's own printed output alone. For " +
             "large write workloads, prefer many SMALL calls (each completing in well under a minute) over one " +
             "large one, so an interruption loses at most one small batch instead of the whole run.\n\n" +
+            "SAVING: do not save from inside the script — the outer transaction holds the program lock " +
+            "(\"Unable to lock due to active transaction\"). Call the save_program tool after the eval returns.\n\n" +
             "Globals: currentProgram, currentAddress, monitor, state. Symbol search: prefer " +
             "currentProgram.getSymbolTable().getSymbols('name') or getFunctionManager().getFunctions(True); " +
             "AVOID getSymbolIterator() (unbounded, can stall).\n\n" +
+            "Addresses: toAddr and ghidra.get_addr accept ints (any size), hex strings, or Address objects.\n\n" +
             "Three injected helper objects (use dir(x) or help(x.method) for per-method docs):\n" +
-            "  ghidra.* — static analysis: decompile, get_func, get_refs_to, set_comment, read_bytes. " +
+            "  ghidra.* — static analysis: decompile (prefer it to building a DecompInterface; it opens " +
+            "and disposes one per call), get_func, callers/callees, get_refs_to, set_comment, read_bytes. " +
             "Structs: struct_summary(name) and struct_fields(name) for compact output; " +
             "find_struct(name) returns the raw DataType (large — stringifying dumps every field). " +
             "VT helpers: get_vt_sessions, get_vt_matches, find_addr_in_version, accept_vt_match.\n" +
@@ -207,7 +212,8 @@ public class EvalPythonTool implements McpTool {
             "address — translated automatically. Use reng.to_rt/to_static for explicit conversion.\n" +
             "dbg.read_memory returning all zeros usually means cold page not yet captured —\n" +
             "call dbg.refresh_memory(addr, len) first.\n\n" +
-            "Companion MCP tools: `scripts` (Script Manager), `open_program` (list/open project programs), `import_file`. " +
+            "Companion MCP tools: `save_program`, `list_project_files`/`open_program` (list/open project " +
+            "programs), `open_vt_session`/`close_vt_session`, and `list_scripts`/`run_script` when enabled. " +
             "Debugger session management is all in dbg.* (attach/status/list_sessions/detach)."
         );
     }

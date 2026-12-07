@@ -92,12 +92,18 @@ public class CommentsTool implements McpTool {
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
+            return McpSchema.CallToolResult.builder()
+                .isError(true)
+                .addTextContent("No program currently loaded")
+                .build();
         }
 
         String action = (String) arguments.get("action");
         if (action == null || action.isEmpty()) {
-            return McpSchema.CallToolResult.builder().addTextContent("action parameter is required").build();
+            return McpSchema.CallToolResult.builder()
+                .isError(true)
+                .addTextContent("action parameter is required")
+                .build();
         }
 
         switch (action.toLowerCase()) {
@@ -111,6 +117,7 @@ public class CommentsTool implements McpTool {
                 return executeRemove(arguments, currentProgram);
             default:
                 return McpSchema.CallToolResult.builder()
+                    .isError(true)
                     .addTextContent("Invalid action: " + action + ". Use 'get', 'set', 'list', or 'remove'")
                     .build();
         }
@@ -125,6 +132,7 @@ public class CommentsTool implements McpTool {
             Function function = findFunctionByName(program, functionName);
             if (function == null) {
                 return McpSchema.CallToolResult.builder()
+                    .isError(true)
                     .addTextContent("Function not found: " + functionName)
                     .build();
             }
@@ -138,12 +146,14 @@ public class CommentsTool implements McpTool {
             Address address = parseAddress(program, addressStr);
             if (address == null) {
                 return McpSchema.CallToolResult.builder()
+                    .isError(true)
                     .addTextContent("Invalid address: " + addressStr)
                     .build();
             }
             CodeUnit codeUnit = program.getListing().getCodeUnitAt(address);
             if (codeUnit == null) {
                 return McpSchema.CallToolResult.builder()
+                    .isError(true)
                     .addTextContent("No code unit at address: " + addressStr)
                     .build();
             }
@@ -155,6 +165,7 @@ public class CommentsTool implements McpTool {
         }
 
         return McpSchema.CallToolResult.builder()
+            .isError(true)
             .addTextContent("Either 'address' or 'function_name' is required for get")
             .build();
     }
@@ -162,7 +173,10 @@ public class CommentsTool implements McpTool {
     private McpSchema.CallToolResult executeSet(Map<String, Object> arguments, Program program) {
         String comment = (String) arguments.get("comment");
         if (comment == null) {
-            return McpSchema.CallToolResult.builder().addTextContent("comment parameter is required for set").build();
+            return McpSchema.CallToolResult.builder()
+                .isError(true)
+                .addTextContent("comment parameter is required for set")
+                .build();
         }
 
         String functionName = (String) arguments.get("function_name");
@@ -172,6 +186,7 @@ public class CommentsTool implements McpTool {
             Function function = findFunctionByName(program, functionName);
             if (function == null) {
                 return McpSchema.CallToolResult.builder()
+                    .isError(true)
                     .addTextContent("Function not found: " + functionName)
                     .build();
             }
@@ -185,6 +200,7 @@ public class CommentsTool implements McpTool {
             } catch (Exception e) {
                 program.endTransaction(txId, false);
                 return McpSchema.CallToolResult.builder()
+                    .isError(true)
                     .addTextContent("Error: " + e.getMessage())
                     .build();
             }
@@ -194,12 +210,14 @@ public class CommentsTool implements McpTool {
             Address address = parseAddress(program, addressStr);
             if (address == null) {
                 return McpSchema.CallToolResult.builder()
+                    .isError(true)
                     .addTextContent("Invalid address: " + addressStr)
                     .build();
             }
             CodeUnit codeUnit = program.getListing().getCodeUnitAt(address);
             if (codeUnit == null) {
                 return McpSchema.CallToolResult.builder()
+                    .isError(true)
                     .addTextContent("No code unit at address: " + addressStr)
                     .build();
             }
@@ -216,12 +234,14 @@ public class CommentsTool implements McpTool {
             } catch (Exception e) {
                 program.endTransaction(txId, false);
                 return McpSchema.CallToolResult.builder()
+                    .isError(true)
                     .addTextContent("Error: " + e.getMessage())
                     .build();
             }
         }
 
         return McpSchema.CallToolResult.builder()
+            .isError(true)
             .addTextContent("Either 'address' or 'function_name' is required for set")
             .build();
     }
@@ -229,12 +249,16 @@ public class CommentsTool implements McpTool {
     private McpSchema.CallToolResult executeList(Map<String, Object> arguments, Program program) {
         String functionName = (String) arguments.get("function_name");
         if (functionName == null || functionName.isEmpty()) {
-            return McpSchema.CallToolResult.builder().addTextContent("function_name is required for list").build();
+            return McpSchema.CallToolResult.builder()
+                .isError(true)
+                .addTextContent("function_name is required for list")
+                .build();
         }
 
         Function function = findFunctionByName(program, functionName);
         if (function == null) {
             return McpSchema.CallToolResult.builder()
+                .isError(true)
                 .addTextContent("Function not found: " + functionName)
                 .build();
         }
@@ -284,12 +308,16 @@ public class CommentsTool implements McpTool {
     private McpSchema.CallToolResult executeRemove(Map<String, Object> arguments, Program program) {
         String addressStr = (String) arguments.get("address");
         if (addressStr == null || addressStr.isEmpty()) {
-            return McpSchema.CallToolResult.builder().addTextContent("address is required for remove").build();
+            return McpSchema.CallToolResult.builder()
+                .isError(true)
+                .addTextContent("address is required for remove")
+                .build();
         }
 
         Address address = parseAddress(program, addressStr);
         if (address == null) {
             return McpSchema.CallToolResult.builder()
+                .isError(true)
                 .addTextContent("Invalid address: " + addressStr)
                 .build();
         }
@@ -297,6 +325,7 @@ public class CommentsTool implements McpTool {
         CodeUnit codeUnit = program.getListing().getCodeUnitAt(address);
         if (codeUnit == null) {
             return McpSchema.CallToolResult.builder()
+                .isError(true)
                 .addTextContent("No code unit at address: " + addressStr)
                 .build();
         }
@@ -312,6 +341,7 @@ public class CommentsTool implements McpTool {
         } catch (Exception e) {
             program.endTransaction(txId, false);
             return McpSchema.CallToolResult.builder()
+                .isError(true)
                 .addTextContent("Error: " + e.getMessage())
                 .build();
         }
