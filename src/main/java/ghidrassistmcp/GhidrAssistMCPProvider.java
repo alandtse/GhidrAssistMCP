@@ -8,6 +8,7 @@ import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.MouseEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -25,6 +26,7 @@ import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 
 /** Per-window view of the shared application configuration and request log. */
@@ -53,6 +55,22 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
     };
     private static final int COLUMN_CORE = 2;
     private static final int COLUMN_EXPOSED = 3;
+    private static final String AGENTIC_HELP =
+        "<html>Agentic mode lists only a few tools (eval_python, save_program, task, script and<br>" +
+        "program-opening tools) instead of the whole catalog. It is on by default.<br><br>" +
+        "<b>Why:</b> every listed tool puts its name and schema into the client's context on<br>" +
+        "every conversation. A short list leaves room for the actual analysis, and agents<br>" +
+        "cope well with one scripting tool that can reach the full Ghidra API.<br>" +
+        "Hidden tools are not registered, so clients cannot call them.<br><br>" +
+        "<b>Turn it off</b> if your client cannot run scripts, or you want to approve or<br>" +
+        "restrict individual tools (for example read-only analysis).</html>";
+    private static final String CORE_HELP =
+        "Core tools stay available when agentic mode is on. Other tools are hidden then.";
+    private static final String EXPOSED_HELP =
+        "What clients actually see: the tool is Enabled, and is core if agentic mode is on.";
+    private static final String HIDDEN_ROW_HELP =
+        "Hidden by agentic mode, so clients cannot list or call it. Use eval_python for the same " +
+        "analysis, or untick agentic mode to expose it.";
     private final JTable tools = new JTable(tableModel) {
         @Override
         public Component prepareRenderer(TableCellRenderer renderer, int row, int column) {
@@ -60,6 +78,18 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
             boolean exposed = (Boolean) tableModel.getValueAt(convertRowIndexToModel(row), COLUMN_EXPOSED);
             cell.setEnabled(exposed);
             return cell;
+        }
+
+        @Override
+        public String getToolTipText(MouseEvent event) {
+            int row = rowAtPoint(event.getPoint());
+            if (row < 0) {
+                return null;
+            }
+            int model = convertRowIndexToModel(row);
+            boolean hiddenByAgentic =
+                (Boolean) tableModel.getValueAt(model, 0) && !(Boolean) tableModel.getValueAt(model, COLUMN_EXPOSED);
+            return hiddenByAgentic ? HIDDEN_ROW_HELP : null;
         }
     };
     private final JLabel exposureSummary = new JLabel();
@@ -99,9 +129,20 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
                 updateExposure();
             }
         });
-        agentic.setToolTipText(
-            "Expose only eval_python, save_program, task, script, and program-opening tools to " +
-                "save client tokens; other tools are hidden and cannot be called."
+        agentic.setToolTipText(AGENTIC_HELP);
+        exposureSummary.setToolTipText(AGENTIC_HELP);
+        tools.setTableHeader(
+            new JTableHeader(tools.getColumnModel()) {
+                @Override
+                public String getToolTipText(MouseEvent event) {
+                    int column = columnAtPoint(event.getPoint());
+                    if (column < 0) {
+                        return null;
+                    }
+                    int model = tools.convertColumnIndexToModel(column);
+                    return model == COLUMN_CORE ? CORE_HELP : model == COLUMN_EXPOSED ? EXPOSED_HELP : null;
+                }
+            }
         );
         configuration.add(settings, BorderLayout.NORTH);
         tools.getColumnModel().getColumn(0).setMaxWidth(65);
