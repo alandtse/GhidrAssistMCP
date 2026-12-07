@@ -1,0 +1,20 @@
+ci:
+  autofix_commit_msg: "style: apply pre-commit fixes"
+  autoupdate_commit_msg: "build: update pre-commit hooks"
+  autoupdate_schedule: quarterly
+
+exclude: '^(gradlew\.bat|compile_output\.txt|.*\.(jar|png))$'
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-xml
+      - id: check-added-large-files
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
