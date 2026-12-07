@@ -264,12 +264,7 @@ public class GhidrAssistMCPBackend implements McpBackend {
         List<McpSchema.Tool> toolList = new ArrayList<>();
         for (McpTool tool : tools.values()) {
             String toolName = tool.getName();
-            // In agentic mode, only show core tools to save tokens
-            if (agenticMode && !CORE_TOOLS.contains(toolName)) {
-                continue;
-            }
-            // Only include enabled tools in any mode
-            if (toolEnabledStates.getOrDefault(toolName, true)) {
+            if (isExposed(toolName, toolEnabledStates.getOrDefault(toolName, true), agenticMode)) {
                 // Augment the schema with program_name parameter for multi-program support
                 McpSchema.JsonSchema augmentedSchema = getToolInputSchema(tool);
 
@@ -1145,6 +1140,16 @@ public class GhidrAssistMCPBackend implements McpBackend {
 
     public boolean isAgenticMode() {
         return agenticMode;
+    }
+
+    /** Whether the tool belongs to the set agentic mode keeps visible. */
+    public static boolean isCoreTool(String toolName) {
+        return CORE_TOOLS.contains(toolName);
+    }
+
+    /** Whether a client lists the tool: enabled, and a core tool when agentic mode is on. */
+    public static boolean isExposed(String toolName, boolean enabled, boolean agentic) {
+        return enabled && (!agentic || CORE_TOOLS.contains(toolName));
     }
 
     /**

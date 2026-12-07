@@ -1,6 +1,7 @@
 package ghidrassistmcp;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Font;
@@ -22,6 +23,7 @@ import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableCellRenderer;
 
 import docking.ComponentProvider;
 import ghidra.framework.plugintool.PluginTool;
@@ -37,13 +39,24 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
     private final JCheckBox async = new JCheckBox("Enable async tool execution");
     private final JCheckBox agentic = new JCheckBox("Agentic mode (core tools only)");
     private final DefaultTableModel tableModel = new DefaultTableModel(
-        new String[]{"Enabled", "Tool Name", "Description"}, 0) {
+        new String[]{"Enabled", "Tool Name", "Core", "Exposed", "Description"}, 0) {
         @Override public Class<?> getColumnClass(int column) {
-            return column == 0 ? Boolean.class : String.class;
+            return column == 0 || column == COLUMN_CORE || column == COLUMN_EXPOSED
+                ? Boolean.class : String.class;
         }
         @Override public boolean isCellEditable(int row, int column) { return column == 0; }
     };
-    private final JTable tools = new JTable(tableModel);
+    private static final int COLUMN_CORE = 2;
+    private static final int COLUMN_EXPOSED = 3;
+    private final JTable tools = new JTable(tableModel) {
+        @Override public Component prepareRenderer(TableCellRenderer renderer, int row, int column) {
+            Component cell = super.prepareRenderer(renderer, row, column);
+            boolean exposed = (Boolean) tableModel.getValueAt(convertRowIndexToModel(row), COLUMN_EXPOSED);
+            cell.setEnabled(exposed);
+            return cell;
+        }
+    };
+    private final JLabel exposureSummary = new JLabel();
     private final JTextArea log = new JTextArea(20, 60);
     private volatile boolean detached;
     private final Consumer<String> logListener = snapshot -> SwingUtilities.invokeLater(() -> {
@@ -72,12 +85,21 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
         settings.add(async);
         async.setToolTipText("Long-running tools return a task ID when enabled.");
         settings.add(agentic);
+        settings.add(exposureSummary);
+        agentic.addActionListener(event -> updateExposure());
+        tableModel.addTableModelListener(event -> {
+            if (event.getColumn() == 0) {
+                updateExposure();
+            }
+        });
         agentic.setToolTipText("Expose only eval_python, save_program, task, script, and program-opening tools to " +
             "save client tokens; other tools are hidden and cannot be called.");
         configuration.add(settings, BorderLayout.NORTH);
         tools.getColumnModel().getColumn(0).setMaxWidth(65);
         tools.getColumnModel().getColumn(1).setPreferredWidth(180);
-        tools.getColumnModel().getColumn(2).setPreferredWidth(480);
+        tools.getColumnModel().getColumn(COLUMN_CORE).setMaxWidth(55);
+        tools.getColumnModel().getColumn(COLUMN_EXPOSED).setMaxWidth(70);
+        tools.getColumnModel().getColumn(4).setPreferredWidth(480);
         tools.setAutoCreateRowSorter(true);
         configuration.add(new JScrollPane(tools), BorderLayout.CENTER);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -155,7 +177,25 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
         manager.getBackend().getAllTools().stream()
             .sorted(java.util.Comparator.comparing(tool -> tool.name()))
             .forEach(tool -> tableModel.addRow(new Object[]{
-                states.getOrDefault(tool.name(), false), tool.name(), tool.description()}));
+                states.getOrDefault(tool.name(), false), tool.name(),
+                GhidrAssistMCPBackend.isCoreTool(tool.name()), false, tool.description()}));
+        updateExposure();
+    }
+
+    /** Recomputes the Exposed column and summary from the unsaved checkbox states. */
+    private void updateExposure() {
+        boolean agenticSelected = agentic.isSelected();
+        int exposed = 0;
+        for (int row = 0; row < tableModel.getRowCount(); row++) {
+            boolean visible = GhidrAssistMCPBackend.isExposed((String) tableModel.getValueAt(row, 1),
+                (Boolean) tableModel.getValueAt(row, 0), agenticSelected);
+            exposed += visible ? 1 : 0;
+            if (!Boolean.valueOf(visible).equals(tableModel.getValueAt(row, COLUMN_EXPOSED))) {
+                tableModel.setValueAt(visible, row, COLUMN_EXPOSED);
+            }
+        }
+        exposureSummary.setText(exposed + " of " + tableModel.getRowCount() + " tools exposed to clients");
+        tools.repaint();
     }
 
     public void detach() {
