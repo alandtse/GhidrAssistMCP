@@ -368,6 +368,12 @@ public final class GhidrAssistMCPManager implements McpEventListener {
         }
     }
 
+    /** Persisted on the next {@link #applyConfiguration} store. */
+    public void setAgenticMode(boolean agentic) {
+        backend.setAgenticMode(agentic);
+        Preferences.setProperty(PREFIX + "Agentic Mode", String.valueOf(agentic));
+    }
+
     private void loadSettings() {
         currentHost = Preferences.getProperty(PREFIX + "Server Host", "localhost");
         try {

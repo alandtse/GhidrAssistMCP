@@ -35,6 +35,7 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
     private final JSpinner port = new JSpinner(new SpinnerNumberModel(8080, 1, 65535, 1));
     private final JCheckBox enabled = new JCheckBox("Enable MCP Server");
     private final JCheckBox async = new JCheckBox("Enable async tool execution");
+    private final JCheckBox agentic = new JCheckBox("Agentic mode (core tools only)");
     private final DefaultTableModel tableModel = new DefaultTableModel(
         new String[]{"Enabled", "Tool Name", "Description"}, 0) {
         @Override public Class<?> getColumnClass(int column) {
@@ -62,7 +63,7 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
 
     private void buildComponent() {
         JPanel configuration = new JPanel(new BorderLayout(8, 8));
-        JPanel settings = new JPanel(new GridLayout(3, 2, 8, 8));
+        JPanel settings = new JPanel(new GridLayout(4, 2, 8, 8));
         settings.add(new JLabel("Host:"));
         settings.add(host);
         settings.add(new JLabel("Port:"));
@@ -70,6 +71,9 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
         settings.add(enabled);
         settings.add(async);
         async.setToolTipText("Long-running tools return a task ID when enabled.");
+        settings.add(agentic);
+        agentic.setToolTipText("Expose only eval_python, task, script, and program-opening tools to " +
+            "save client tokens; other tools are hidden and cannot be called.");
         configuration.add(settings, BorderLayout.NORTH);
         tools.getColumnModel().getColumn(0).setMaxWidth(65);
         tools.getColumnModel().getColumn(1).setPreferredWidth(180);
@@ -108,6 +112,7 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
                 (Boolean) tableModel.getValueAt(row, 0));
         }
         try {
+            manager.setAgenticMode(agentic.isSelected());
             manager.applyConfiguration(host.getText().trim(), (Integer) port.getValue(),
                 enabled.isSelected(), async.isSelected(), states);
         } catch (IllegalArgumentException e) {
@@ -132,6 +137,7 @@ public final class GhidrAssistMCPProvider extends ComponentProvider {
             port.setValue(manager.getCurrentPort());
             enabled.setSelected(manager.isServerEnabled());
             async.setSelected(manager.getBackend().isAsyncExecutionEnabled());
+            agentic.setSelected(manager.getBackend().isAgenticMode());
             refreshToolsList();
         });
     }

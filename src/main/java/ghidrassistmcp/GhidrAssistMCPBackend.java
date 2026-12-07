@@ -109,9 +109,9 @@ public class GhidrAssistMCPBackend implements McpBackend {
     private volatile boolean agenticMode = false;
     private static final java.util.Set<String> CORE_TOOLS = java.util.Set.of(
         "list_open_programs", "eval_python", "get_task_status", "list_tasks", "cancel_task",
-        // script manager â€” list/read/write/run Ghidra scripts from MCP
+        // script manager — list/read/write/run Ghidra scripts from MCP
         "list_scripts", "get_script_source", "create_script", "delete_script", "run_script",
-        // list/open project programs and VT sessions â€” bootstrap a session without the GUI
+        // list/open project programs and VT sessions — bootstrap a session without the GUI
         "list_project_files", "open_program", "open_vt_session", "close_vt_session"
     );
     private final List<McpEventListener> eventListeners = new CopyOnWriteArrayList<>();
@@ -183,7 +183,7 @@ public class GhidrAssistMCPBackend implements McpBackend {
         registerTool(new BookmarksTool());           // bookmarks (actions: list/set/remove)
         registerTool(new ClassTool());               // classes
 
-        // Register new tools (Phase 4 â€” feature parity)
+        // Register new tools (Phase 4 — feature parity)
         registerTool(new SearchFunctionsByNameTool());
         registerTool(new GetFunctionStatisticsTool());
         registerTool(new GetFunctionStackLayoutTool());
@@ -1133,7 +1133,7 @@ public class GhidrAssistMCPBackend implements McpBackend {
         return asyncExecutionEnabled;
     }
 
-    /** List only {@link #CORE_TOOLS}; every enabled tool stays callable by name. */
+    /** Expose only {@link #CORE_TOOLS}; the server registers listed tools only, so others cannot be called. */
     public void setAgenticMode(boolean enabled) {
         if (agenticMode != enabled) {
             agenticMode = enabled;
