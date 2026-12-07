@@ -4,11 +4,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
@@ -17,6 +12,10 @@ import ghidra.program.model.symbol.ReferenceIterator;
 import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * MCP tool that gets cross-references to and/or from an address or function.
@@ -36,52 +35,86 @@ public class XrefsTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Get cross-references to/from an address or function (direction: to, from, or both). " +
-               "Supports call graph traversal with depth parameter for function-based queries.";
+        return (
+            "Get cross-references to/from an address or function (direction: to, from, or both). " +
+            "Supports call graph traversal with depth parameter for function-based queries."
+        );
     }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("address", Map.of(
-                    "type", "string",
-                    "description", "Optional: address to find xrefs for (either address or function must be provided)"
-                )),
-                Map.entry("function", Map.of(
-                    "type", "string",
-                    "description", "Optional: function name to find callers/callees xrefs for (either address or function must be provided)"
-                )),
-                Map.entry("direction", Map.of(
-                    "type", "string",
-                    "description", "Direction of cross-references to return",
-                    "enum", List.of("to", "from", "both"),
-                    "default", "both"
-                )),
-                Map.entry("include_calls", Map.of(
-                    "type", "boolean",
-                    "description", "Optional: if true and function is specified, include recursive call graph (default false)",
-                    "default", false
-                )),
-                Map.entry("depth", Map.of(
-                    "type", "integer",
-                    "description", "Optional: max call graph depth when include_calls is true (default 2, max 5)",
-                    "default", 2
-                )),
-                Map.entry("limit", Map.of(
-                    "type", "integer",
-                    "description", "Maximum number of references to return (default 100)"
-                ))
+                Map.entry(
+                    "address",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Optional: address to find xrefs for (either address or function must be provided)"
+                    )
+                ),
+                Map.entry(
+                    "function",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Optional: function name to find callers/callees xrefs for (either address or function must be provided)"
+                    )
+                ),
+                Map.entry(
+                    "direction",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Direction of cross-references to return",
+                        "enum",
+                        List.of("to", "from", "both"),
+                        "default",
+                        "both"
+                    )
+                ),
+                Map.entry(
+                    "include_calls",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "Optional: if true and function is specified, include recursive call graph (default false)",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry(
+                    "depth",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "Optional: max call graph depth when include_calls is true (default 2, max 5)",
+                        "default",
+                        2
+                    )
+                ),
+                Map.entry(
+                    "limit",
+                    Map.of("type", "integer", "description", "Maximum number of references to return (default 100)")
+                )
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String addressStr = (String) arguments.get("address");
@@ -163,8 +196,12 @@ public class XrefsTool implements McpTool {
 
             while (refsTo.hasNext() && count < limit) {
                 Reference ref = refsTo.next();
-                result.append("  - From: ").append(ref.getFromAddress())
-                      .append(" (").append(ref.getReferenceType()).append(")\n");
+                result
+                    .append("  - From: ")
+                    .append(ref.getFromAddress())
+                    .append(" (")
+                    .append(ref.getReferenceType())
+                    .append(")\n");
                 count++;
             }
 
@@ -184,8 +221,12 @@ public class XrefsTool implements McpTool {
 
             for (Reference ref : refsFrom) {
                 if (count >= limit) break;
-                result.append("  - To: ").append(ref.getToAddress())
-                      .append(" (").append(ref.getReferenceType()).append(")\n");
+                result
+                    .append("  - To: ")
+                    .append(ref.getToAddress())
+                    .append(" (")
+                    .append(ref.getReferenceType())
+                    .append(")\n");
                 count++;
             }
 
@@ -196,15 +237,18 @@ public class XrefsTool implements McpTool {
             }
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     /**
      * Get cross-references for a function (callers and callees).
      */
-    private McpSchema.CallToolResult getFunctionXrefs(Program program, String functionName, String direction, int limit) {
+    private McpSchema.CallToolResult getFunctionXrefs(
+        Program program,
+        String functionName,
+        String direction,
+        int limit
+    ) {
         // Find the function
         Function function = findFunctionByName(program, functionName);
         if (function == null) {
@@ -230,8 +274,12 @@ public class XrefsTool implements McpTool {
                     break;
                 }
 
-                result.append("  - ").append(callerFunc.getEntryPoint())
-                      .append(" (").append(callerFunc.getName()).append(")\n");
+                result
+                    .append("  - ")
+                    .append(callerFunc.getEntryPoint())
+                    .append(" (")
+                    .append(callerFunc.getName())
+                    .append(")\n");
                 count++;
                 totalCount++;
             }
@@ -255,8 +303,12 @@ public class XrefsTool implements McpTool {
                     break;
                 }
 
-                result.append("  - ").append(calledFunc.getEntryPoint())
-                      .append(" (").append(calledFunc.getName()).append(")\n");
+                result
+                    .append("  - ")
+                    .append(calledFunc.getEntryPoint())
+                    .append(" (")
+                    .append(calledFunc.getName())
+                    .append(")\n");
                 calleeCount++;
                 totalCount++;
             }
@@ -272,9 +324,7 @@ public class XrefsTool implements McpTool {
             result.append("No cross-references found for function: ").append(functionName);
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     /**
@@ -301,8 +351,12 @@ public class XrefsTool implements McpTool {
         }
 
         StringBuilder result = new StringBuilder();
-        result.append("Call Graph for: ").append(function.getName(true))
-              .append(" @ ").append(function.getEntryPoint()).append("\n\n");
+        result
+            .append("Call Graph for: ")
+            .append(function.getName(true))
+            .append(" @ ")
+            .append(function.getEntryPoint())
+            .append("\n\n");
 
         Set<String> visited = new HashSet<>();
 
@@ -319,26 +373,38 @@ public class XrefsTool implements McpTool {
             buildCalleeTree(function, depth, 0, visited, result);
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
-    private void buildCallerTree(Function function, int maxDepth, int currentDepth,
-                                  Set<String> visited, StringBuilder result) {
+    private void buildCallerTree(
+        Function function,
+        int maxDepth,
+        int currentDepth,
+        Set<String> visited,
+        StringBuilder result
+    ) {
         String indent = "  ".repeat(currentDepth);
         String key = function.getEntryPoint().toString();
 
         if (visited.contains(key)) {
-            result.append(indent).append("- ").append(function.getName(true))
-                  .append(" @ ").append(function.getEntryPoint())
-                  .append(" (recursive/already visited)\n");
+            result
+                .append(indent)
+                .append("- ")
+                .append(function.getName(true))
+                .append(" @ ")
+                .append(function.getEntryPoint())
+                .append(" (recursive/already visited)\n");
             return;
         }
 
         visited.add(key);
-        result.append(indent).append("- ").append(function.getName(true))
-              .append(" @ ").append(function.getEntryPoint()).append("\n");
+        result
+            .append(indent)
+            .append("- ")
+            .append(function.getName(true))
+            .append(" @ ")
+            .append(function.getEntryPoint())
+            .append("\n");
 
         if (currentDepth < maxDepth) {
             Set<Function> callers = function.getCallingFunctions(TaskMonitor.DUMMY);
@@ -348,21 +414,35 @@ public class XrefsTool implements McpTool {
         }
     }
 
-    private void buildCalleeTree(Function function, int maxDepth, int currentDepth,
-                                  Set<String> visited, StringBuilder result) {
+    private void buildCalleeTree(
+        Function function,
+        int maxDepth,
+        int currentDepth,
+        Set<String> visited,
+        StringBuilder result
+    ) {
         String indent = "  ".repeat(currentDepth);
         String key = function.getEntryPoint().toString();
 
         if (visited.contains(key)) {
-            result.append(indent).append("- ").append(function.getName(true))
-                  .append(" @ ").append(function.getEntryPoint())
-                  .append(" (recursive/already visited)\n");
+            result
+                .append(indent)
+                .append("- ")
+                .append(function.getName(true))
+                .append(" @ ")
+                .append(function.getEntryPoint())
+                .append(" (recursive/already visited)\n");
             return;
         }
 
         visited.add(key);
-        result.append(indent).append("- ").append(function.getName(true))
-              .append(" @ ").append(function.getEntryPoint()).append("\n");
+        result
+            .append(indent)
+            .append("- ")
+            .append(function.getName(true))
+            .append(" @ ")
+            .append(function.getEntryPoint())
+            .append("\n");
 
         if (currentDepth < maxDepth) {
             Set<Function> callees = function.getCalledFunctions(TaskMonitor.DUMMY);

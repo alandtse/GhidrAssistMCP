@@ -3,10 +3,6 @@
  */
 package ghidrassistmcp.prompts;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
@@ -14,6 +10,9 @@ import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.decompiler.DecompilerSession;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Prompt for tracing data flow through a function or variable.
@@ -39,16 +38,8 @@ public class TraceDataFlowPrompt implements McpPrompt {
     @Override
     public List<McpSchema.PromptArgument> getArguments() {
         return List.of(
-            new McpSchema.PromptArgument(
-                "function_name",
-                "Name or address of the function to trace",
-                true
-            ),
-            new McpSchema.PromptArgument(
-                "variable",
-                "Specific variable or parameter to trace (optional)",
-                false
-            )
+            new McpSchema.PromptArgument("function_name", "Name or address of the function to trace", true),
+            new McpSchema.PromptArgument("variable", "Specific variable or parameter to trace (optional)", false)
         );
     }
 
@@ -60,10 +51,12 @@ public class TraceDataFlowPrompt implements McpPrompt {
         if (functionIdentifier == null || functionIdentifier.isEmpty()) {
             return new McpSchema.GetPromptResult(
                 "Error: function_name argument is required",
-                List.of(new McpSchema.PromptMessage(
-                    McpSchema.Role.USER,
-                    new McpSchema.TextContent("Error: function_name argument is required")
-                ))
+                List.of(
+                    new McpSchema.PromptMessage(
+                        McpSchema.Role.USER,
+                        new McpSchema.TextContent("Error: function_name argument is required")
+                    )
+                )
             );
         }
 
@@ -91,8 +84,12 @@ public class TraceDataFlowPrompt implements McpPrompt {
                     context.append("No parameters.\n\n");
                 } else {
                     for (var param : params) {
-                        context.append("- **").append(param.getName()).append("**: ")
-                               .append(param.getDataType().getName()).append("\n");
+                        context
+                            .append("- **")
+                            .append(param.getName())
+                            .append("**: ")
+                            .append(param.getDataType().getName())
+                            .append("\n");
                     }
                     context.append("\n");
                 }
@@ -116,7 +113,6 @@ public class TraceDataFlowPrompt implements McpPrompt {
                     }
                     context.append("\n");
                 }
-
             } else {
                 context.append("**Error**: Function '").append(functionIdentifier).append("' not found.\n\n");
             }
@@ -163,10 +159,7 @@ public class TraceDataFlowPrompt implements McpPrompt {
         }
 
         List<McpSchema.PromptMessage> messages = new ArrayList<>();
-        messages.add(new McpSchema.PromptMessage(
-            McpSchema.Role.USER,
-            new McpSchema.TextContent(context.toString())
-        ));
+        messages.add(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(context.toString())));
 
         return new McpSchema.GetPromptResult(
             "Trace data flow: " + functionIdentifier + (variable != null ? " (var: " + variable + ")" : ""),
@@ -194,8 +187,9 @@ public class TraceDataFlowPrompt implements McpPrompt {
 
     private String decompileFunction(Program program, Function function) {
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
             if (results.decompileCompleted()) {
                 return results.getDecompiledFunction().getC();
             }

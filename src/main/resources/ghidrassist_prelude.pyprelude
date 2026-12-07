@@ -170,7 +170,7 @@ class GhidraHelpers:
     def get_func(self, id):
         '''Retrieve a Ghidra Function object by its static address, hex address string, or function name.'''
         fm = currentProgram.getFunctionManager()
-        try: 
+        try:
             a = self.get_addr(id)
             if a: return fm.getFunctionAt(a)
         except: pass
@@ -2808,4 +2808,3 @@ class REngHelpers:
         return '\n'.join(result)
 
 reng = REngHelpers()
-

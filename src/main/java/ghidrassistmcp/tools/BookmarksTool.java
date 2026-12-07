@@ -3,10 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Bookmark;
 import ghidra.program.model.listing.BookmarkManager;
@@ -14,6 +10,9 @@ import ghidra.program.model.listing.BookmarkType;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool for listing, adding, and deleting bookmarks.
@@ -43,39 +42,43 @@ public class BookmarksTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "action", Map.of(
-                    "type", "string",
-                    "description", "Bookmark operation to perform",
-                    "enum", List.of("list", "set", "remove")
+                "action",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Bookmark operation to perform",
+                    "enum",
+                    List.of("list", "set", "remove")
                 ),
-                "address", Map.of(
-                    "type", "string",
-                    "description", "Address string (required for add/delete)"
-                ),
-                "category", Map.of(
-                    "type", "string",
-                    "description", "Optional: category to filter by (list) or set (add)"
-                ),
-                "comment", Map.of(
-                    "type", "string",
-                    "description", "Optional: comment text (add)"
-                ),
-                "type", Map.of(
-                    "type", "string",
-                    "description", "Optional: bookmark type string (defaults to NOTE for add; for delete, if omitted deletes all bookmark types at address)"
+                "address",
+                Map.of("type", "string", "description", "Address string (required for add/delete)"),
+                "category",
+                Map.of("type", "string", "description", "Optional: category to filter by (list) or set (add)"),
+                "comment",
+                Map.of("type", "string", "description", "Optional: comment text (add)"),
+                "type",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Optional: bookmark type string (defaults to NOTE for add; for delete, if omitted deletes all bookmark types at address)"
                 )
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String action = (String) arguments.get("action");
@@ -91,13 +94,10 @@ public class BookmarksTool implements McpTool {
         switch (action) {
             case "list":
                 return listBookmarks(bookmarkManager, arguments);
-
             case "set":
                 return addBookmark(currentProgram, bookmarkManager, arguments);
-
             case "remove":
                 return deleteBookmark(currentProgram, bookmarkManager, arguments);
-
             default:
                 return McpSchema.CallToolResult.builder()
                     .addTextContent("Invalid action: " + action + ". Use 'list', 'set', or 'remove'")
@@ -128,11 +128,18 @@ public class BookmarksTool implements McpTool {
                     }
                 }
 
-                result.append("- ").append(bookmark.getAddress())
-                      .append(" [").append(type.getTypeString()).append("]")
-                      .append(" (").append(bookmark.getCategory()).append(")")
-                      .append(": ").append(bookmark.getComment())
-                      .append("\n");
+                result
+                    .append("- ")
+                    .append(bookmark.getAddress())
+                    .append(" [")
+                    .append(type.getTypeString())
+                    .append("]")
+                    .append(" (")
+                    .append(bookmark.getCategory())
+                    .append(")")
+                    .append(": ")
+                    .append(bookmark.getComment())
+                    .append("\n");
                 totalCount++;
             }
         }
@@ -147,22 +154,21 @@ public class BookmarksTool implements McpTool {
             result.append("\nTotal: ").append(totalCount).append(" bookmarks\n");
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
-    private McpSchema.CallToolResult addBookmark(Program program, BookmarkManager bookmarkManager,
-                                                  Map<String, Object> arguments) {
+    private McpSchema.CallToolResult addBookmark(
+        Program program,
+        BookmarkManager bookmarkManager,
+        Map<String, Object> arguments
+    ) {
         String addressStr = (String) arguments.get("address");
         String category = (String) arguments.get("category");
         String comment = (String) arguments.get("comment");
         String type = (String) arguments.get("type");
 
         if (addressStr == null || addressStr.isEmpty()) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("Address is required to add a bookmark")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("Address is required to add a bookmark").build();
         }
 
         if (category == null || category.isEmpty()) {
@@ -199,7 +205,6 @@ public class BookmarksTool implements McpTool {
             return McpSchema.CallToolResult.builder()
                 .addTextContent("Added bookmark at " + addressStr + " [" + type + "] (" + category + "): " + comment)
                 .build();
-
         } catch (Exception e) {
             program.endTransaction(txId, false);
             return McpSchema.CallToolResult.builder()
@@ -208,8 +213,11 @@ public class BookmarksTool implements McpTool {
         }
     }
 
-    private McpSchema.CallToolResult deleteBookmark(Program program, BookmarkManager bookmarkManager,
-                                                     Map<String, Object> arguments) {
+    private McpSchema.CallToolResult deleteBookmark(
+        Program program,
+        BookmarkManager bookmarkManager,
+        Map<String, Object> arguments
+    ) {
         String addressStr = (String) arguments.get("address");
         String type = (String) arguments.get("type");
 
@@ -238,7 +246,7 @@ public class BookmarksTool implements McpTool {
             Bookmark[] bookmarks;
             if (type != null && !type.isEmpty()) {
                 Bookmark bookmark = bookmarkManager.getBookmark(address, type, null);
-                bookmarks = bookmark != null ? new Bookmark[]{bookmark} : new Bookmark[0];
+                bookmarks = bookmark != null ? new Bookmark[] { bookmark } : new Bookmark[0];
             } else {
                 bookmarks = bookmarkManager.getBookmarks(address);
             }
@@ -258,7 +266,6 @@ public class BookmarksTool implements McpTool {
             return McpSchema.CallToolResult.builder()
                 .addTextContent("Deleted " + bookmarks.length + " bookmark(s) at " + addressStr)
                 .build();
-
         } catch (Exception e) {
             program.endTransaction(txId, false);
             return McpSchema.CallToolResult.builder()

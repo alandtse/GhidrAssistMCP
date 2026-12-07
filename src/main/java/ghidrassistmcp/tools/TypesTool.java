@@ -4,20 +4,14 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.data.CategoryPath;
 import ghidra.program.model.data.DataType;
 import ghidra.program.model.data.DataTypeComponent;
 import ghidra.program.model.data.DataTypeConflictHandler;
 import ghidra.program.model.data.DataTypeManager;
-import ghidra.program.model.data.EnumDataType;
 import ghidra.program.model.data.Enum;
+import ghidra.program.model.data.EnumDataType;
 import ghidra.program.model.data.Structure;
 import ghidra.program.model.data.StructureDataType;
 import ghidra.program.model.data.TypeDef;
@@ -26,17 +20,28 @@ import ghidra.program.model.data.Union;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 
 public class TypesTool implements McpTool {
 
     @Override
-    public boolean isReadOnly() { return false; }
+    public boolean isReadOnly() {
+        return false;
+    }
 
     @Override
-    public boolean isIdempotent() { return true; }
+    public boolean isIdempotent() {
+        return true;
+    }
 
     @Override
-    public String getName() { return "types"; }
+    public String getName() {
+        return "types";
+    }
 
     @Override
     public String getDescription() {
@@ -45,27 +50,63 @@ public class TypesTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("action", Map.of(
-                    "type", "string",
-                    "description", "Operation to perform",
-                    "enum", List.of("list", "get", "set", "create_struct", "create_enum", "create_typedef", "delete")
-                )),
+                Map.entry(
+                    "action",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Operation to perform",
+                        "enum",
+                        List.of("list", "get", "set", "create_struct", "create_enum", "create_typedef", "delete")
+                    )
+                ),
                 Map.entry("name", Map.of("type", "string", "description", "Type name (for get/create/delete)")),
                 Map.entry("category", Map.of("type", "string", "description", "Category path (optional)")),
                 Map.entry("filter", Map.of("type", "string", "description", "Name filter (for list)")),
                 Map.entry("offset", Map.of("type", "integer", "description", "Pagination offset (for list)")),
-                Map.entry("limit", Map.of("type", "integer", "description", "Pagination limit (for list, default 100)")),
+                Map.entry(
+                    "limit",
+                    Map.of("type", "integer", "description", "Pagination limit (for list, default 100)")
+                ),
                 Map.entry("address", Map.of("type", "string", "description", "Address (for set action)")),
-                Map.entry("data_type", Map.of("type", "string", "description", "Data type name (for set action). Supports array suffix syntax like 'int[16]'.")),
-                Map.entry("array_count", Map.of("type", "integer", "description", "For set action: wraps data_type in an array of this many elements")),
-                Map.entry("size", Map.of("type", "integer", "description", "Size in bytes (for create_struct/create_enum)")),
+                Map.entry(
+                    "data_type",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Data type name (for set action). Supports array suffix syntax like 'int[16]'."
+                    )
+                ),
+                Map.entry(
+                    "array_count",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For set action: wraps data_type in an array of this many elements"
+                    )
+                ),
+                Map.entry(
+                    "size",
+                    Map.of("type", "integer", "description", "Size in bytes (for create_struct/create_enum)")
+                ),
                 Map.entry("packed", Map.of("type", "boolean", "description", "Enable packing (for create_struct)")),
-                Map.entry("values", Map.of("type", "object", "description", "Enum values as name:value pairs (for create_enum)")),
+                Map.entry(
+                    "values",
+                    Map.of("type", "object", "description", "Enum values as name:value pairs (for create_enum)")
+                ),
                 Map.entry("base_type", Map.of("type", "string", "description", "Base type name (for create_typedef)"))
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -75,14 +116,22 @@ public class TypesTool implements McpTool {
         if (action == null) return result("action is required");
 
         switch (action.toLowerCase()) {
-            case "list": return executeList(arguments, currentProgram);
-            case "get": return executeGet(arguments, currentProgram);
-            case "set": return executeSet(arguments, currentProgram);
-            case "create_struct": return executeCreateStruct(arguments, currentProgram);
-            case "create_enum": return executeCreateEnum(arguments, currentProgram);
-            case "create_typedef": return executeCreateTypedef(arguments, currentProgram);
-            case "delete": return executeDelete(arguments, currentProgram);
-            default: return result("Invalid action: " + action);
+            case "list":
+                return executeList(arguments, currentProgram);
+            case "get":
+                return executeGet(arguments, currentProgram);
+            case "set":
+                return executeSet(arguments, currentProgram);
+            case "create_struct":
+                return executeCreateStruct(arguments, currentProgram);
+            case "create_enum":
+                return executeCreateEnum(arguments, currentProgram);
+            case "create_typedef":
+                return executeCreateTypedef(arguments, currentProgram);
+            case "delete":
+                return executeDelete(arguments, currentProgram);
+            default:
+                return result("Invalid action: " + action);
         }
     }
 
@@ -98,7 +147,9 @@ public class TypesTool implements McpTool {
         while (iter.hasNext()) {
             DataType dt = iter.next();
             if (filter != null && !dt.getName().toLowerCase().contains(filter.toLowerCase())) continue;
-            if (category != null && !dt.getCategoryPath().getPath().toLowerCase().contains(category.toLowerCase())) continue;
+            if (
+                category != null && !dt.getCategoryPath().getPath().toLowerCase().contains(category.toLowerCase())
+            ) continue;
             dataTypes.add(dt);
         }
 
@@ -139,7 +190,10 @@ public class TypesTool implements McpTool {
             Iterator<DataType> iter = dtm.getAllDataTypes();
             while (iter.hasNext()) {
                 DataType d = iter.next();
-                if (d.getName().equals(name)) { dt = d; break; }
+                if (d.getName().equals(name)) {
+                    dt = d;
+                    break;
+                }
             }
         }
         if (dt == null) return result("Data type not found: " + name);
@@ -157,9 +211,15 @@ public class TypesTool implements McpTool {
             for (DataTypeComponent comp : struct.getComponents()) {
                 String dtName = comp.getDataType().getName();
                 if (dtName.equalsIgnoreCase("undefined")) continue;
-                sb.append(String.format("  +0x%04x [%3d] %-20s %s\n",
-                    comp.getOffset(), comp.getLength(), dtName,
-                    comp.getFieldName() != null ? comp.getFieldName() : "(unnamed)"));
+                sb.append(
+                    String.format(
+                        "  +0x%04x [%3d] %-20s %s\n",
+                        comp.getOffset(),
+                        comp.getLength(),
+                        dtName,
+                        comp.getFieldName() != null ? comp.getFieldName() : "(unnamed)"
+                    )
+                );
             }
         } else if (dt instanceof Enum) {
             Enum enumType = (Enum) dt;
@@ -168,14 +228,21 @@ public class TypesTool implements McpTool {
                 sb.append(String.format("  %-30s = 0x%x\n", n, enumType.getValue(n)));
             }
         } else if (dt instanceof TypeDef) {
-            sb.append("Type: Typedef\nUnderlying: ").append(((TypeDef) dt).getDataType().getName()).append("\n");
+            sb.append("Type: Typedef\nUnderlying: ")
+                .append(((TypeDef) dt).getDataType().getName())
+                .append("\n");
         } else if (dt instanceof Union) {
             Union u = (Union) dt;
             sb.append("Type: Union\n\nFields:\n");
             for (DataTypeComponent comp : u.getComponents()) {
-                sb.append(String.format("  [%3d] %-20s %s\n", comp.getLength(),
-                    comp.getDataType().getName(),
-                    comp.getFieldName() != null ? comp.getFieldName() : "(unnamed)"));
+                sb.append(
+                    String.format(
+                        "  [%3d] %-20s %s\n",
+                        comp.getLength(),
+                        comp.getDataType().getName(),
+                        comp.getFieldName() != null ? comp.getFieldName() : "(unnamed)"
+                    )
+                );
             }
         } else {
             sb.append("Type Kind: ").append(dt.getClass().getSimpleName()).append("\n");
@@ -190,11 +257,17 @@ public class TypesTool implements McpTool {
         if (addressStr == null || dataTypeName == null) return result("address and data_type required for set");
 
         Address address;
-        try { address = program.getAddressFactory().getAddress(addressStr); }
-        catch (Exception e) { return result("Invalid address: " + addressStr); }
+        try {
+            address = program.getAddressFactory().getAddress(addressStr);
+        } catch (Exception e) {
+            return result("Invalid address: " + addressStr);
+        }
 
-        DataTypeResolver.Result resolvedType =
-            DataTypeResolver.resolve(program.getDataTypeManager(), dataTypeName, arguments.get("array_count"));
+        DataTypeResolver.Result resolvedType = DataTypeResolver.resolve(
+            program.getDataTypeManager(),
+            dataTypeName,
+            arguments.get("array_count")
+        );
         if (resolvedType.isError()) return result(resolvedType.errorMessage);
         DataType dataType = resolvedType.dataType;
 
@@ -226,7 +299,9 @@ public class TypesTool implements McpTool {
         try {
             StructureDataType struct = new StructureDataType(catPath, name, size);
             if (packed) struct.setPackingEnabled(true);
-            DataType resolved = program.getDataTypeManager().addDataType(struct, DataTypeConflictHandler.REPLACE_HANDLER);
+            DataType resolved = program
+                .getDataTypeManager()
+                .addDataType(struct, DataTypeConflictHandler.REPLACE_HANDLER);
             program.endTransaction(txId, true);
             return result("Created structure '" + resolved.getName() + "' (" + resolved.getLength() + " bytes)");
         } catch (Exception e) {
@@ -253,7 +328,9 @@ public class TypesTool implements McpTool {
                 long val = entry.getValue() instanceof Number ? ((Number) entry.getValue()).longValue() : 0;
                 enumDt.add(entry.getKey(), val);
             }
-            DataType resolved = program.getDataTypeManager().addDataType(enumDt, DataTypeConflictHandler.REPLACE_HANDLER);
+            DataType resolved = program
+                .getDataTypeManager()
+                .addDataType(enumDt, DataTypeConflictHandler.REPLACE_HANDLER);
             program.endTransaction(txId, true);
             return result("Created enum '" + resolved.getName() + "' with " + values.size() + " values");
         } catch (Exception e) {
@@ -297,7 +374,10 @@ public class TypesTool implements McpTool {
             Iterator<DataType> iter = dtm.getAllDataTypes();
             while (iter.hasNext()) {
                 DataType d = iter.next();
-                if (name.equals(d.getName())) { dt = d; break; }
+                if (name.equals(d.getName())) {
+                    dt = d;
+                    break;
+                }
             }
         }
         if (dt == null) return result("Data type not found: " + name);

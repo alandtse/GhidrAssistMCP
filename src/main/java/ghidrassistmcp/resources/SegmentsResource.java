@@ -1,16 +1,14 @@
 package ghidrassistmcp.resources;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import ghidra.program.model.listing.Program;
+import ghidra.program.model.mem.MemoryBlock;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-
-import ghidra.program.model.listing.Program;
-import ghidra.program.model.mem.MemoryBlock;
 
 public class SegmentsResource implements McpResource {
 
@@ -18,19 +16,29 @@ public class SegmentsResource implements McpResource {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    public String getUriPattern() { return "ghidra://program/{name}/segments"; }
+    public String getUriPattern() {
+        return "ghidra://program/{name}/segments";
+    }
 
     @Override
-    public String getName() { return "segments"; }
+    public String getName() {
+        return "segments";
+    }
 
     @Override
-    public String getDescription() { return "Memory segments/blocks in the program"; }
+    public String getDescription() {
+        return "Memory segments/blocks in the program";
+    }
 
     @Override
-    public String getMimeType() { return "application/json"; }
+    public String getMimeType() {
+        return "application/json";
+    }
 
     @Override
-    public boolean canHandle(String uri) { return URI_PATTERN.matcher(uri).matches(); }
+    public boolean canHandle(String uri) {
+        return URI_PATTERN.matcher(uri).matches();
+    }
 
     @Override
     public Map<String, String> extractParams(String uri) {
@@ -63,9 +71,8 @@ public class SegmentsResource implements McpResource {
                 segNode.put("volatile", block.isVolatile());
                 segNode.put("initialized", block.isInitialized());
 
-                String permissions = (block.isRead() ? "r" : "-") +
-                                   (block.isWrite() ? "w" : "-") +
-                                   (block.isExecute() ? "x" : "-");
+                String permissions =
+                    (block.isRead() ? "r" : "-") + (block.isWrite() ? "w" : "-") + (block.isExecute() ? "x" : "-");
                 segNode.put("permissions", permissions);
 
                 segmentsArray.add(segNode);

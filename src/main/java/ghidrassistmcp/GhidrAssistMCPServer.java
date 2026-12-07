@@ -1,5 +1,5 @@
-/* 
- * 
+/*
+ *
  */
 package ghidrassistmcp;
 
@@ -46,7 +46,7 @@ import ghidrassistmcp.protocol.McpProgressMonitor;
  * This class handles HTTP transport and delegates business logic to McpBackend.
  */
 public class GhidrAssistMCPServer {
-    
+
     private final McpBackend backend;
     private final GhidrAssistMCPProvider provider;
     private Server jettyServer;
@@ -55,26 +55,26 @@ public class GhidrAssistMCPServer {
     private final Runnable catalogListener = this::refreshToolCatalog;
     private final String host;
     private final int port;
-    
+
     public GhidrAssistMCPServer(String host, int port, McpBackend backend) {
         this(host, port, backend, null);
     }
-    
+
     public GhidrAssistMCPServer(String host, int port, McpBackend backend, GhidrAssistMCPProvider provider) {
         this.host = host;
         this.port = port;
         this.backend = backend;
         this.provider = provider;
     }
-    
+
     public synchronized void start() throws Exception {
         Msg.info(this, "Starting MCP Server initialization...");
-        
+
         try {
             // Create Jetty server
             Msg.info(this, "Creating Jetty server on port " + port);
             jettyServer = new Server();
-            
+
             ServerConnector connector = new ServerConnector(jettyServer);
             connector.setHost(host);
             connector.setPort(port);
@@ -166,10 +166,10 @@ public class GhidrAssistMCPServer {
             if (backend instanceof GhidrAssistMCPBackend ghidraBackend) {
                 ghidraBackend.addToolCatalogListener(catalogListener);
             }
-            
+
             // Register MCP servlet - use root path since transport provider handles routing internally
             Msg.info(this, "Registering MCP servlet");
-            
+
             try {
                 ServletHolder mcpSseServletHolder = new ServletHolder("mcp-sse-transport", sseTransportProvider);
                 mcpSseServletHolder.setAsyncSupported(true);
@@ -181,7 +181,7 @@ public class GhidrAssistMCPServer {
                 context.addServlet(mcpStreamableServletHolder, "/mcp/*");
                 Msg.info(this, "Registered MCP SSE servlet mapping: /*");
                 Msg.info(this, "Registered MCP Streamable servlet mapping: /mcp/*");
-                
+
                 // Log configuration
                 Msg.info(this, "Transport provider class: " + sseTransportProvider.getClass().getName());
                 Msg.info(this, "Message endpoint configured as: " + messageEndpoint);
@@ -191,16 +191,16 @@ public class GhidrAssistMCPServer {
                 Msg.info(this, "  Messages: http://" + host + ":" + port + messageEndpoint);
                 Msg.info(this, "Streamable HTTP transport provider class: " + streamableTransportProvider.getClass().getName());
                 Msg.info(this, "Streamable MCP endpoint: http://" + host + ":" + port + mcpEndpoint);
-                
+
             } catch (Exception e) {
                 Msg.error(this, "Failed to register MCP servlet", e);
                 throw e;
             }
-            
+
             // Start Jetty server
             Msg.info(this, "Starting Jetty server...");
             jettyServer.start();
-            
+
             // Verify server is listening
             if (jettyServer.isStarted()) {
                 Msg.info(this, "GhidrAssistMCP Server successfully started on port " + port);
@@ -208,7 +208,7 @@ public class GhidrAssistMCPServer {
                 Msg.info(this, "MCP message endpoint: http://" + host + ":" + port + messageEndpoint);
                 Msg.info(this, "MCP Streamable endpoint: http://" + host + ":" + port + mcpEndpoint);
                 Msg.info(this, "Server state: " + jettyServer.getState());
-                
+
                 // Log all registered servlets
                 var servletHandler = context.getServletHandler();
                 var servletMappings = servletHandler.getServletMappings();
@@ -216,7 +216,7 @@ public class GhidrAssistMCPServer {
                 for (var mapping : servletMappings) {
                     Msg.info(this, "  " + mapping.getServletName() + " -> " + String.join(", ", mapping.getPathSpecs()));
                 }
-                
+
                 // Log server startup to UI
                 if (provider != null) {
                     provider.logSession("Jetty server listening on port " + port);
@@ -226,7 +226,7 @@ public class GhidrAssistMCPServer {
             } else {
                 Msg.error(this, "Failed to start Jetty server - server not in started state");
             }
-            
+
         } catch (Exception e) {
             Msg.error(this, "Exception during MCP Server startup: " + e.getMessage(), e);
             try {
@@ -237,7 +237,7 @@ public class GhidrAssistMCPServer {
             throw e;
         }
     }
-    
+
     public synchronized void stop() throws Exception {
         if (backend instanceof GhidrAssistMCPBackend ghidraBackend) {
             ghidraBackend.removeToolCatalogListener(catalogListener);

@@ -2,15 +2,15 @@ plugins {
     id 'com.gradleup.shadow' version '9.6.1'
 }
 
-/* 
+/*
  *
  */
 // Builds a Ghidra Extension for a given Ghidra installation.
 //
-// An absolute path to the Ghidra installation directory must be supplied either by setting the 
+// An absolute path to the Ghidra installation directory must be supplied either by setting the
 // GHIDRA_INSTALL_DIR environment variable or Gradle project property:
 //
-//     > export GHIDRA_INSTALL_DIR=<Absolute path to Ghidra> 
+//     > export GHIDRA_INSTALL_DIR=<Absolute path to Ghidra>
 //     > ./gradlew
 //
 //         or
@@ -117,11 +117,11 @@ dependencies {
 	// Select the Jackson 2 module explicitly; the SDK aggregate defaults to Jackson 3.
 	implementation 'io.modelcontextprotocol.sdk:mcp-core:2.0.1'
 	implementation 'io.modelcontextprotocol.sdk:mcp-json-jackson2:2.0.1'
-	
+
 	// Jetty embedded server for servlet container
 	implementation 'org.eclipse.jetty:jetty-server:12.1.14'
 	implementation 'org.eclipse.jetty.ee11:jetty-ee11-servlet:12.1.14'
-	
+
 	// Jackson for JSON processing (required by MCP)
 	implementation 'com.fasterxml.jackson.core:jackson-databind:2.21.1'
 	implementation 'com.fasterxml.jackson.core:jackson-core:2.21.1'

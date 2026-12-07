@@ -3,15 +3,14 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.mem.Memory;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that searches for byte patterns in program memory.
@@ -30,20 +29,25 @@ public class SearchBytesTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "pattern", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "limit", new McpSchema.JsonSchema("integer", null, null, null, null, null)
+                "pattern",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "limit",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null)
             ),
-            List.of("pattern"), null, null, null);
+            List.of("pattern"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String pattern = (String) arguments.get("pattern");
@@ -54,9 +58,7 @@ public class SearchBytesTool implements McpTool {
         }
 
         if (pattern == null || pattern.isEmpty()) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("Pattern is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("Pattern is required").build();
         }
 
         // Parse the pattern (hex string with optional wildcards)
@@ -68,8 +70,11 @@ public class SearchBytesTool implements McpTool {
             searchMask = parsed.mask;
         } catch (Exception e) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Invalid pattern format: " + e.getMessage() +
-                    "\nExpected hex bytes like '48 8b c1' or '48 ?? c1' for wildcards")
+                .addTextContent(
+                    "Invalid pattern format: " +
+                        e.getMessage() +
+                        "\nExpected hex bytes like '48 8b c1' or '48 ?? c1' for wildcards"
+                )
                 .build();
         }
 
@@ -86,9 +91,7 @@ public class SearchBytesTool implements McpTool {
             Address endAddr = memory.getMaxAddress();
 
             if (startAddr == null || endAddr == null) {
-                return McpSchema.CallToolResult.builder()
-                    .addTextContent("No memory to search")
-                    .build();
+                return McpSchema.CallToolResult.builder().addTextContent("No memory to search").build();
             }
 
             Address addr = startAddr;
@@ -122,12 +125,11 @@ public class SearchBytesTool implements McpTool {
             result.append("\n");
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     private static class ParsedPattern {
+
         byte[] bytes;
         byte[] mask;
     }

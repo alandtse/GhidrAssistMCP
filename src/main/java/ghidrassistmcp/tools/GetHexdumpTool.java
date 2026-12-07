@@ -3,15 +3,14 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.mem.Memory;
 import ghidra.program.model.mem.MemoryAccessException;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that retrieves a hexdump of memory at a specific address.
@@ -28,42 +27,45 @@ public class GetHexdumpTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Get a hexdump of memory at a specific address in standard hex+ASCII format. " +
-               "Useful for examining data structures, .rodata, .data, .bss, and other non-code regions.";
+        return (
+            "Get a hexdump of memory at a specific address in standard hex+ASCII format. " +
+            "Useful for examining data structures, .rodata, .data, .bss, and other non-code regions."
+        );
     }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "address", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "len", new McpSchema.JsonSchema("number", null, null, null, null, null)
+                "address",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "len",
+                new McpSchema.JsonSchema("number", null, null, null, null, null)
             ),
-            List.of("address", "len"), null, null, null);
+            List.of("address", "len"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         // Get and validate address parameter
         String addressStr = (String) arguments.get("address");
         if (addressStr == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("address parameter is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("address parameter is required").build();
         }
 
         // Get and validate length parameter
         Object lenObj = arguments.get("len");
         if (lenObj == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("len parameter is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("len parameter is required").build();
         }
 
         int length;
@@ -76,15 +78,11 @@ public class GetHexdumpTool implements McpTool {
             } else if (lenObj instanceof Long) {
                 length = ((Long) lenObj).intValue();
             } else {
-                return McpSchema.CallToolResult.builder()
-                    .addTextContent("len parameter must be a number")
-                    .build();
+                return McpSchema.CallToolResult.builder().addTextContent("len parameter must be a number").build();
             }
 
             if (length <= 0) {
-                return McpSchema.CallToolResult.builder()
-                    .addTextContent("len must be greater than 0")
-                    .build();
+                return McpSchema.CallToolResult.builder().addTextContent("len must be greater than 0").build();
             }
 
             // Limit maximum length to prevent excessive output
@@ -117,9 +115,7 @@ public class GetHexdumpTool implements McpTool {
         // Generate the hexdump
         try {
             String hexdump = generateHexdump(currentProgram, address, length);
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(hexdump)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(hexdump).build();
         } catch (Exception e) {
             return McpSchema.CallToolResult.builder()
                 .addTextContent("Error generating hexdump: " + e.getMessage())
@@ -183,9 +179,9 @@ public class GetHexdumpTool implements McpTool {
     private String formatHexdumpLine(Address lineAddr, byte[] bytes, boolean[] readable, int validBytes) {
         StringBuilder line = new StringBuilder();
 
-        if ( lineAddr.getOffset() > (1L << 32)) {
-	        // Address (8 hex digits)
-	        line.append(String.format("%08x  ", lineAddr.getOffset()));
+        if (lineAddr.getOffset() > 1L << 32) {
+            // Address (8 hex digits)
+            line.append(String.format("%08x  ", lineAddr.getOffset()));
         } else {
             // Address (4 hex digits)
             line.append(String.format("%04x  ", lineAddr.getOffset()));

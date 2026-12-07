@@ -9,7 +9,6 @@ import ghidra.program.model.listing.Program;
  * Interface for MCP resources that expose Ghidra program data.
  */
 public interface McpResource {
-
     /**
      * Get the URI pattern for this resource (e.g., "ghidra://program/{name}/info")
      */

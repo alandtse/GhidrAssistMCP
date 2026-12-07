@@ -3,14 +3,13 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.framework.model.DomainFile;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that lists all currently open programs in Ghidra.
@@ -26,19 +25,19 @@ public class ListProgramsTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "List all currently open programs/binaries in Ghidra. " +
-               "Shows program names, project paths, executable paths, and which one is currently active. " +
-               "Use this to discover available targets before running other tools. " +
-               "IMPORTANT: When multiple programs are open, use the 'program_name' parameter " +
-               "with the listed Project Path to specify which program to operate on. " +
-               "Example: {}";
+        return (
+            "List all currently open programs/binaries in Ghidra. " +
+            "Shows program names, project paths, executable paths, and which one is currently active. " +
+            "Use this to discover available targets before running other tools. " +
+            "IMPORTANT: When multiple programs are open, use the 'program_name' parameter " +
+            "with the listed Project Path to specify which program to operate on. " +
+            "Example: {}"
+        );
     }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
-            Map.of(),
-            List.of(), null, null, null);
+        return new McpSchema.JsonSchema("object", Map.of(), List.of(), null, null, null);
     }
 
     @Override
@@ -50,11 +49,13 @@ public class ListProgramsTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram, GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         if (backend == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("Backend context not available")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("Backend context not available").build();
         }
 
         List<Program> programs = backend.getAllOpenPrograms();
@@ -62,8 +63,10 @@ public class ListProgramsTool implements McpTool {
 
         if (programs.isEmpty()) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("No programs currently open in Ghidra.\n\n" +
-                    "Please open a binary file in Ghidra before using MCP tools.")
+                .addTextContent(
+                    "No programs currently open in Ghidra.\n\n" +
+                        "Please open a binary file in Ghidra before using MCP tools."
+                )
                 .build();
         }
 
@@ -72,12 +75,9 @@ public class ListProgramsTool implements McpTool {
 
         for (int i = 0; i < programs.size(); i++) {
             Program p = programs.get(i);
-            boolean isActive = (activeProgram != null && p.equals(activeProgram));
+            boolean isActive = activeProgram != null && p.equals(activeProgram);
 
-            result.append(String.format("%d. %s%s\n",
-                i + 1,
-                p.getName(),
-                isActive ? " [ACTIVE]" : ""));
+            result.append(String.format("%d. %s%s\n", i + 1, p.getName(), isActive ? " [ACTIVE]" : ""));
 
             // Add program details
             result.append(String.format("   Project Path: %s\n", projectPath(p)));
@@ -96,12 +96,13 @@ public class ListProgramsTool implements McpTool {
         if (programs.size() > 1) {
             result.append("\nNOTE: Multiple programs are open. To target a specific program, ");
             result.append("use the listed Project Path as the 'program_name' parameter in tool calls.\n");
-            result.append("Example: {\"program_name\": \"").append(projectPath(programs.get(0))).append("\", ...}");
+            result
+                .append("Example: {\"program_name\": \"")
+                .append(projectPath(programs.get(0)))
+                .append("\", ...}");
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     private String projectPath(Program program) {

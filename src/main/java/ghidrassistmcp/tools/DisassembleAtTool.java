@@ -4,9 +4,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.cmd.disassemble.DisassembleCommand;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressSet;
@@ -16,45 +13,71 @@ import ghidra.program.model.listing.Listing;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
+
 public class DisassembleAtTool implements McpTool {
 
     @Override
-    public boolean isReadOnly() { return false; }
+    public boolean isReadOnly() {
+        return false;
+    }
 
     @Override
-    public boolean isIdempotent() { return true; }
+    public boolean isIdempotent() {
+        return true;
+    }
 
     @Override
-    public String getName() { return "disassemble_at"; }
+    public String getName() {
+        return "disassemble_at";
+    }
 
     @Override
     public String getDescription() {
-        return "Disassemble code at a specific address, even if no function is defined. "
-             + "Converts undefined bytes into instructions and can optionally clear existing "
-             + "code/data units first.";
+        return (
+            "Disassemble code at a specific address, even if no function is defined. " +
+            "Converts undefined bytes into instructions and can optionally clear existing " +
+            "code/data units first."
+        );
     }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("address", Map.of("type", "string",
-                    "description", "Start address to disassemble (e.g. '0xC121' or 'C121')")),
-                Map.entry("length", Map.of("type", "integer",
-                    "description", "Number of bytes to disassemble or clear (default: 128)")),
-                Map.entry("clear_existing", Map.of(
-                    "type", "boolean",
-                    "description", "Clear existing instructions/data in the range before disassembly. Default: false.",
-                    "default", false))
+                Map.entry(
+                    "address",
+                    Map.of("type", "string", "description", "Start address to disassemble (e.g. '0xC121' or 'C121')")
+                ),
+                Map.entry(
+                    "length",
+                    Map.of("type", "integer", "description", "Number of bytes to disassemble or clear (default: 128)")
+                ),
+                Map.entry(
+                    "clear_existing",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "Clear existing instructions/data in the range before disassembly. Default: false.",
+                        "default",
+                        false
+                    )
+                )
             ),
-            List.of("address"), null, null, null);
+            List.of("address"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded").build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String addressStr = (String) arguments.get("address");
@@ -74,12 +97,14 @@ public class DisassembleAtTool implements McpTool {
             startAddr = currentProgram.getAddressFactory().getAddress(addressStr);
         } catch (Exception e) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Invalid address: " + addressStr).build();
+                .addTextContent("Invalid address: " + addressStr)
+                .build();
         }
 
         if (startAddr == null) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Could not parse address: " + addressStr).build();
+                .addTextContent("Could not parse address: " + addressStr)
+                .build();
         }
 
         Address endAddr = startAddr.add(length - 1);
@@ -96,8 +121,11 @@ public class DisassembleAtTool implements McpTool {
             if (!success) {
                 currentProgram.endTransaction(txId, false);
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Disassembly failed at " + addressStr +
-                        ". Try clear_existing=true if the range is currently defined as data.")
+                    .addTextContent(
+                        "Disassembly failed at " +
+                            addressStr +
+                            ". Try clear_existing=true if the range is currently defined as data."
+                    )
                     .build();
             }
             currentProgram.endTransaction(txId, true);
@@ -132,10 +160,11 @@ public class DisassembleAtTool implements McpTool {
 
         sb.append("\nTotal instructions: ").append(instrCount);
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(sb.toString()).build();
+        return McpSchema.CallToolResult.builder().addTextContent(sb.toString()).build();
     }
 
     @Override
-    public boolean isDestructive() { return true; }
+    public boolean isDestructive() {
+        return true;
+    }
 }
