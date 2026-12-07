@@ -1,16 +1,16 @@
 package ghidrassistmcp.tools;
 
+import ghidra.program.model.lang.CompilerSpec;
+import ghidra.program.model.lang.PrototypeModel;
+import ghidra.util.exception.InvalidInputException;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import ghidra.program.model.lang.CompilerSpec;
-import ghidra.program.model.lang.PrototypeModel;
-import ghidra.util.exception.InvalidInputException;
-
 /** Calling-convention handling around Ghidra's deliberately limited signature parser. */
 final class PrototypeCallingConvention {
+
     private PrototypeCallingConvention() {}
 
     static Declaration extract(CompilerSpec compiler, String prototype) throws InvalidInputException {
@@ -24,8 +24,12 @@ final class PrototypeCallingConvention {
         String prefix = prototype.substring(0, nameStart);
         Set<String> supported = new LinkedHashSet<>();
         for (PrototypeModel model : compiler.getCallingConventions()) {
-            if (model != null && model.getName() != null && !model.getName().isBlank()
-                    && !CompilerSpec.isUnknownCallingConvention(model.getName())) {
+            if (
+                model != null &&
+                model.getName() != null &&
+                !model.getName().isBlank() &&
+                !CompilerSpec.isUnknownCallingConvention(model.getName())
+            ) {
                 supported.add(model.getName());
             }
         }
@@ -48,22 +52,24 @@ final class PrototypeCallingConvention {
         return new Declaration(prototype.substring(0, start) + prototype.substring(end), convention);
     }
 
-    static String resolve(CompilerSpec compiler, String current, String explicit)
-            throws InvalidInputException {
+    static String resolve(CompilerSpec compiler, String current, String explicit) throws InvalidInputException {
         if (explicit != null) {
             if (compiler.getCallingConvention(explicit) == null) {
                 throw new InvalidInputException("Unsupported calling convention: " + explicit);
             }
             return explicit;
         }
-        if (!CompilerSpec.isUnknownCallingConvention(current)
-                && compiler.getCallingConvention(current) != null) {
+        if (!CompilerSpec.isUnknownCallingConvention(current) && compiler.getCallingConvention(current) != null) {
             return current;
         }
         PrototypeModel nativeDefault = compiler.getDefaultCallingConvention();
         String name = nativeDefault == null ? null : nativeDefault.getName();
-        if (name == null || name.isBlank() || CompilerSpec.isUnknownCallingConvention(name)
-                || compiler.getCallingConvention(name) == null) {
+        if (
+            name == null ||
+            name.isBlank() ||
+            CompilerSpec.isUnknownCallingConvention(name) ||
+            compiler.getCallingConvention(name) == null
+        ) {
             throw new InvalidInputException("Selected compiler has no valid default calling convention");
         }
         return name;

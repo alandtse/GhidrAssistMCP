@@ -3,15 +3,13 @@
  */
 package ghidrassistmcp.resources;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import ghidra.program.model.listing.Program;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-
-import ghidra.program.model.listing.Program;
 
 /**
  * Resource that provides program metadata and information.
@@ -102,7 +100,6 @@ public class ProgramInfoResource implements McpResource {
             json.put("modification_number", program.getModificationNumber());
 
             return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(json);
-
         } catch (Exception e) {
             return "{\"error\": \"" + e.getMessage() + "\"}";
         }

@@ -4,16 +4,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.data.Array;
 import ghidra.program.model.data.DataType;
@@ -29,6 +19,15 @@ import ghidra.program.model.symbol.SymbolTable;
 import ghidra.program.model.symbol.SymbolType;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * MCP tool for class operations.
@@ -44,8 +43,17 @@ public class ClassTool implements McpTool {
      * Inner class representing a class member with detailed information.
      */
     public static class ClassMemberInfo {
+
         public enum MemberType {
-            METHOD, FIELD, VTABLE, VFUNCTION, TYPEINFO, STATIC_FIELD, CONSTRUCTOR, DESTRUCTOR, OPERATOR
+            METHOD,
+            FIELD,
+            VTABLE,
+            VFUNCTION,
+            TYPEINFO,
+            STATIC_FIELD,
+            CONSTRUCTOR,
+            DESTRUCTOR,
+            OPERATOR,
         }
 
         private String name;
@@ -57,8 +65,14 @@ public class ClassTool implements McpTool {
         private int vtableOffset;
         private List<String> vtableFunctions;
 
-        public ClassMemberInfo(String name, String type, MemberType memberType,
-                              boolean isStatic, boolean isPublic, Address address) {
+        public ClassMemberInfo(
+            String name,
+            String type,
+            MemberType memberType,
+            boolean isStatic,
+            boolean isPublic,
+            Address address
+        ) {
             this.name = name;
             this.type = type;
             this.memberType = memberType;
@@ -69,36 +83,77 @@ public class ClassTool implements McpTool {
             this.vtableFunctions = new ArrayList<>();
         }
 
-        public ClassMemberInfo(String name, String type, MemberType memberType,
-                              boolean isStatic, boolean isPublic, Address address, int vtableOffset) {
+        public ClassMemberInfo(
+            String name,
+            String type,
+            MemberType memberType,
+            boolean isStatic,
+            boolean isPublic,
+            Address address,
+            int vtableOffset
+        ) {
             this(name, type, memberType, isStatic, isPublic, address);
             this.vtableOffset = vtableOffset;
         }
 
-        public ClassMemberInfo(String name, String type, MemberType memberType,
-                              boolean isStatic, boolean isPublic, Address address, List<String> vtableFunctions) {
+        public ClassMemberInfo(
+            String name,
+            String type,
+            MemberType memberType,
+            boolean isStatic,
+            boolean isPublic,
+            Address address,
+            List<String> vtableFunctions
+        ) {
             this(name, type, memberType, isStatic, isPublic, address);
             this.vtableFunctions = new ArrayList<>(vtableFunctions);
         }
 
-        public String getName() { return name; }
-        public String getType() { return type; }
-        public MemberType getMemberType() { return memberType; }
-        public boolean isStatic() { return isStatic; }
-        public boolean isPublic() { return isPublic; }
-        public Address getAddress() { return address; }
-        public int getVtableOffset() { return vtableOffset; }
-        public List<String> getVtableFunctions() { return vtableFunctions; }
+        public String getName() {
+            return name;
+        }
+
+        public String getType() {
+            return type;
+        }
+
+        public MemberType getMemberType() {
+            return memberType;
+        }
+
+        public boolean isStatic() {
+            return isStatic;
+        }
+
+        public boolean isPublic() {
+            return isPublic;
+        }
+
+        public Address getAddress() {
+            return address;
+        }
+
+        public int getVtableOffset() {
+            return vtableOffset;
+        }
+
+        public List<String> getVtableFunctions() {
+            return vtableFunctions;
+        }
 
         @Override
         public String toString() {
             StringBuilder sb = new StringBuilder();
-            sb.append(String.format("%s %s%s %s %s",
-                isPublic ? "public" : "private",
-                isStatic ? "static " : "",
-                memberType.toString().toLowerCase(),
-                type,
-                name));
+            sb.append(
+                String.format(
+                    "%s %s%s %s %s",
+                    isPublic ? "public" : "private",
+                    isStatic ? "static " : "",
+                    memberType.toString().toLowerCase(),
+                    type,
+                    name
+                )
+            );
 
             if (address != null) {
                 sb.append(" @ ").append(address);
@@ -129,7 +184,7 @@ public class ClassTool implements McpTool {
 
     @Override
     public boolean isLongRunning() {
-        return true;  // get_info action uses decompiler
+        return true; // get_info action uses decompiler
     }
 
     @Override
@@ -150,11 +205,10 @@ public class ClassTool implements McpTool {
     @Override
     public McpSchema.JsonSchema getInputSchema() {
         Map<String, Object> props = new HashMap<>();
-        props.put("action", Map.of(
-            "type", "string",
-            "description", "Class operation to perform",
-            "enum", List.of("list", "get_info")
-        ));
+        props.put(
+            "action",
+            Map.of("type", "string", "description", "Class operation to perform", "enum", List.of("list", "get_info"))
+        );
         props.put("class_name", new McpSchema.JsonSchema("string", null, null, null, null, null));
         props.put("pattern", new McpSchema.JsonSchema("string", null, null, null, null, null));
         props.put("case_sensitive", new McpSchema.JsonSchema("boolean", null, null, null, null, null));
@@ -167,9 +221,7 @@ public class ClassTool implements McpTool {
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String action = (String) arguments.get("action");
@@ -227,7 +279,10 @@ public class ClassTool implements McpTool {
         StringBuilder result = new StringBuilder();
         if (pattern != null && !pattern.trim().isEmpty()) {
             result.append("Classes matching pattern: \"").append(pattern).append("\"");
-            result.append(" (case ").append(caseSensitive ? "sensitive" : "insensitive").append(")\n\n");
+            result
+                .append(" (case ")
+                .append(caseSensitive ? "sensitive" : "insensitive")
+                .append(")\n\n");
         } else {
             result.append("Classes in program:\n\n");
         }
@@ -254,9 +309,7 @@ public class ClassTool implements McpTool {
             }
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     // ========== GET_INFO ACTION ==========
@@ -272,9 +325,7 @@ public class ClassTool implements McpTool {
         Map<String, List<ClassMemberInfo>> members = getClassMembers(className, currentProgram);
         String result = formatClassMembers(className, members);
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result).build();
     }
 
     // ========== SHARED HELPER METHODS ==========
@@ -372,9 +423,7 @@ public class ClassTool implements McpTool {
                 String name = symbol.getName();
 
                 if (name.contains("::")) {
-                    if (name.contains("ctor") || name.contains("dtor") ||
-                        name.matches(".*::[~]?\\w+\\(.*\\)")) {
-
+                    if (name.contains("ctor") || name.contains("dtor") || name.matches(".*::[~]?\\w+\\(.*\\)")) {
                         String className = extractClassNameFromMethod(name);
                         if (className != null && !className.isEmpty()) {
                             classNames.add(className);
@@ -536,18 +585,22 @@ public class ClassTool implements McpTool {
                 String symbolName = symbol.getName();
 
                 if (symbolName.contains("::") && symbolName.contains(className)) {
-                    if (symbolName.contains("ctor") || symbolName.contains("dtor") ||
-                        symbolName.matches(".*::" + className + "::.*")) {
-
+                    if (
+                        symbolName.contains("ctor") ||
+                        symbolName.contains("dtor") ||
+                        symbolName.matches(".*::" + className + "::.*")
+                    ) {
                         Namespace ns = symbol.getParentNamespace();
-                        if (ns != null && !ns.isGlobal() &&
-                            (ns.getName().equals(className) || ns.getName(true).contains(className))) {
+                        if (
+                            ns != null &&
+                            !ns.isGlobal() &&
+                            (ns.getName().equals(className) || ns.getName(true).contains(className))
+                        ) {
                             return ns;
                         }
                     }
                 }
             }
-
         } catch (Exception e) {
             // Continue to return null
         }
@@ -570,9 +623,13 @@ public class ClassTool implements McpTool {
         return symbols;
     }
 
-    private void analyzeSymbol(Symbol symbol, String className,
-                              Map<String, List<ClassMemberInfo>> members,
-                              Listing listing, Program program) {
+    private void analyzeSymbol(
+        Symbol symbol,
+        String className,
+        Map<String, List<ClassMemberInfo>> members,
+        Listing listing,
+        Program program
+    ) {
         String symbolName = symbol.getName();
         SymbolType symbolType = symbol.getSymbolType();
         Address address = symbol.getAddress();
@@ -580,16 +637,27 @@ public class ClassTool implements McpTool {
         if (isVTable(symbol, className)) {
             List<String> vtableFunctions = parseVTableFunctions(symbol, listing, program);
             ClassMemberInfo vtable = new ClassMemberInfo(
-                symbolName, "vtable", ClassMemberInfo.MemberType.VTABLE,
-                true, false, address, vtableFunctions);
+                symbolName,
+                "vtable",
+                ClassMemberInfo.MemberType.VTABLE,
+                true,
+                false,
+                address,
+                vtableFunctions
+            );
             members.get("vtables").add(vtable);
             return;
         }
 
         if (isTypeInfo(symbol, className)) {
             ClassMemberInfo typeinfo = new ClassMemberInfo(
-                symbolName, "typeinfo", ClassMemberInfo.MemberType.TYPEINFO,
-                true, false, address);
+                symbolName,
+                "typeinfo",
+                ClassMemberInfo.MemberType.TYPEINFO,
+                true,
+                false,
+                address
+            );
             members.get("typeinfo").add(typeinfo);
             return;
         }
@@ -623,28 +691,32 @@ public class ClassTool implements McpTool {
         String name = symbol.getName().toLowerCase();
         String classLower = className.toLowerCase();
 
-        return name.contains("vtable") ||
-               name.contains("vftable") ||
-               name.contains("_ztv") ||
-               name.contains("_7" + classLower) ||
-               (name.contains(classLower) && name.contains("vft")) ||
-               name.matches(".*vtbl.*") ||
-               name.matches(".*::" + classLower + "::.*vtable.*") ||
-               name.matches(".*::" + classLower + "::.*vftable.*") ||
-               name.equals(classLower + "::vftable") ||
-               name.endsWith("::vftable") ||
-               name.endsWith("::vtable");
+        return (
+            name.contains("vtable") ||
+            name.contains("vftable") ||
+            name.contains("_ztv") ||
+            name.contains("_7" + classLower) ||
+            (name.contains(classLower) && name.contains("vft")) ||
+            name.matches(".*vtbl.*") ||
+            name.matches(".*::" + classLower + "::.*vtable.*") ||
+            name.matches(".*::" + classLower + "::.*vftable.*") ||
+            name.equals(classLower + "::vftable") ||
+            name.endsWith("::vftable") ||
+            name.endsWith("::vtable")
+        );
     }
 
     private boolean isTypeInfo(Symbol symbol, String className) {
         String name = symbol.getName().toLowerCase();
         String classLower = className.toLowerCase();
 
-        return name.contains("typeinfo") ||
-               name.contains("_zti") ||
-               name.contains("_rti") ||
-               name.contains("class_type_info") ||
-               (name.contains(classLower) && (name.contains("rtti") || name.contains("type")));
+        return (
+            name.contains("typeinfo") ||
+            name.contains("_zti") ||
+            name.contains("_rti") ||
+            name.contains("class_type_info") ||
+            (name.contains(classLower) && (name.contains("rtti") || name.contains("type")))
+        );
     }
 
     private ClassMemberInfo createMethodInfo(Symbol symbol, Listing listing) {
@@ -665,8 +737,7 @@ public class ClassTool implements McpTool {
             memberType = ClassMemberInfo.MemberType.OPERATOR;
         }
 
-        return new ClassMemberInfo(methodName, returnType, memberType,
-                                  false, true, symbol.getAddress());
+        return new ClassMemberInfo(methodName, returnType, memberType, false, true, symbol.getAddress());
     }
 
     private ClassMemberInfo createFieldInfo(Symbol symbol, Listing listing) {
@@ -678,8 +749,14 @@ public class ClassTool implements McpTool {
             fieldType = data.getDataType().getDisplayName();
         }
 
-        return new ClassMemberInfo(fieldName, fieldType, ClassMemberInfo.MemberType.FIELD,
-                                  false, true, symbol.getAddress());
+        return new ClassMemberInfo(
+            fieldName,
+            fieldType,
+            ClassMemberInfo.MemberType.FIELD,
+            false,
+            true,
+            symbol.getAddress()
+        );
     }
 
     private ClassMemberInfo createStaticMemberInfo(Symbol symbol, Listing listing) {
@@ -691,8 +768,14 @@ public class ClassTool implements McpTool {
             fieldType = data.getDataType().getDisplayName();
         }
 
-        return new ClassMemberInfo(fieldName, fieldType, ClassMemberInfo.MemberType.STATIC_FIELD,
-                                  true, true, symbol.getAddress());
+        return new ClassMemberInfo(
+            fieldName,
+            fieldType,
+            ClassMemberInfo.MemberType.STATIC_FIELD,
+            true,
+            true,
+            symbol.getAddress()
+        );
     }
 
     private ClassMemberInfo createGenericMemberInfo(Symbol symbol, Listing listing) {
@@ -704,13 +787,22 @@ public class ClassTool implements McpTool {
             memberType = data.getDataType().getDisplayName();
         }
 
-        return new ClassMemberInfo(memberName, memberType, ClassMemberInfo.MemberType.FIELD,
-                                  false, true, symbol.getAddress());
+        return new ClassMemberInfo(
+            memberName,
+            memberType,
+            ClassMemberInfo.MemberType.FIELD,
+            false,
+            true,
+            symbol.getAddress()
+        );
     }
 
-    private void analyzeLabel(Symbol symbol, String className,
-                             Map<String, List<ClassMemberInfo>> members, Listing listing) {
-
+    private void analyzeLabel(
+        Symbol symbol,
+        String className,
+        Map<String, List<ClassMemberInfo>> members,
+        Listing listing
+    ) {
         if (isVTable(symbol, className) || isTypeInfo(symbol, className)) {
             return;
         }
@@ -718,10 +810,14 @@ public class ClassTool implements McpTool {
         ClassMemberInfo labelMember = createGenericMemberInfo(symbol, listing);
         if (labelMember != null) {
             if (isLikelyMethod(symbol, listing)) {
-                labelMember = new ClassMemberInfo(labelMember.getName(), labelMember.getType(),
-                                                 ClassMemberInfo.MemberType.METHOD,
-                                                 labelMember.isStatic(), labelMember.isPublic(),
-                                                 labelMember.getAddress());
+                labelMember = new ClassMemberInfo(
+                    labelMember.getName(),
+                    labelMember.getType(),
+                    ClassMemberInfo.MemberType.METHOD,
+                    labelMember.isStatic(),
+                    labelMember.isPublic(),
+                    labelMember.getAddress()
+                );
                 members.get("methods").add(labelMember);
             } else {
                 members.get("fields").add(labelMember);
@@ -734,22 +830,34 @@ public class ClassTool implements McpTool {
         return function != null;
     }
 
-    private void findVTablesAndTypeInfo(String className, Map<String, List<ClassMemberInfo>> members,
-                                       SymbolTable symbolTable, Listing listing, Program program) {
-
+    private void findVTablesAndTypeInfo(
+        String className,
+        Map<String, List<ClassMemberInfo>> members,
+        SymbolTable symbolTable,
+        Listing listing,
+        Program program
+    ) {
         try {
             SymbolIterator allSymbols = symbolTable.getAllSymbols(true);
             String classNameLower = className.toLowerCase();
             while (allSymbols.hasNext()) {
                 Symbol symbol = allSymbols.next();
                 String symbolNameLower = symbol.getName().toLowerCase();
-                if ((symbolNameLower.contains("vtable") || symbolNameLower.contains("vftable")) &&
-                    symbolNameLower.contains(classNameLower)) {
+                if (
+                    (symbolNameLower.contains("vtable") || symbolNameLower.contains("vftable")) &&
+                    symbolNameLower.contains(classNameLower)
+                ) {
                     if (isVTable(symbol, className)) {
                         List<String> vtableFunctions = parseVTableFunctions(symbol, listing, program);
                         ClassMemberInfo vtable = new ClassMemberInfo(
-                            symbol.getName(), "vtable", ClassMemberInfo.MemberType.VTABLE,
-                            true, false, symbol.getAddress(), vtableFunctions);
+                            symbol.getName(),
+                            "vtable",
+                            ClassMemberInfo.MemberType.VTABLE,
+                            true,
+                            false,
+                            symbol.getAddress(),
+                            vtableFunctions
+                        );
                         members.get("vtables").add(vtable);
                     }
                 }
@@ -762,12 +870,19 @@ public class ClassTool implements McpTool {
             SymbolIterator allSymbols = symbolTable.getAllSymbols(true);
             while (allSymbols.hasNext()) {
                 Symbol symbol = allSymbols.next();
-                if (symbol.getName().toLowerCase().contains("typeinfo") &&
-                    symbol.getName().toLowerCase().contains(className.toLowerCase())) {
+                if (
+                    symbol.getName().toLowerCase().contains("typeinfo") &&
+                    symbol.getName().toLowerCase().contains(className.toLowerCase())
+                ) {
                     if (isTypeInfo(symbol, className)) {
                         ClassMemberInfo typeinfo = new ClassMemberInfo(
-                            symbol.getName(), "typeinfo", ClassMemberInfo.MemberType.TYPEINFO,
-                            true, false, symbol.getAddress());
+                            symbol.getName(),
+                            "typeinfo",
+                            ClassMemberInfo.MemberType.TYPEINFO,
+                            true,
+                            false,
+                            symbol.getAddress()
+                        );
                         members.get("typeinfo").add(typeinfo);
                     }
                 }
@@ -847,7 +962,10 @@ public class ClassTool implements McpTool {
                     long pointerValue = program.getMemory().getLong(currentAddr);
                     if (pointerValue != 0) {
                         try {
-                            functionAddr = program.getAddressFactory().getDefaultAddressSpace().getAddress(pointerValue);
+                            functionAddr = program
+                                .getAddressFactory()
+                                .getDefaultAddressSpace()
+                                .getAddress(pointerValue);
                         } catch (Exception e) {
                             break;
                         }
@@ -870,7 +988,6 @@ public class ClassTool implements McpTool {
                 }
 
                 currentAddr = currentAddr.add(pointerSize);
-
             } catch (Exception e) {
                 break;
             }
@@ -879,9 +996,7 @@ public class ClassTool implements McpTool {
         return functions;
     }
 
-    private void extractVirtualFunctions(Map<String, List<ClassMemberInfo>> members,
-                                       Listing listing, Program program) {
-
+    private void extractVirtualFunctions(Map<String, List<ClassMemberInfo>> members, Listing listing, Program program) {
         for (ClassMemberInfo vtable : members.get("vtables")) {
             Address vtableAddr = vtable.getAddress();
 
@@ -894,9 +1009,12 @@ public class ClassTool implements McpTool {
         }
     }
 
-    private void parseVTableEntries(Data vtableData, List<ClassMemberInfo> virtualFunctions,
-                                   Listing listing, Program program) {
-
+    private void parseVTableEntries(
+        Data vtableData,
+        List<ClassMemberInfo> virtualFunctions,
+        Listing listing,
+        Program program
+    ) {
         DataType dataType = vtableData.getDataType();
         if (dataType instanceof Array) {
             Array arrayType = (Array) dataType;
@@ -911,10 +1029,15 @@ public class ClassTool implements McpTool {
                         if (virtualFunction != null) {
                             ClassMemberInfo vfunc = new ClassMemberInfo(
                                 virtualFunction.getName(),
-                                virtualFunction.getSignature() != null ?
-                                    virtualFunction.getSignature().getReturnType().getDisplayName() : "unknown",
+                                virtualFunction.getSignature() != null
+                                    ? virtualFunction.getSignature().getReturnType().getDisplayName()
+                                    : "unknown",
                                 ClassMemberInfo.MemberType.VFUNCTION,
-                                false, true, functionAddr, i * program.getDefaultPointerSize());
+                                false,
+                                true,
+                                functionAddr,
+                                i * program.getDefaultPointerSize()
+                            );
                             virtualFunctions.add(vfunc);
                         }
                     }
@@ -923,9 +1046,12 @@ public class ClassTool implements McpTool {
         }
     }
 
-    private void parseVTableManually(Address vtableAddr, List<ClassMemberInfo> virtualFunctions,
-                                    Listing listing, Program program) {
-
+    private void parseVTableManually(
+        Address vtableAddr,
+        List<ClassMemberInfo> virtualFunctions,
+        Listing listing,
+        Program program
+    ) {
         int pointerSize = program.getDefaultPointerSize();
         Address currentAddr = vtableAddr;
         int offset = 0;
@@ -949,10 +1075,15 @@ public class ClassTool implements McpTool {
                     if (virtualFunction != null) {
                         ClassMemberInfo vfunc = new ClassMemberInfo(
                             virtualFunction.getName(),
-                            virtualFunction.getSignature() != null ?
-                                virtualFunction.getSignature().getReturnType().getDisplayName() : "unknown",
+                            virtualFunction.getSignature() != null
+                                ? virtualFunction.getSignature().getReturnType().getDisplayName()
+                                : "unknown",
                             ClassMemberInfo.MemberType.VFUNCTION,
-                            false, true, functionAddr, offset);
+                            false,
+                            true,
+                            functionAddr,
+                            offset
+                        );
                         virtualFunctions.add(vfunc);
                     }
                 } else {
@@ -961,7 +1092,6 @@ public class ClassTool implements McpTool {
 
                 currentAddr = currentAddr.add(pointerSize);
                 offset += pointerSize;
-
             } catch (Exception e) {
                 break;
             }

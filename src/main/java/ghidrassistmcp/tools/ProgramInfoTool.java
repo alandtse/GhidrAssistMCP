@@ -3,12 +3,11 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that provides basic information about the currently loaded program.
@@ -33,15 +32,11 @@ public class ProgramInfoTool implements McpTool {
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String info = buildProgramInfo(currentProgram);
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(info)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(info).build();
     }
 
     private String buildProgramInfo(Program program) {
@@ -49,7 +44,9 @@ public class ProgramInfoTool implements McpTool {
         info.append("Program Information:\n");
         info.append("Name: ").append(program.getName()).append("\n");
         info.append("Language: ").append(program.getLanguage().getLanguageDescription()).append("\n");
-        info.append("Address Space: ").append(program.getAddressFactory().getDefaultAddressSpace().getName()).append("\n");
+        info.append("Address Space: ")
+            .append(program.getAddressFactory().getDefaultAddressSpace().getName())
+            .append("\n");
         info.append("Image Base: ").append(program.getImageBase()).append("\n");
         info.append("Min Address: ").append(program.getMinAddress()).append("\n");
         info.append("Max Address: ").append(program.getMaxAddress()).append("\n");

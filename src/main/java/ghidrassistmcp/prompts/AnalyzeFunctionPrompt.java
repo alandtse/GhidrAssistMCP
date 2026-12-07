@@ -3,10 +3,6 @@
  */
 package ghidrassistmcp.prompts;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
@@ -14,6 +10,9 @@ import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.decompiler.DecompilerSession;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Prompt for comprehensive function analysis.
@@ -39,11 +38,7 @@ public class AnalyzeFunctionPrompt implements McpPrompt {
     @Override
     public List<McpSchema.PromptArgument> getArguments() {
         return List.of(
-            new McpSchema.PromptArgument(
-                "function_name",
-                "Name or address of the function to analyze",
-                true
-            )
+            new McpSchema.PromptArgument("function_name", "Name or address of the function to analyze", true)
         );
     }
 
@@ -54,10 +49,12 @@ public class AnalyzeFunctionPrompt implements McpPrompt {
         if (functionIdentifier == null || functionIdentifier.isEmpty()) {
             return new McpSchema.GetPromptResult(
                 "Error: function_name argument is required",
-                List.of(new McpSchema.PromptMessage(
-                    McpSchema.Role.USER,
-                    new McpSchema.TextContent("Error: function_name argument is required")
-                ))
+                List.of(
+                    new McpSchema.PromptMessage(
+                        McpSchema.Role.USER,
+                        new McpSchema.TextContent("Error: function_name argument is required")
+                    )
+                )
             );
         }
 
@@ -93,7 +90,12 @@ public class AnalyzeFunctionPrompt implements McpPrompt {
                     context.append("No functions called.\n\n");
                 } else {
                     for (Function called : calledFunctions) {
-                        context.append("- ").append(called.getName()).append(" @ ").append(called.getEntryPoint()).append("\n");
+                        context
+                            .append("- ")
+                            .append(called.getName())
+                            .append(" @ ")
+                            .append(called.getEntryPoint())
+                            .append("\n");
                     }
                     context.append("\n");
                 }
@@ -105,11 +107,15 @@ public class AnalyzeFunctionPrompt implements McpPrompt {
                     context.append("No functions call this function.\n\n");
                 } else {
                     for (Function caller : callingFunctions) {
-                        context.append("- ").append(caller.getName()).append(" @ ").append(caller.getEntryPoint()).append("\n");
+                        context
+                            .append("- ")
+                            .append(caller.getName())
+                            .append(" @ ")
+                            .append(caller.getEntryPoint())
+                            .append("\n");
                     }
                     context.append("\n");
                 }
-
             } else {
                 context.append("**Error**: Function '").append(functionIdentifier).append("' not found.\n\n");
             }
@@ -128,15 +134,9 @@ public class AnalyzeFunctionPrompt implements McpPrompt {
         context.append("7. **Suggested Name**: If the current name is unclear, suggest a better name.\n");
 
         List<McpSchema.PromptMessage> messages = new ArrayList<>();
-        messages.add(new McpSchema.PromptMessage(
-            McpSchema.Role.USER,
-            new McpSchema.TextContent(context.toString())
-        ));
+        messages.add(new McpSchema.PromptMessage(McpSchema.Role.USER, new McpSchema.TextContent(context.toString())));
 
-        return new McpSchema.GetPromptResult(
-            "Analyze function: " + functionIdentifier,
-            messages
-        );
+        return new McpSchema.GetPromptResult("Analyze function: " + functionIdentifier, messages);
     }
 
     private Function findFunction(Program program, String identifier) {
@@ -162,8 +162,9 @@ public class AnalyzeFunctionPrompt implements McpPrompt {
 
     private String decompileFunction(Program program, Function function) {
         try (DecompilerSession session = decompilerService.open(program)) {
-            DecompileResults results = session.decompiler().decompileFunction(function,
-                session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+            DecompileResults results = session
+                .decompiler()
+                .decompileFunction(function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
             if (results.decompileCompleted()) {
                 return results.getDecompiledFunction().getC();
             }

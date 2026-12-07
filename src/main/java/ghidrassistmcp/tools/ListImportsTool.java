@@ -3,15 +3,14 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.symbol.Symbol;
 import ghidra.program.model.symbol.SymbolIterator;
 import ghidra.program.model.symbol.SymbolType;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that lists imported functions and symbols.
@@ -35,20 +34,25 @@ public class ListImportsTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "offset", new McpSchema.JsonSchema("integer", null, null, null, null, null),
-                "limit", new McpSchema.JsonSchema("integer", null, null, null, null, null)
+                "offset",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null),
+                "limit",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null)
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         // Parse optional offset and limit
@@ -74,10 +78,10 @@ public class ListImportsTool implements McpTool {
             Symbol symbol = symbolIter.next();
 
             // Only include external symbols (imports)
-            if (symbol.isExternal() &&
-                (symbol.getSymbolType() == SymbolType.FUNCTION ||
-                 symbol.getSymbolType() == SymbolType.LABEL)) {
-
+            if (
+                symbol.isExternal() &&
+                (symbol.getSymbolType() == SymbolType.FUNCTION || symbol.getSymbolType() == SymbolType.LABEL)
+            ) {
                 totalCount++;
 
                 // Apply offset
@@ -92,11 +96,17 @@ public class ListImportsTool implements McpTool {
                         libraryName = symbol.getParentNamespace().getName();
                     }
 
-                    result.append("- ").append(symbol.getName())
-                          .append(" from ").append(libraryName)
-                          .append(" @ ").append(symbol.getAddress())
-                          .append(" (").append(symbol.getSymbolType()).append(")")
-                          .append("\n");
+                    result
+                        .append("- ")
+                        .append(symbol.getName())
+                        .append(" from ")
+                        .append(libraryName)
+                        .append(" @ ")
+                        .append(symbol.getAddress())
+                        .append(" (")
+                        .append(symbol.getSymbolType())
+                        .append(")")
+                        .append("\n");
 
                     count++;
                 }
@@ -112,8 +122,6 @@ public class ListImportsTool implements McpTool {
             }
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 }

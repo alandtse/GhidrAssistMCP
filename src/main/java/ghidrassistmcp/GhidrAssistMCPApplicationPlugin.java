@@ -1,8 +1,5 @@
 package ghidrassistmcp;
 
-import java.beans.PropertyChangeEvent;
-import javax.swing.SwingUtilities;
-
 import ghidra.MiscellaneousPluginPackage;
 import ghidra.app.plugin.PluginCategoryNames;
 import ghidra.app.services.ProgramManager;
@@ -20,25 +17,43 @@ import ghidra.framework.plugintool.ProjectPluginEvent;
 import ghidra.framework.plugintool.util.PluginStatus;
 import ghidra.util.Msg;
 import ghidrassistmcp.project.ProjectRecovery;
+import java.beans.PropertyChangeEvent;
+import javax.swing.SwingUtilities;
 
 /** Application owner of MCP; CodeBrowser plugins are adapters to this runtime. */
-@PluginInfo(status = PluginStatus.RELEASED, packageName = MiscellaneousPluginPackage.NAME,
-    category = PluginCategoryNames.COMMON, shortDescription = "GhidrAssistMCP application server",
+@PluginInfo(
+    status = PluginStatus.RELEASED,
+    packageName = MiscellaneousPluginPackage.NAME,
+    category = PluginCategoryNames.COMMON,
+    shortDescription = "GhidrAssistMCP application server",
     description = "Starts GhidrAssistMCP in the project manager and shares it across CodeBrowsers.",
-    eventsConsumed = {ProjectPluginEvent.class})
+    eventsConsumed = { ProjectPluginEvent.class }
+)
 public final class GhidrAssistMCPApplicationPlugin extends Plugin implements ApplicationLevelOnlyPlugin {
+
     private GhidrAssistMCPManager manager;
     private GhidrAssistMCPProvider provider;
     private ToolManager observedTools;
     private final WorkspaceChangeListener workspaceListener = new WorkspaceChangeListener() {
-        @Override public void toolAdded(Workspace workspace, PluginTool added) {
+        @Override
+        public void toolAdded(Workspace workspace, PluginTool added) {
             SwingUtilities.invokeLater(() -> attachBrowser(added));
         }
-        @Override public void toolRemoved(Workspace workspace, PluginTool removed) { }
-        @Override public void workspaceAdded(Workspace workspace) { }
-        @Override public void workspaceRemoved(Workspace workspace) { }
-        @Override public void workspaceSetActive(Workspace workspace) { }
-        @Override public void propertyChange(PropertyChangeEvent event) { }
+
+        @Override
+        public void toolRemoved(Workspace workspace, PluginTool removed) {}
+
+        @Override
+        public void workspaceAdded(Workspace workspace) {}
+
+        @Override
+        public void workspaceRemoved(Workspace workspace) {}
+
+        @Override
+        public void workspaceSetActive(Workspace workspace) {}
+
+        @Override
+        public void propertyChange(PropertyChangeEvent event) {}
     };
 
     public GhidrAssistMCPApplicationPlugin(PluginTool tool) {
@@ -48,7 +63,8 @@ public final class GhidrAssistMCPApplicationPlugin extends Plugin implements App
         }
     }
 
-    @Override protected void init() {
+    @Override
+    protected void init() {
         super.init();
         manager = GhidrAssistMCPManager.getInstance();
         provider = new GhidrAssistMCPProvider(tool, manager);
@@ -57,12 +73,16 @@ public final class GhidrAssistMCPApplicationPlugin extends Plugin implements App
         observeProject(tool.getProjectManager().getActiveProject());
     }
 
-    @Override public void processEvent(PluginEvent event) {
+    @Override
+    public void processEvent(PluginEvent event) {
         if (event instanceof ProjectPluginEvent projectEvent) {
             observeProject(projectEvent.getProject());
             manager.getBackend().clearCache();
-            manager.onSessionEvent(projectEvent.getProject() == null ? "Project closed" :
-                "Project opened: " + projectEvent.getProject().getName());
+            manager.onSessionEvent(
+                projectEvent.getProject() == null
+                    ? "Project closed"
+                    : "Project opened: " + projectEvent.getProject().getName()
+            );
         }
     }
 
@@ -83,8 +103,12 @@ public final class GhidrAssistMCPApplicationPlugin extends Plugin implements App
     }
 
     private void attachBrowser(PluginTool browser) {
-        if (observedTools == null || manager == null || manager.isRegistered(browser) ||
-            browser.getService(ProgramManager.class) == null) {
+        if (
+            observedTools == null ||
+            manager == null ||
+            manager.isRegistered(browser) ||
+            browser.getService(ProgramManager.class) == null
+        ) {
             return;
         }
         // Ignore a tool that was closed while this callback waited on the EDT.
@@ -98,7 +122,8 @@ public final class GhidrAssistMCPApplicationPlugin extends Plugin implements App
         }
     }
 
-    @Override protected void dispose() {
+    @Override
+    protected void dispose() {
         observeProject(null);
         if (manager != null) {
             manager.unregisterFrontEnd((FrontEndTool) tool);

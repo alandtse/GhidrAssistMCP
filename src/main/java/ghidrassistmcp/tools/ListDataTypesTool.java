@@ -3,17 +3,16 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.data.DataType;
 import ghidra.program.model.data.DataTypeManager;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that lists all available data types in the program.
@@ -28,33 +27,42 @@ public class ListDataTypesTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "List all available data types in the program, including built-in types, user-defined structures, and imported types. " +
-               "Supports filtering by name pattern and category. " +
-               "Examples: " +
-               "1) List all types: {} " +
-               "2) Search for structures: {\"filter\": \"mystruct\"} " +
-               "3) List types in category: {\"category\": \"/myproject\"} " +
-               "4) Paginate results: {\"offset\": 0, \"limit\": 50}";
+        return (
+            "List all available data types in the program, including built-in types, user-defined structures, and imported types. " +
+            "Supports filtering by name pattern and category. " +
+            "Examples: " +
+            "1) List all types: {} " +
+            "2) Search for structures: {\"filter\": \"mystruct\"} " +
+            "3) List types in category: {\"category\": \"/myproject\"} " +
+            "4) Paginate results: {\"offset\": 0, \"limit\": 50}"
+        );
     }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "filter", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "category", new McpSchema.JsonSchema("string", null, null, null, null, null),
-                "offset", new McpSchema.JsonSchema("integer", null, null, null, null, null),
-                "limit", new McpSchema.JsonSchema("integer", null, null, null, null, null)
+                "filter",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "category",
+                new McpSchema.JsonSchema("string", null, null, null, null, null),
+                "offset",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null),
+                "limit",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null)
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         // Parse optional parameters
@@ -162,8 +170,6 @@ public class ListDataTypesTool implements McpTool {
             }
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 }

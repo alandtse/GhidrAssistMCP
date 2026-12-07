@@ -1,16 +1,15 @@
 package ghidrassistmcp;
 
-import java.awt.AWTEvent;
-import java.awt.Toolkit;
-import java.awt.event.AWTEventListener;
-import java.awt.event.WindowEvent;
-import javax.swing.SwingUtilities;
-
 import ghidra.framework.ModuleInitializer;
 import ghidra.framework.main.AppInfo;
 import ghidra.framework.main.FrontEndTool;
 import ghidra.util.Msg;
 import ghidra.util.SystemUtilities;
+import java.awt.AWTEvent;
+import java.awt.Toolkit;
+import java.awt.event.AWTEventListener;
+import java.awt.event.WindowEvent;
+import javax.swing.SwingUtilities;
 
 /**
  * Ghidra discovers ModuleInitializer implementations ending in "Initializer".
@@ -18,9 +17,14 @@ import ghidra.util.SystemUtilities;
  * window opens. This also upgrades saved front-end profiles lacking the new plugin.
  */
 public final class GhidrAssistMCPInitializer implements ModuleInitializer {
-    @Override public String getName() { return "GhidrAssistMCP application startup"; }
 
-    @Override public void run() {
+    @Override
+    public String getName() {
+        return "GhidrAssistMCP application startup";
+    }
+
+    @Override
+    public void run() {
         if (SystemUtilities.isInHeadlessMode()) {
             return;
         }
@@ -30,9 +34,11 @@ public final class GhidrAssistMCPInitializer implements ModuleInitializer {
     }
 
     private static final class Bootstrap implements AWTEventListener {
+
         private boolean attached;
 
-        @Override public void eventDispatched(AWTEvent event) {
+        @Override
+        public void eventDispatched(AWTEvent event) {
             if (event instanceof WindowEvent window && window.getID() == WindowEvent.WINDOW_OPENED) {
                 SwingUtilities.invokeLater(this::attach);
             }
@@ -49,8 +55,7 @@ public final class GhidrAssistMCPInitializer implements ModuleInitializer {
                 // A splash or startup dialog can open before the front end is constructed.
                 return;
             }
-            if (frontEnd == null || frontEnd.getToolFrame() == null ||
-                !frontEnd.getToolFrame().isShowing()) {
+            if (frontEnd == null || frontEnd.getToolFrame() == null || !frontEnd.getToolFrame().isShowing()) {
                 return;
             }
             try {

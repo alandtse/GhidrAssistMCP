@@ -2,7 +2,6 @@ ci:
   autofix_commit_msg: "style: apply pre-commit fixes"
   autoupdate_commit_msg: "build: update pre-commit hooks"
   autoupdate_schedule: quarterly
-  skip: [java-changed-lines]
 
 exclude: '^(gradlew\.bat|compile_output\.txt|.*\.(jar|png))$'
 
@@ -21,8 +20,9 @@ repos:
       - id: end-of-file-fixer
   - repo: local
     hooks:
-      - id: java-changed-lines
-        name: format changed Java lines
-        entry: python scripts/format_changed_java.py
-        language: system
+      - id: prettier-java
+        name: format Java with prettier-java
+        entry: node scripts/prettier_java.cjs --write
+        language: node
+        additional_dependencies: ['prettier@3.10.2', 'prettier-plugin-java@2.12.0']
         types: [java]

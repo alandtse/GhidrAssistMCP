@@ -6,18 +6,17 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.modelcontextprotocol.spec.McpSchema;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import io.modelcontextprotocol.spec.McpSchema;
-
 class McpTaskManagerTest {
+
     private final McpTaskManager manager = new McpTaskManager(1);
     private final CountDownLatch releaseWorker = new CountDownLatch(1);
 
@@ -38,8 +37,16 @@ class McpTaskManagerTest {
         assertTrue(running.await(2, TimeUnit.SECONDS));
         AtomicInteger executions = new AtomicInteger();
         AtomicInteger releases = new AtomicInteger();
-        McpTask queued = manager.submitTask("queued", Map.of(), McpProgramContext.empty(),
-            task -> { executions.incrementAndGet(); return success(); }, releases::incrementAndGet);
+        McpTask queued = manager.submitTask(
+            "queued",
+            Map.of(),
+            McpProgramContext.empty(),
+            task -> {
+                executions.incrementAndGet();
+                return success();
+            },
+            releases::incrementAndGet
+        );
 
         assertTrue(manager.cancelTask(queued.getTaskId()));
         assertEquals(McpTask.Status.CANCELLED, queued.getStatus());
@@ -55,12 +62,20 @@ class McpTaskManagerTest {
         CountDownLatch running = new CountDownLatch(1);
         CountDownLatch released = new CountDownLatch(1);
         AtomicInteger releases = new AtomicInteger();
-        McpTask task = manager.submitTask("running", Map.of(), McpProgramContext.empty(),
+        McpTask task = manager.submitTask(
+            "running",
+            Map.of(),
+            McpProgramContext.empty(),
             ignored -> {
                 running.countDown();
                 awaitUninterruptibly(releaseWorker);
                 return success();
-            }, () -> { releases.incrementAndGet(); released.countDown(); });
+            },
+            () -> {
+                releases.incrementAndGet();
+                released.countDown();
+            }
+        );
         assertTrue(running.await(2, TimeUnit.SECONDS));
 
         assertTrue(manager.cancelTask(task.getTaskId()));
@@ -74,10 +89,17 @@ class McpTaskManagerTest {
     @Test
     void toolErrorIsFailedAndRetainsItsMcpResult() throws Exception {
         McpSchema.CallToolResult error = McpSchema.CallToolResult.builder()
-            .addTextContent("Function not found").isError(true).build();
+            .addTextContent("Function not found")
+            .isError(true)
+            .build();
         CountDownLatch released = new CountDownLatch(1);
-        McpTask task = manager.submitTask("failure", Map.of(), McpProgramContext.empty(),
-            ignored -> error, released::countDown);
+        McpTask task = manager.submitTask(
+            "failure",
+            Map.of(),
+            McpProgramContext.empty(),
+            ignored -> error,
+            released::countDown
+        );
         assertTrue(released.await(2, TimeUnit.SECONDS));
         assertEquals(McpTask.Status.FAILED, task.getStatus());
         assertSame(error, manager.getTaskResult(task.getTaskId()));
@@ -90,12 +112,18 @@ class McpTaskManagerTest {
         CountDownLatch released = new CountDownLatch(1);
         AtomicInteger executions = new AtomicInteger();
         McpSchema.CallToolResult result = success();
-        McpTask task = manager.submitTask("observed", Map.of(), McpProgramContext.empty(), ignored -> {
-            executions.incrementAndGet();
-            entered.countDown();
-            awaitUninterruptibly(releaseWorker);
-            return result;
-        }, released::countDown);
+        McpTask task = manager.submitTask(
+            "observed",
+            Map.of(),
+            McpProgramContext.empty(),
+            ignored -> {
+                executions.incrementAndGet();
+                entered.countDown();
+                awaitUninterruptibly(releaseWorker);
+                return result;
+            },
+            released::countDown
+        );
         assertTrue(entered.await(2, TimeUnit.SECONDS));
 
         assertFalse(task.awaitCompletion(1));
@@ -139,9 +167,15 @@ class McpTaskManagerTest {
             manager.submitTask("queued", Map.of(), ignored -> success());
         }
         AtomicInteger releases = new AtomicInteger();
-        assertThrows(RejectedExecutionException.class, () -> manager.submitTask(
-            "overloaded", Map.of(), McpProgramContext.empty(), ignored -> success(),
-            releases::incrementAndGet));
+        assertThrows(RejectedExecutionException.class, () ->
+            manager.submitTask(
+                "overloaded",
+                Map.of(),
+                McpProgramContext.empty(),
+                ignored -> success(),
+                releases::incrementAndGet
+            )
+        );
         assertEquals(1, releases.get());
         assertEquals(129, manager.listTasks(null).size());
     }
@@ -150,9 +184,15 @@ class McpTaskManagerTest {
     void rejectedSubmissionReleasesLeaseExactlyOnce() {
         manager.shutdown();
         AtomicInteger releases = new AtomicInteger();
-        assertThrows(RejectedExecutionException.class, () -> manager.submitTask(
-            "rejected", Map.of(), McpProgramContext.empty(), ignored -> success(),
-            releases::incrementAndGet));
+        assertThrows(RejectedExecutionException.class, () ->
+            manager.submitTask(
+                "rejected",
+                Map.of(),
+                McpProgramContext.empty(),
+                ignored -> success(),
+                releases::incrementAndGet
+            )
+        );
         assertEquals(1, releases.get());
         assertTrue(manager.listTasks(null).isEmpty());
     }

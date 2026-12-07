@@ -9,22 +9,25 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-
 import org.junit.jupiter.api.Test;
 
 class GhidraScriptsToolTest {
-    @Test void distinctScriptLoadersCannotOverlap() throws Exception {
+
+    @Test
+    void distinctScriptLoadersCannotOverlap() throws Exception {
         ExecutorService workers = Executors.newFixedThreadPool(2);
         CountDownLatch firstLoading = new CountDownLatch(1);
         CountDownLatch releaseFirst = new CountDownLatch(1);
         CountDownLatch secondAttempted = new CountDownLatch(1);
         CountDownLatch secondLoading = new CountDownLatch(1);
         try {
-            Future<?> first = workers.submit(() -> GhidraScriptsTool.loadScriptInstance(() -> {
-                firstLoading.countDown();
-                await(releaseFirst);
-                return null;
-            }));
+            Future<?> first = workers.submit(() ->
+                GhidraScriptsTool.loadScriptInstance(() -> {
+                    firstLoading.countDown();
+                    await(releaseFirst);
+                    return null;
+                })
+            );
             await(firstLoading);
             Future<?> second = workers.submit(() -> {
                 secondAttempted.countDown();
@@ -34,8 +37,10 @@ class GhidraScriptsToolTest {
                 });
             });
             await(secondAttempted);
-            assertFalse(secondLoading.await(100, TimeUnit.MILLISECONDS),
-                "Different script names still share Ghidra's compilation bundle");
+            assertFalse(
+                secondLoading.await(100, TimeUnit.MILLISECONDS),
+                "Different script names still share Ghidra's compilation bundle"
+            );
             releaseFirst.countDown();
             first.get(2, TimeUnit.SECONDS);
             second.get(2, TimeUnit.SECONDS);
@@ -46,7 +51,8 @@ class GhidraScriptsToolTest {
         }
     }
 
-    @Test void scriptWorkAfterLoadingDoesNotBlockAnotherLoad() throws Exception {
+    @Test
+    void scriptWorkAfterLoadingDoesNotBlockAnotherLoad() throws Exception {
         ExecutorService workers = Executors.newFixedThreadPool(2);
         CountDownLatch firstExecuting = new CountDownLatch(1);
         CountDownLatch releaseExecution = new CountDownLatch(1);
@@ -70,19 +76,33 @@ class GhidraScriptsToolTest {
         }
     }
 
-    @Test void loaderFailureIsPreservedAndReleasesTheGate() throws Exception {
+    @Test
+    void loaderFailureIsPreservedAndReleasesTheGate() throws Exception {
         Exception failure = new Exception("compile failed");
-        assertSame(failure, assertThrows(Exception.class,
-            () -> GhidraScriptsTool.loadScriptInstance(() -> { throw failure; })));
+        assertSame(
+            failure,
+            assertThrows(Exception.class, () ->
+                GhidraScriptsTool.loadScriptInstance(() -> {
+                    throw failure;
+                })
+            )
+        );
         assertAnotherThreadCanLoad();
 
         AssertionError error = new AssertionError("provider error");
-        assertSame(error, assertThrows(AssertionError.class,
-            () -> GhidraScriptsTool.loadScriptInstance(() -> { throw error; })));
+        assertSame(
+            error,
+            assertThrows(AssertionError.class, () ->
+                GhidraScriptsTool.loadScriptInstance(() -> {
+                    throw error;
+                })
+            )
+        );
         assertAnotherThreadCanLoad();
     }
 
-    @Test void cancelledWaiterNeverInvokesItsLoaderOrUnlocksTheActiveLoad() throws Exception {
+    @Test
+    void cancelledWaiterNeverInvokesItsLoaderOrUnlocksTheActiveLoad() throws Exception {
         ExecutorService workers = Executors.newSingleThreadExecutor();
         CountDownLatch firstLoading = new CountDownLatch(1);
         CountDownLatch releaseFirst = new CountDownLatch(1);
@@ -101,11 +121,13 @@ class GhidraScriptsToolTest {
             }
         }, "cancelled-script-loader-test");
         try {
-            Future<?> first = workers.submit(() -> GhidraScriptsTool.loadScriptInstance(() -> {
-                firstLoading.countDown();
-                await(releaseFirst);
-                return null;
-            }));
+            Future<?> first = workers.submit(() ->
+                GhidraScriptsTool.loadScriptInstance(() -> {
+                    firstLoading.countDown();
+                    await(releaseFirst);
+                    return null;
+                })
+            );
             await(firstLoading);
             waiter.start();
             await(waiterAttempted);
@@ -126,7 +148,8 @@ class GhidraScriptsToolTest {
         }
     }
 
-    @Test void alreadyInterruptedCallerDoesNotEnterEvenAnAvailableGate() throws Exception {
+    @Test
+    void alreadyInterruptedCallerDoesNotEnterEvenAnAvailableGate() throws Exception {
         AtomicBoolean invoked = new AtomicBoolean();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread caller = new Thread(() -> {
@@ -151,8 +174,7 @@ class GhidraScriptsToolTest {
     private static void assertAnotherThreadCanLoad() throws Exception {
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try {
-            worker.submit(() -> GhidraScriptsTool.loadScriptInstance(() -> null))
-                .get(2, TimeUnit.SECONDS);
+            worker.submit(() -> GhidraScriptsTool.loadScriptInstance(() -> null)).get(2, TimeUnit.SECONDS);
         } finally {
             stop(worker);
         }

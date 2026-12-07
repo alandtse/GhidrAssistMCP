@@ -1,13 +1,16 @@
 package ghidrassistmcp;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 class McpLogModelTest {
-    @Test void newViewsReplayHistoryAndBothViewsFollowSharedClear() {
+
+    @Test
+    void newViewsReplayHistoryAndBothViewsFollowSharedClear() {
         McpLogModel log = new McpLogModel(2);
         log.append("before views");
         List<String> first = new ArrayList<>();
@@ -28,7 +31,8 @@ class McpLogModelTest {
         assertEquals(closedViewUpdates, first.size());
     }
 
-    @Test void requestLengthsThatPreviouslyFailedRemainLoggable() {
+    @Test
+    void requestLengthsThatPreviouslyFailedRemainLoggable() {
         for (int length = 60; length <= 80; length++) {
             String request = "a".repeat(length);
             assertEquals(request, McpLogModel.abbreviate(request));

@@ -1,15 +1,5 @@
 package ghidrassistmcp.tools;
 
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Program;
@@ -21,9 +11,19 @@ import ghidrassistmcp.decompiler.DecompilerSession;
 import ghidrassistmcp.tasks.McpTask;
 import ghidrassistmcp.tasks.McpTaskMonitor;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Read several complete decompilations without repeating a tool call and task handle per function. */
 public final class GetPseudocodeBatchTool implements McpTool {
+
     private static final Pattern LINE_END = Pattern.compile("\\R");
     private final SessionFactory sessions;
 
@@ -37,51 +37,141 @@ public final class GetPseudocodeBatchTool implements McpTool {
         this.sessions = Objects.requireNonNull(sessions);
     }
 
-    @Override public String getName() { return "get_pseudocode_batch"; }
-    @Override public boolean isLongRunning() { return true; }
-    @Override public boolean supportsRequestMonitoring() { return true; }
+    @Override
+    public String getName() {
+        return "get_pseudocode_batch";
+    }
+
+    @Override
+    public boolean isLongRunning() {
+        return true;
+    }
+
+    @Override
+    public boolean supportsRequestMonitoring() {
+        return true;
+    }
+
     // A partially successful batch can contain transient failures. Reuse aliases inside
     // this request, but do not replay those failures from the cross-request cache.
-    @Override public boolean isCacheable() { return false; }
-    @Override public boolean isIdempotent() { return true; }
-    @Override public String getDescription() {
-        return "Decompile a nonempty list of functions in the same program, in request order. Returns full code by default, " +
+    @Override
+    public boolean isCacheable() {
+        return false;
+    }
+
+    @Override
+    public boolean isIdempotent() {
+        return true;
+    }
+
+    @Override
+    public String getDescription() {
+        return (
+            "Decompile a nonempty list of functions in the same program, in request order. Returns full code by default, " +
             "in each successful results[].code and in readable text, with per-function ranges and errors. " +
-            "Optional 1-based start_line/max_lines explicitly page each function; omitted max_lines returns all remaining lines.";
+            "Optional 1-based start_line/max_lines explicitly page each function; omitted max_lines returns all remaining lines."
+        );
     }
-    @Override public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object", Map.of(
-            "functions", Map.of("type", "array", "minItems", 1,
-                "items", Map.of("type", "string", "minLength", 1),
-                "description", "Function names, qualified names, or entry/containing addresses"),
-            "start_line", Map.of("type", "integer", "minimum", 1, "maximum", Integer.MAX_VALUE, "default", 1,
-                "description", "First source line to return for each function (1-based)"),
-            "max_lines", Map.of("type", "integer", "minimum", 1, "maximum", Integer.MAX_VALUE,
-                "description", "Optional maximum lines per function; omitted means all remaining lines")),
-            List.of("functions"), false, null, null);
+
+    @Override
+    public McpSchema.JsonSchema getInputSchema() {
+        return new McpSchema.JsonSchema(
+            "object",
+            Map.of(
+                "functions",
+                Map.of(
+                    "type",
+                    "array",
+                    "minItems",
+                    1,
+                    "items",
+                    Map.of("type", "string", "minLength", 1),
+                    "description",
+                    "Function names, qualified names, or entry/containing addresses"
+                ),
+                "start_line",
+                Map.of(
+                    "type",
+                    "integer",
+                    "minimum",
+                    1,
+                    "maximum",
+                    Integer.MAX_VALUE,
+                    "default",
+                    1,
+                    "description",
+                    "First source line to return for each function (1-based)"
+                ),
+                "max_lines",
+                Map.of(
+                    "type",
+                    "integer",
+                    "minimum",
+                    1,
+                    "maximum",
+                    Integer.MAX_VALUE,
+                    "description",
+                    "Optional maximum lines per function; omitted means all remaining lines"
+                )
+            ),
+            List.of("functions"),
+            false,
+            null,
+            null
+        );
     }
-    @Override public Map<String, Object> getOutputSchema() {
-        return Map.of("type", "object", "properties", Map.of(
-            "program", Map.of("type", "object", "properties", Map.of(
-                "name", Map.of("type", "string"), "project_path", Map.of("type", "string")),
-                "required", List.of("name"), "additionalProperties", false),
-            "total", Map.of("type", "integer", "minimum", 1),
-            "succeeded", Map.of("type", "integer", "minimum", 0),
-            "failed", Map.of("type", "integer", "minimum", 0),
-            "cancelled", Map.of("type", "integer", "minimum", 0),
-            "results", Map.of("type", "array", "minItems", 1,
-                "items", itemSchema())),
-            "required", List.of("program", "total", "succeeded", "failed", "cancelled", "results"),
-            "additionalProperties", false);
+
+    @Override
+    public Map<String, Object> getOutputSchema() {
+        return Map.of(
+            "type",
+            "object",
+            "properties",
+            Map.of(
+                "program",
+                Map.of(
+                    "type",
+                    "object",
+                    "properties",
+                    Map.of("name", Map.of("type", "string"), "project_path", Map.of("type", "string")),
+                    "required",
+                    List.of("name"),
+                    "additionalProperties",
+                    false
+                ),
+                "total",
+                Map.of("type", "integer", "minimum", 1),
+                "succeeded",
+                Map.of("type", "integer", "minimum", 0),
+                "failed",
+                Map.of("type", "integer", "minimum", 0),
+                "cancelled",
+                Map.of("type", "integer", "minimum", 0),
+                "results",
+                Map.of("type", "array", "minItems", 1, "items", itemSchema())
+            ),
+            "required",
+            List.of("program", "total", "succeeded", "failed", "cancelled", "results"),
+            "additionalProperties",
+            false
+        );
     }
+
     private static Map<String, Object> itemSchema() {
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put("index", Map.of("type", "integer", "minimum", 0));
         properties.put("identifier", Map.of("type", "string"));
         properties.put("name", Map.of("type", List.of("string", "null")));
         properties.put("address", Map.of("type", List.of("string", "null")));
-        properties.put("code", Map.of("type", List.of("string", "null"),
-            "description", "Returned pseudocode page, or null when the entry failed or was cancelled"));
+        properties.put(
+            "code",
+            Map.of(
+                "type",
+                List.of("string", "null"),
+                "description",
+                "Returned pseudocode page, or null when the entry failed or was cancelled"
+            )
+        );
         properties.put("status", Map.of("enum", List.of("success", "error", "cancelled")));
         for (String key : List.of("decompilation_complete", "complete", "truncated")) {
             properties.put(key, Map.of("type", "boolean"));
@@ -90,30 +180,75 @@ public final class GetPseudocodeBatchTool implements McpTool {
             properties.put(key, Map.of("type", List.of("integer", "null"), "minimum", 1));
         }
         properties.put("returned_lines", Map.of("type", "integer", "minimum", 0));
-        properties.put("error", Map.of("type", "object", "properties", Map.of(
-            "code", Map.of("type", "string"), "message", Map.of("type", "string")),
-            "required", List.of("code", "message"), "additionalProperties", false));
-        return Map.of("type", "object", "properties", properties, "required", List.of(
-            "index", "identifier", "name", "address", "status", "code", "decompilation_complete",
-            "complete", "truncated", "total_lines", "start_line", "end_line", "returned_lines"),
-            "additionalProperties", false);
+        properties.put(
+            "error",
+            Map.of(
+                "type",
+                "object",
+                "properties",
+                Map.of("code", Map.of("type", "string"), "message", Map.of("type", "string")),
+                "required",
+                List.of("code", "message"),
+                "additionalProperties",
+                false
+            )
+        );
+        return Map.of(
+            "type",
+            "object",
+            "properties",
+            properties,
+            "required",
+            List.of(
+                "index",
+                "identifier",
+                "name",
+                "address",
+                "status",
+                "code",
+                "decompilation_complete",
+                "complete",
+                "truncated",
+                "total_lines",
+                "start_line",
+                "end_line",
+                "returned_lines"
+            ),
+            "additionalProperties",
+            false
+        );
     }
 
-    @Override public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program program) {
+    @Override
+    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program program) {
         return execute(arguments, program, TaskMonitor.DUMMY);
     }
-    @Override public McpSchema.CallToolResult executeMonitored(Map<String, Object> arguments, Program program,
-            GhidrAssistMCPBackend backend, TaskMonitor monitor) {
+
+    @Override
+    public McpSchema.CallToolResult executeMonitored(
+        Map<String, Object> arguments,
+        Program program,
+        GhidrAssistMCPBackend backend,
+        TaskMonitor monitor
+    ) {
         return execute(arguments, program, monitor == null ? TaskMonitor.DUMMY : monitor);
     }
-    @Override public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program program,
-            GhidrAssistMCPBackend backend, McpTask task) {
-        return execute(arguments, program, task == null ? TaskMonitor.DUMMY
-            : new McpTaskMonitor(task, 0, 100, "Decompiling functions"));
+
+    @Override
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program program,
+        GhidrAssistMCPBackend backend,
+        McpTask task
+    ) {
+        return execute(
+            arguments,
+            program,
+            task == null ? TaskMonitor.DUMMY : new McpTaskMonitor(task, 0, 100, "Decompiling functions")
+        );
     }
 
-    private McpSchema.CallToolResult execute(Map<String, Object> arguments, Program program,
-            TaskMonitor monitor) {
+    private McpSchema.CallToolResult execute(Map<String, Object> arguments, Program program, TaskMonitor monitor) {
         if (program == null) return error("No program currently loaded");
         if (program.isClosed()) return error("Program is closed");
         if (!(arguments.get("functions") instanceof List<?> requested) || requested.isEmpty()) {
@@ -167,8 +302,11 @@ public final class GetPseudocodeBatchTool implements McpTool {
                             item.put("name", function.getName(true));
                             item.put("address", function.getEntryPoint().toString());
                             if (session == null && initializationError == null) {
-                                try { session = sessions.open(program); }
-                                catch (Exception e) { initializationError = message(e); }
+                                try {
+                                    session = sessions.open(program);
+                                } catch (Exception e) {
+                                    initializationError = message(e);
+                                }
                             }
                             if (initializationError != null) {
                                 fail(item, "error", "decompiler_initialization", initializationError);
@@ -200,9 +338,16 @@ public final class GetPseudocodeBatchTool implements McpTool {
                 if (!"success".equals(item.get("status"))) {
                     @SuppressWarnings("unchecked")
                     Map<String, String> failure = (Map<String, String>) item.get("error");
-                    text.append(index).append(": ").append(identifier).append(" [")
-                        .append(item.get("status")).append("] ").append(failure.get("code"))
-                        .append(": ").append(failure.get("message")).append('\n');
+                    text.append(index)
+                        .append(": ")
+                        .append(identifier)
+                        .append(" [")
+                        .append(item.get("status"))
+                        .append("] ")
+                        .append(failure.get("code"))
+                        .append(": ")
+                        .append(failure.get("message"))
+                        .append('\n');
                 }
                 progress.completeItem();
             }
@@ -216,8 +361,11 @@ public final class GetPseudocodeBatchTool implements McpTool {
         report.put("failed", identifiers.size() - succeeded - cancelled);
         report.put("cancelled", cancelled);
         report.put("results", items);
-        return McpSchema.CallToolResult.builder().addTextContent(text.toString())
-            .structuredContent(report).isError(succeeded == 0 || cancelled != 0).build();
+        return McpSchema.CallToolResult.builder()
+            .addTextContent(text.toString())
+            .structuredContent(report)
+            .isError(succeeded == 0 || cancelled != 0)
+            .build();
     }
 
     private static Map<String, Object> item(int index, String identifier) {
@@ -237,12 +385,19 @@ public final class GetPseudocodeBatchTool implements McpTool {
         result.put("returned_lines", 0);
         return result;
     }
+
     private static void fail(Map<String, Object> item, String status, String code, String message) {
         item.put("status", status);
         item.put("error", Map.of("code", code, "message", message));
     }
-    private static boolean appendCode(StringBuilder text, Map<String, Object> item, String code,
-            int firstLine, Integer maxLines) {
+
+    private static boolean appendCode(
+        StringBuilder text,
+        Map<String, Object> item,
+        String code,
+        int firstLine,
+        Integer maxLines
+    ) {
         List<Integer> starts = new ArrayList<>();
         starts.add(0);
         Matcher endings = LINE_END.matcher(code);
@@ -263,15 +418,28 @@ public final class GetPseudocodeBatchTool implements McpTool {
         item.put("start_line", firstLine);
         item.put("end_line", lastLine);
         item.put("returned_lines", lastLine - firstLine + 1);
-        String page = code.substring(starts.get(firstLine - 1), lastLine == total ? code.length() : starts.get(lastLine));
+        String page = code.substring(
+            starts.get(firstLine - 1),
+            lastLine == total ? code.length() : starts.get(lastLine)
+        );
         item.put("code", page);
-        text.append(item.get("index")).append(": ").append(item.get("name")).append(" @ ")
-            .append(item.get("address")).append(" [lines ").append(firstLine).append('-')
-            .append(lastLine).append('/').append(total).append(truncated ? "; truncated]\n" : "; complete]\n")
+        text.append(item.get("index"))
+            .append(": ")
+            .append(item.get("name"))
+            .append(" @ ")
+            .append(item.get("address"))
+            .append(" [lines ")
+            .append(firstLine)
+            .append('-')
+            .append(lastLine)
+            .append('/')
+            .append(total)
+            .append(truncated ? "; truncated]\n" : "; complete]\n")
             .append(page);
         if (!page.endsWith("\n") && !page.endsWith("\r")) text.append('\n');
         return true;
     }
+
     private static Integer positiveInteger(Map<String, Object> arguments, String name, Integer defaultValue) {
         if (!arguments.containsKey(name)) return defaultValue;
         Object value = arguments.get(name);
@@ -285,40 +453,65 @@ public final class GetPseudocodeBatchTool implements McpTool {
         }
         throw new IllegalArgumentException(name + " must be an integer between 1 and " + Integer.MAX_VALUE);
     }
+
     private static String message(Exception error) {
         return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
     }
+
     private static McpSchema.CallToolResult error(String message) {
         return McpSchema.CallToolResult.builder().addTextContent(message).isError(true).build();
     }
 
-    @FunctionalInterface interface SessionFactory { BatchSession open(Program program); }
+    @FunctionalInterface
+    interface SessionFactory {
+        BatchSession open(Program program);
+    }
+
     interface BatchSession extends AutoCloseable {
         Decompilation decompile(ghidra.program.model.listing.Function function, TaskMonitor monitor) throws Exception;
-        @Override void close();
+
+        @Override
+        void close();
     }
+
     record Decompilation(String code, String errorCode, String error) {
-        static Decompilation success(String code) { return new Decompilation(code, null, null); }
-        static Decompilation failure(String code, String error) { return new Decompilation(null, code, error); }
+        static Decompilation success(String code) {
+            return new Decompilation(code, null, null);
+        }
+
+        static Decompilation failure(String code, String error) {
+            return new Decompilation(null, code, error);
+        }
     }
+
     private static SessionFactory productionSessions(DecompilerService service) {
         return program -> {
             DecompilerSession session = service.open(program);
             return new BatchSession() {
-                @Override public Decompilation decompile(ghidra.program.model.listing.Function function,
-                        TaskMonitor monitor) {
-                    DecompileResults result = session.decompiler().decompileFunction(function,
-                        session.options().getDefaultTimeout(), monitor);
-                    if (result == null) return Decompilation.failure("decompilation_error", "Decompiler returned no result");
+                @Override
+                public Decompilation decompile(ghidra.program.model.listing.Function function, TaskMonitor monitor) {
+                    DecompileResults result = session
+                        .decompiler()
+                        .decompileFunction(function, session.options().getDefaultTimeout(), monitor);
+                    if (result == null) return Decompilation.failure(
+                        "decompilation_error",
+                        "Decompiler returned no result"
+                    );
                     if (result.isTimedOut()) return Decompilation.failure("timeout", "Decompilation timed out");
                     if (!result.decompileCompleted() || result.getDecompiledFunction() == null) {
                         String error = result.getErrorMessage();
-                        return Decompilation.failure("decompilation_error",
-                            error == null || error.isBlank() ? "Decompilation did not complete" : error);
+                        return Decompilation.failure(
+                            "decompilation_error",
+                            error == null || error.isBlank() ? "Decompilation did not complete" : error
+                        );
                     }
                     return Decompilation.success(result.getDecompiledFunction().getC());
                 }
-                @Override public void close() { session.close(); }
+
+                @Override
+                public void close() {
+                    session.close();
+                }
             };
         };
     }

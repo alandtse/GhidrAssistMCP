@@ -8,7 +8,6 @@ import ghidra.program.model.listing.Program;
 import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
-
 import java.util.List;
 import java.util.Map;
 
@@ -47,16 +46,12 @@ public class GetFunctionSignatureTool implements McpTool {
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String identifier = (String) arguments.get("function_name_or_address");
         if (identifier == null || identifier.isEmpty()) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("function_name_or_address is required")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("function_name_or_address is required").build();
         }
 
         Function function = findFunction(currentProgram, identifier);
@@ -66,8 +61,10 @@ public class GetFunctionSignatureTool implements McpTool {
                 .build();
         }
 
-        NativeFunctionSignatureGenerator generator =
-            new NativeFunctionSignatureGenerator(currentProgram, TaskMonitor.DUMMY);
+        NativeFunctionSignatureGenerator generator = new NativeFunctionSignatureGenerator(
+            currentProgram,
+            TaskMonitor.DUMMY
+        );
 
         JsonObject result = new JsonObject();
         result.addProperty("name", function.getName(true));
@@ -79,9 +76,7 @@ public class GetFunctionSignatureTool implements McpTool {
             result.addProperty("signature", signature);
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     private Function findFunction(Program program, String identifier) {

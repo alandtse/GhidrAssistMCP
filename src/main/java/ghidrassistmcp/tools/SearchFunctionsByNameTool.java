@@ -1,32 +1,44 @@
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 public class SearchFunctionsByNameTool implements McpTool {
 
     @Override
-    public boolean isCacheable() { return true; }
+    public boolean isCacheable() {
+        return true;
+    }
 
     @Override
-    public String getName() { return "search_functions_by_name"; }
+    public String getName() {
+        return "search_functions_by_name";
+    }
 
     @Override
-    public String getDescription() { return "Search for functions whose name contains the search term"; }
+    public String getDescription() {
+        return "Search for functions whose name contains the search term";
+    }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "search_term", Map.of("type", "string", "description", "Search term to match against function names"),
-                "limit", Map.of("type", "integer", "description", "Maximum results (default 100)")
+                "search_term",
+                Map.of("type", "string", "description", "Search term to match against function names"),
+                "limit",
+                Map.of("type", "integer", "description", "Maximum results (default 100)")
             ),
-            List.of("search_term"), null, null, null);
+            List.of("search_term"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -52,9 +64,14 @@ public class SearchFunctionsByNameTool implements McpTool {
         int count = 0;
         for (Function func : currentProgram.getFunctionManager().getFunctions(true)) {
             if (func.getName(true).toLowerCase().contains(searchLower)) {
-                result.append("- ").append(func.getName(true))
-                      .append(" @ ").append(func.getEntryPoint())
-                      .append(" (").append(func.getParameterCount()).append(" params)\n");
+                result
+                    .append("- ")
+                    .append(func.getName(true))
+                    .append(" @ ")
+                    .append(func.getEntryPoint())
+                    .append(" (")
+                    .append(func.getParameterCount())
+                    .append(" params)\n");
                 count++;
                 if (count >= limit) break;
             }

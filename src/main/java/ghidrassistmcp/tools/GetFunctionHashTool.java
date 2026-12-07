@@ -1,10 +1,5 @@
 package ghidrassistmcp.tools;
 
-import java.security.MessageDigest;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Map;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressRange;
@@ -15,39 +10,111 @@ import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.McpTool;
 import ghidrassistmcp.tasks.McpTask;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
 
 /** A real digest of function bytes, distinct from masked matching patterns and C prototypes. */
 public final class GetFunctionHashTool implements McpTool {
-    @Override public String getName() { return "get_function_hash"; }
-    @Override public String getLegacyName() { return "get_function_signature"; }
-    @Override public boolean isCacheable() { return true; }
-    @Override public boolean isIdempotent() { return true; }
-    @Override public boolean isLongRunning() { return true; }
-    @Override public String getDescription() {
-        return "Compute SHA-256 over every byte in the function body, visiting all body ranges in ascending address order. " +
-            "Returns the digest, byte count, and range count. Use get_function_byte_pattern for the masked prefix pattern or get_function_prototype for its C declaration.";
+
+    @Override
+    public String getName() {
+        return "get_function_hash";
     }
-    @Override public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object", Map.of("function", Map.of("type", "string",
-            "description", "Function name, qualified name, entry address, or address inside its body")),
-            List.of("function"), false, null, null);
+
+    @Override
+    public String getLegacyName() {
+        return "get_function_signature";
     }
-    @Override public Map<String, Object> getOutputSchema() {
-        return Map.of("type", "object", "properties", Map.of("name", Map.of("type", "string"), "address", Map.of("type", "string"),
-                "algorithm", Map.of("type", "string", "const", "SHA-256"),
-                "hash", Map.of("type", "string", "pattern", "^[0-9a-f]{64}$"),
-                "bytes_hashed", Map.of("type", "integer", "minimum", 1),
-                "range_count", Map.of("type", "integer", "minimum", 1),
-                "byte_order", Map.of("type", "string", "const", "ascending_body_address")),
-            "required", List.of("name", "address", "algorithm", "hash", "bytes_hashed", "range_count", "byte_order"), "additionalProperties", false);
+
+    @Override
+    public boolean isCacheable() {
+        return true;
     }
-    @Override public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program program) {
+
+    @Override
+    public boolean isIdempotent() {
+        return true;
+    }
+
+    @Override
+    public boolean isLongRunning() {
+        return true;
+    }
+
+    @Override
+    public String getDescription() {
+        return (
+            "Compute SHA-256 over every byte in the function body, visiting all body ranges in ascending address order. " +
+            "Returns the digest, byte count, and range count. Use get_function_byte_pattern for the masked prefix pattern or get_function_prototype for its C declaration."
+        );
+    }
+
+    @Override
+    public McpSchema.JsonSchema getInputSchema() {
+        return new McpSchema.JsonSchema(
+            "object",
+            Map.of(
+                "function",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Function name, qualified name, entry address, or address inside its body"
+                )
+            ),
+            List.of("function"),
+            false,
+            null,
+            null
+        );
+    }
+
+    @Override
+    public Map<String, Object> getOutputSchema() {
+        return Map.of(
+            "type",
+            "object",
+            "properties",
+            Map.of(
+                "name",
+                Map.of("type", "string"),
+                "address",
+                Map.of("type", "string"),
+                "algorithm",
+                Map.of("type", "string", "const", "SHA-256"),
+                "hash",
+                Map.of("type", "string", "pattern", "^[0-9a-f]{64}$"),
+                "bytes_hashed",
+                Map.of("type", "integer", "minimum", 1),
+                "range_count",
+                Map.of("type", "integer", "minimum", 1),
+                "byte_order",
+                Map.of("type", "string", "const", "ascending_body_address")
+            ),
+            "required",
+            List.of("name", "address", "algorithm", "hash", "bytes_hashed", "range_count", "byte_order"),
+            "additionalProperties",
+            false
+        );
+    }
+
+    @Override
+    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program program) {
         return hash(arguments, program, null);
     }
-    @Override public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program program,
-            GhidrAssistMCPBackend backend, McpTask task) {
+
+    @Override
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program program,
+        GhidrAssistMCPBackend backend,
+        McpTask task
+    ) {
         return hash(arguments, program, task);
     }
+
     private McpSchema.CallToolResult hash(Map<String, Object> arguments, Program program, McpTask task) {
         if (program == null) return error("No program currently loaded");
         if (!(arguments.get("function") instanceof String identifier) || identifier.isBlank()) {
@@ -71,7 +138,10 @@ public final class GetFunctionHashTool implements McpTool {
                 Address address = range.getMinAddress();
                 ranges++;
                 while (remaining > 0) {
-                    if (Thread.currentThread().isInterrupted() || task != null && task.getStatus() == McpTask.Status.CANCELLED) {
+                    if (
+                        Thread.currentThread().isInterrupted() ||
+                        (task != null && task.getStatus() == McpTask.Status.CANCELLED)
+                    ) {
                         return error("Function hashing cancelled");
                     }
                     int count = (int) Math.min(buffer.length, remaining);
@@ -81,19 +151,34 @@ public final class GetFunctionHashTool implements McpTool {
                     hashed += read;
                     remaining -= read;
                     if (remaining > 0) address = address.add(read);
-                    if (task != null) task.updateProgress((int) (100.0 * hashed / total), "Hashing function bytes");
+                    if (task != null) task.updateProgress((int) ((100.0 * hashed) / total), "Hashing function bytes");
                 }
             }
-            Map<String, Object> result = Map.of("name", function.getName(true),
-                "address", function.getEntryPoint().toString(), "algorithm", "SHA-256",
-                "hash", HexFormat.of().formatHex(digest.digest()), "bytes_hashed", hashed,
-                "range_count", ranges, "byte_order", "ascending_body_address");
-            return McpSchema.CallToolResult.builder().structuredContent(result)
-                .addTextContent(new ObjectMapper().writeValueAsString(result)).build();
+            Map<String, Object> result = Map.of(
+                "name",
+                function.getName(true),
+                "address",
+                function.getEntryPoint().toString(),
+                "algorithm",
+                "SHA-256",
+                "hash",
+                HexFormat.of().formatHex(digest.digest()),
+                "bytes_hashed",
+                hashed,
+                "range_count",
+                ranges,
+                "byte_order",
+                "ascending_body_address"
+            );
+            return McpSchema.CallToolResult.builder()
+                .structuredContent(result)
+                .addTextContent(new ObjectMapper().writeValueAsString(result))
+                .build();
         } catch (Exception e) {
             return error("Error hashing function bytes: " + e.getMessage());
         }
     }
+
     static Function resolve(Program program, String identifier) {
         try {
             Address address = program.getAddressFactory().getAddress(identifier);
@@ -108,6 +193,7 @@ public final class GetFunctionHashTool implements McpTool {
         }
         return FunctionLookup.findByQualifiedName(program, identifier);
     }
+
     private static McpSchema.CallToolResult error(String text) {
         return McpSchema.CallToolResult.builder().isError(true).addTextContent(text).build();
     }

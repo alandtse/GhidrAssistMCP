@@ -3,15 +3,14 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.reloc.Relocation;
 import ghidra.program.model.reloc.RelocationTable;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that lists relocation entries from the program.
@@ -35,20 +34,25 @@ public class ListRelocationsTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "offset", new McpSchema.JsonSchema("integer", null, null, null, null, null),
-                "limit", new McpSchema.JsonSchema("integer", null, null, null, null, null)
+                "offset",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null),
+                "limit",
+                new McpSchema.JsonSchema("integer", null, null, null, null, null)
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
     public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         int offset = 0;
@@ -70,9 +74,7 @@ public class ListRelocationsTool implements McpTool {
 
         if (totalCount == 0) {
             result.append("No relocations found in this program.\n");
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(result.toString())
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
         }
 
         result.append("## Relocations:\n\n");
@@ -126,8 +128,6 @@ public class ListRelocationsTool implements McpTool {
         }
         result.append("\n");
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 }

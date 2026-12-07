@@ -3,17 +3,15 @@
  */
 package ghidrassistmcp.cache;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
-
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Cache for MCP tool results with program modification-based invalidation.
@@ -26,8 +24,7 @@ public class McpCache {
     private final Map<String, CacheEntry> cache = new ConcurrentHashMap<>();
     private final int maxEntries;
     private final long maxAgeMs;
-    private final ObjectMapper objectMapper = new ObjectMapper()
-        .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
+    private final ObjectMapper objectMapper = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
 
     private final AtomicLong hitCount = new AtomicLong(0);
     private final AtomicLong missCount = new AtomicLong(0);
@@ -56,8 +53,12 @@ public class McpCache {
         return generateKey(toolName, arguments, programName, "");
     }
 
-    public String generateKey(String toolName, Map<String, Object> arguments, String programName,
-            String discriminator) {
+    public String generateKey(
+        String toolName,
+        Map<String, Object> arguments,
+        String programName,
+        String discriminator
+    ) {
         StringBuilder keyBuilder = new StringBuilder();
         keyBuilder.append(toolName).append(":");
         keyBuilder.append(programName).append(":");
@@ -80,8 +81,11 @@ public class McpCache {
             return "";
         }
         var file = program.getDomainFile();
-        return (file != null ? file.getFileID() + ":" + file.getPathname() : program.getName())
-            + ":" + System.identityHashCode(program);
+        return (
+            (file != null ? file.getFileID() + ":" + file.getPathname() : program.getName()) +
+            ":" +
+            System.identityHashCode(program)
+        );
     }
 
     /**
@@ -185,7 +189,9 @@ public class McpCache {
         int evicted = 0;
 
         // Simple eviction: remove entries with oldest creation time
-        var entries = cache.entrySet().stream()
+        var entries = cache
+            .entrySet()
+            .stream()
             .sorted((a, b) -> a.getValue().getCreatedAt().compareTo(b.getValue().getCreatedAt()))
             .limit(toEvict)
             .toList();
@@ -206,10 +212,16 @@ public class McpCache {
         long hits = hitCount.get();
         long misses = missCount.get();
         long total = hits + misses;
-        double hitRate = total > 0 ? (double) hits / total * 100 : 0;
+        double hitRate = total > 0 ? ((double) hits / total) * 100 : 0;
 
-        return String.format("Cache Stats: size=%d, hits=%d, misses=%d, hitRate=%.1f%%, evictions=%d",
-            cache.size(), hits, misses, hitRate, evictionCount.get());
+        return String.format(
+            "Cache Stats: size=%d, hits=%d, misses=%d, hitRate=%.1f%%, evictions=%d",
+            cache.size(),
+            hits,
+            misses,
+            hitRate,
+            evictionCount.get()
+        );
     }
 
     /**

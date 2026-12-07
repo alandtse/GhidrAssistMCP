@@ -1,19 +1,19 @@
 package ghidrassistmcp.tools;
 
+import ghidra.util.Msg;
+import ghidra.util.exception.CancelledException;
+import ghidra.util.task.CancelledListener;
+import ghidra.util.task.TaskMonitor;
+import ghidra.util.task.TaskMonitorAdapter;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import ghidra.util.Msg;
-import ghidra.util.exception.CancelledException;
-import ghidra.util.task.CancelledListener;
-import ghidra.util.task.TaskMonitor;
-import ghidra.util.task.TaskMonitorAdapter;
-
 /** Counts requested items while isolating native decompiler progress and cancellation listeners. */
 final class BatchProgressMonitor implements AutoCloseable {
+
     private final TaskMonitor parent;
     private final int total;
     private final AtomicBoolean cancelled = new AtomicBoolean();
@@ -63,7 +63,8 @@ final class BatchProgressMonitor implements AutoCloseable {
         if (item != null) item.cancelFromParent();
     }
 
-    @Override public void close() {
+    @Override
+    public void close() {
         if (!closed.compareAndSet(false, true)) return;
         parent.removeCancelledListener(parentCancelled);
         ItemMonitor item = active;
@@ -74,24 +75,53 @@ final class BatchProgressMonitor implements AutoCloseable {
     // Numeric progress and messages deliberately retain TaskMonitorAdapter's local no-op
     // behavior: native initialize/setProgress calls cannot overwrite the batch's i/N count.
     private final class ItemMonitor extends TaskMonitorAdapter implements AutoCloseable {
+
         private final String label;
         private final Set<CancelledListener> listeners = new LinkedHashSet<>();
         private boolean itemCancelled;
         private boolean disposed;
 
-        ItemMonitor(String label) { this.label = label; }
+        ItemMonitor(String label) {
+            this.label = label;
+        }
 
-        @Override public String getMessage() { return label; }
-        @Override public boolean isCancelled() { return BatchProgressMonitor.this.isCancelled(); }
-        @Override public void checkCancelled() throws CancelledException {
+        @Override
+        public String getMessage() {
+            return label;
+        }
+
+        @Override
+        public boolean isCancelled() {
+            return BatchProgressMonitor.this.isCancelled();
+        }
+
+        @Override
+        public void checkCancelled() throws CancelledException {
             if (isCancelled()) throw new CancelledException();
         }
-        @Override public void cancel() { cancelActiveItem(); }
-        @Override public void clearCancelled() { /* Batch cancellation is sticky. */ }
-        @Override public void setCancelEnabled(boolean enabled) { /* Native code cannot disable batch cancellation. */ }
-        @Override public boolean isCancelEnabled() { return true; }
 
-        @Override public void addCancelledListener(CancelledListener listener) {
+        @Override
+        public void cancel() {
+            cancelActiveItem();
+        }
+
+        @Override
+        public void clearCancelled() {
+            /* Batch cancellation is sticky. */
+        }
+
+        @Override
+        public void setCancelEnabled(boolean enabled) {
+            /* Native code cannot disable batch cancellation. */
+        }
+
+        @Override
+        public boolean isCancelEnabled() {
+            return true;
+        }
+
+        @Override
+        public void addCancelledListener(CancelledListener listener) {
             if (listener == null) return;
             boolean notify;
             synchronized (this) {
@@ -101,7 +131,8 @@ final class BatchProgressMonitor implements AutoCloseable {
             if (notify) notifyListener(listener);
         }
 
-        @Override public synchronized void removeCancelledListener(CancelledListener listener) {
+        @Override
+        public synchronized void removeCancelledListener(CancelledListener listener) {
             listeners.remove(listener);
         }
 
@@ -118,11 +149,15 @@ final class BatchProgressMonitor implements AutoCloseable {
         }
 
         private void notifyListener(CancelledListener listener) {
-            try { listener.cancelled(); }
-            catch (RuntimeException error) { Msg.warn(this, "Decompiler cancellation listener failed", error); }
+            try {
+                listener.cancelled();
+            } catch (RuntimeException error) {
+                Msg.warn(this, "Decompiler cancellation listener failed", error);
+            }
         }
 
-        @Override public synchronized void close() {
+        @Override
+        public synchronized void close() {
             disposed = true;
             listeners.clear();
         }

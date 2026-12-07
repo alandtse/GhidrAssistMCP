@@ -4,16 +4,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
-
-import javax.swing.SwingUtilities;
-
 import ghidra.app.decompiler.ClangFieldToken;
 import ghidra.app.decompiler.ClangNode;
 import ghidra.app.decompiler.ClangTokenGroup;
@@ -56,6 +46,14 @@ import ghidrassistmcp.McpTool;
 import ghidrassistmcp.decompiler.DecompilerService;
 import ghidrassistmcp.decompiler.DecompilerSession;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import javax.swing.SwingUtilities;
 
 /**
  * MCP tool for structure operations.
@@ -70,6 +68,7 @@ public class StructTool implements McpTool {
     }
 
     private static class ComponentSnapshot {
+
         final int offset;
         final DataType dataType;
         final int length;
@@ -86,6 +85,7 @@ public class StructTool implements McpTool {
     }
 
     private static class StructureSnapshot {
+
         final boolean packed;
         final List<ComponentSnapshot> components;
 
@@ -99,15 +99,22 @@ public class StructTool implements McpTool {
      * Inner class to hold field reference results for field_xrefs action.
      */
     private static class FieldReference {
+
         Address address;
         String functionName;
         Address functionAddress;
-        String accessType;  // "READ", "WRITE", "UNKNOWN"
+        String accessType; // "READ", "WRITE", "UNKNOWN"
         String context;
-        String source;      // "DECOMPILER" or "ADDRESS"
+        String source; // "DECOMPILER" or "ADDRESS"
 
-        FieldReference(Address address, String functionName, Address functionAddress,
-                      String accessType, String context, String source) {
+        FieldReference(
+            Address address,
+            String functionName,
+            Address functionAddress,
+            String accessType,
+            String context,
+            String source
+        ) {
             this.address = address;
             this.functionName = functionName;
             this.functionAddress = functionAddress;
@@ -147,176 +154,357 @@ public class StructTool implements McpTool {
     public McpSchema.JsonSchema getInputSchema() {
         // Note: This is a single tool with action-specific parameters.
         // We express this as a single object schema with rich per-field descriptions.
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("action", Map.of(
-                    "type", "string",
-                    "description", "Structure operation to perform",
-                    "enum", List.of("create", "modify", "merge", "set_field", "name_gap", "auto_create", "rename_field", "field_xrefs", "search_comments", "find_enum_use", "replace_type")
-                )),
+                Map.entry(
+                    "action",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Structure operation to perform",
+                        "enum",
+                        List.of(
+                            "create",
+                            "modify",
+                            "merge",
+                            "set_field",
+                            "name_gap",
+                            "auto_create",
+                            "rename_field",
+                            "field_xrefs",
+                            "search_comments",
+                            "find_enum_use",
+                            "replace_type"
+                        )
+                    )
+                ),
 
                 // create
-                Map.entry("name", Map.of(
-                    "type", "string",
-                    "description", "For action='create': structure name (required if c_definition is not provided)"
-                )),
-                Map.entry("size", Map.of(
-                    "type", "integer",
-                    "description", "For action='create' with name: initial struct size in bytes (default 0)",
-                    "default", 0,
-                    "minimum", 0
-                )),
-                Map.entry("packed", Map.of(
-                    "type", "boolean",
-                    "description", "For action='create' with name: if true, enable packing (no implicit alignment/padding). Default false.",
-                    "default", false
-                )),
-                Map.entry("category", Map.of(
-                    "type", "string",
-                    "description", "For action='create': optional category path (e.g. \"/mytypes\" or \"/auto_structs\")"
-                )),
-                Map.entry("c_definition", Map.of(
-                    "type", "string",
-                    "description", "For action='create' or 'modify': C-like struct definition. Prefer exactly one struct definition.\n" +
-                        "Examples:\n" +
-                        "  \"struct Foo { int a; char b; };\"\n" +
-                        "  \"typedef struct Bar { uint x; } Bar;\"\n" +
-                        "Notes:\n" +
-                        "- For modify, if multiple structs are defined, the tool will try to pick the one matching structure_name; otherwise it errors."
-                )),
+                Map.entry(
+                    "name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='create': structure name (required if c_definition is not provided)"
+                    )
+                ),
+                Map.entry(
+                    "size",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='create' with name: initial struct size in bytes (default 0)",
+                        "default",
+                        0,
+                        "minimum",
+                        0
+                    )
+                ),
+                Map.entry(
+                    "packed",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For action='create' with name: if true, enable packing (no implicit alignment/padding). Default false.",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry(
+                    "category",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='create': optional category path (e.g. \"/mytypes\" or \"/auto_structs\")"
+                    )
+                ),
+                Map.entry(
+                    "c_definition",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='create' or 'modify': C-like struct definition. Prefer exactly one struct definition.\n" +
+                            "Examples:\n" +
+                            "  \"struct Foo { int a; char b; };\"\n" +
+                            "  \"typedef struct Bar { uint x; } Bar;\"\n" +
+                            "Notes:\n" +
+                            "- For modify, if multiple structs are defined, the tool will try to pick the one matching structure_name; otherwise it errors."
+                    )
+                ),
 
                 // modify
-                Map.entry("structure_name", Map.of(
-                    "type", "string",
-                    "description", "For action='modify'/'rename_field'/'field_xrefs': target structure name (searched in '/', '/auto_structs/', and by bare name)"
-                )),
-                Map.entry("new_name", Map.of(
-                    "type", "string",
-                    "description", "For action='modify': optional new name to rename the structure to"
-                )),
-                Map.entry("allow_empty", Map.of(
-                    "type", "boolean",
-                    "description", "For action='modify': if true, allow replacing a non-empty struct with an empty parsed definition. Default false (safety).",
-                    "default", false
-                )),
-                Map.entry("update_packing", Map.of(
-                    "type", "boolean",
-                    "description", "For action='merge': if true, update the target structure's packing setting to match the parsed C definition. Default false.",
-                    "default", false
-                )),
+                Map.entry(
+                    "structure_name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='modify'/'rename_field'/'field_xrefs': target structure name (searched in '/', '/auto_structs/', and by bare name)"
+                    )
+                ),
+                Map.entry(
+                    "new_name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='modify': optional new name to rename the structure to"
+                    )
+                ),
+                Map.entry(
+                    "allow_empty",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For action='modify': if true, allow replacing a non-empty struct with an empty parsed definition. Default false (safety).",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry(
+                    "update_packing",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For action='merge': if true, update the target structure's packing setting to match the parsed C definition. Default false.",
+                        "default",
+                        false
+                    )
+                ),
 
                 // auto_create
-                Map.entry("function_identifier", Map.of(
-                    "type", "string",
-                    "description", "For action='auto_create': function name or address identifying which function to decompile"
-                )),
-                Map.entry("variable_name", Map.of(
-                    "type", "string",
-                    "description", "For action='auto_create': variable name in the decompiler output to infer/apply a structure to"
-                )),
+                Map.entry(
+                    "function_identifier",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='auto_create': function name or address identifying which function to decompile"
+                    )
+                ),
+                Map.entry(
+                    "variable_name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='auto_create': variable name in the decompiler output to infer/apply a structure to"
+                    )
+                ),
 
                 // rename_field
-                Map.entry("old_field_name", Map.of(
-                    "type", "string",
-                    "description", "For action='rename_field': existing field name to rename (provide either old_field_name or offset)"
-                )),
-                Map.entry("new_field_name", Map.of(
-                    "type", "string",
-                    "description", "For action='rename_field': new field name"
-                )),
-                Map.entry("offset", Map.of(
-                    "type", "integer",
-                    "description", "For action='rename_field': field offset (in bytes) if renaming by offset. For action='field_xrefs': pagination offset (number of results to skip).",
-                    "minimum", 0
-                )),
+                Map.entry(
+                    "old_field_name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='rename_field': existing field name to rename (provide either old_field_name or offset)"
+                    )
+                ),
+                Map.entry(
+                    "new_field_name",
+                    Map.of("type", "string", "description", "For action='rename_field': new field name")
+                ),
+                Map.entry(
+                    "offset",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='rename_field': field offset (in bytes) if renaming by offset. For action='field_xrefs': pagination offset (number of results to skip).",
+                        "minimum",
+                        0
+                    )
+                ),
 
                 // set_field / name_gap
-                Map.entry("data_type", Map.of(
-                    "type", "string",
-                    "description", "For action='set_field': base data type name (e.g. \"uint\", \"int\", \"MyStruct\"). Must exist in the program DataTypeManager."
-                )),
-                Map.entry("comment", Map.of(
-                    "type", "string",
-                    "description", "For action='set_field'/'name_gap': optional field comment"
-                )),
-                Map.entry("pointer_level", Map.of(
-                    "type", "integer",
-                    "description", "For action='set_field': number of pointer indirections to apply to data_type (e.g. 1 for T*, 2 for T**). Default 0.",
-                    "default", 0,
-                    "minimum", 0
-                )),
-                Map.entry("array_count", Map.of(
-                    "type", "integer",
-                    "description", "For action='set_field': if provided, wraps the (possibly pointer-adjusted) type in an array of this many elements.",
-                    "minimum", 1
-                )),
-                Map.entry("field_length", Map.of(
-                    "type", "integer",
-                    "description", "For action='set_field'/'name_gap': explicit length in bytes. Required when the resolved data type has variable/unknown length. For name_gap, this is the gap size.",
-                    "minimum", 1
-                )),
-                Map.entry("op", Map.of(
-                    "type", "string",
-                    "description", "For action='set_field': how to apply the field at offset.",
-                    "enum", List.of("replace", "insert"),
-                    "default", "replace"
-                )),
-                Map.entry("grow", Map.of(
-                    "type", "boolean",
-                    "description", "For action='set_field'/'name_gap': if true, grows structure size as needed when offset+length exceeds current size. Default true.",
-                    "default", true
-                )),
-                Map.entry("allow_overwrite", Map.of(
-                    "type", "boolean",
-                    "description", "For action='name_gap': if false (default), refuses to overwrite any non-undefined bytes in the target range.",
-                    "default", false
-                )),
+                Map.entry(
+                    "data_type",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='set_field': base data type name (e.g. \"uint\", \"int\", \"MyStruct\"). Must exist in the program DataTypeManager."
+                    )
+                ),
+                Map.entry(
+                    "comment",
+                    Map.of("type", "string", "description", "For action='set_field'/'name_gap': optional field comment")
+                ),
+                Map.entry(
+                    "pointer_level",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='set_field': number of pointer indirections to apply to data_type (e.g. 1 for T*, 2 for T**). Default 0.",
+                        "default",
+                        0,
+                        "minimum",
+                        0
+                    )
+                ),
+                Map.entry(
+                    "array_count",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='set_field': if provided, wraps the (possibly pointer-adjusted) type in an array of this many elements.",
+                        "minimum",
+                        1
+                    )
+                ),
+                Map.entry(
+                    "field_length",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='set_field'/'name_gap': explicit length in bytes. Required when the resolved data type has variable/unknown length. For name_gap, this is the gap size.",
+                        "minimum",
+                        1
+                    )
+                ),
+                Map.entry(
+                    "op",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='set_field': how to apply the field at offset.",
+                        "enum",
+                        List.of("replace", "insert"),
+                        "default",
+                        "replace"
+                    )
+                ),
+                Map.entry(
+                    "grow",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For action='set_field'/'name_gap': if true, grows structure size as needed when offset+length exceeds current size. Default true.",
+                        "default",
+                        true
+                    )
+                ),
+                Map.entry(
+                    "allow_overwrite",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For action='name_gap': if false (default), refuses to overwrite any non-undefined bytes in the target range.",
+                        "default",
+                        false
+                    )
+                ),
 
                 // field_xrefs + set_field/name_gap naming
-                Map.entry("field_name", Map.of(
-                    "type", "string",
-                    "description", "For action='set_field'/'name_gap': field name to apply at the target offset. For action='field_xrefs': field name to find references for (provide either field_name or field_offset)."
-                )),
-                Map.entry("field_offset", Map.of(
-                    "type", "integer",
-                    "description", "For action='field_xrefs': field offset (in bytes) to find references for (provide either field_name or field_offset)",
-                    "minimum", 0
-                )),
-                Map.entry("instance_address", Map.of(
-                    "type", "string",
-                    "description", "For action='field_xrefs': optional base address of a struct instance to find instance-based references (in addition to type-based)"
-                )),
-                Map.entry("limit", Map.of(
-                    "type", "integer",
-                    "description", "For action='field_xrefs': maximum number of references to return (default 100)",
-                    "default", 100,
-                    "minimum", 1
-                )),
+                Map.entry(
+                    "field_name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='set_field'/'name_gap': field name to apply at the target offset. For action='field_xrefs': field name to find references for (provide either field_name or field_offset)."
+                    )
+                ),
+                Map.entry(
+                    "field_offset",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='field_xrefs': field offset (in bytes) to find references for (provide either field_name or field_offset)",
+                        "minimum",
+                        0
+                    )
+                ),
+                Map.entry(
+                    "instance_address",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='field_xrefs': optional base address of a struct instance to find instance-based references (in addition to type-based)"
+                    )
+                ),
+                Map.entry(
+                    "limit",
+                    Map.of(
+                        "type",
+                        "integer",
+                        "description",
+                        "For action='field_xrefs': maximum number of references to return (default 100)",
+                        "default",
+                        100,
+                        "minimum",
+                        1
+                    )
+                ),
 
                 // search_comments / find_enum_use
-                Map.entry("pattern", Map.of(
-                    "type", "string",
-                    "description", "For action='search_comments': text to search for in field comments (default: \"-BAD-\"). " +
-                        "For action='find_enum_use': optional substring filter applied to struct names (case-insensitive)."
-                )),
-                Map.entry("search_names", Map.of(
-                    "type", "boolean",
-                    "description", "For action='search_comments': if true, also search field names for the pattern in addition to comments. Default false.",
-                    "default", false
-                )),
-                Map.entry("enum_name", Map.of(
-                    "type", "string",
-                    "description", "For action='find_enum_use': name of the enum data type to find uses of in struct fields (required)."
-                )),
+                Map.entry(
+                    "pattern",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='search_comments': text to search for in field comments (default: \"-BAD-\"). " +
+                            "For action='find_enum_use': optional substring filter applied to struct names (case-insensitive)."
+                    )
+                ),
+                Map.entry(
+                    "search_names",
+                    Map.of(
+                        "type",
+                        "boolean",
+                        "description",
+                        "For action='search_comments': if true, also search field names for the pattern in addition to comments. Default false.",
+                        "default",
+                        false
+                    )
+                ),
+                Map.entry(
+                    "enum_name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='find_enum_use': name of the enum data type to find uses of in struct fields (required)."
+                    )
+                ),
 
                 // replace_type
-                Map.entry("replacement_name", Map.of(
-                    "type", "string",
-                    "description", "For action='replace_type': name of the structure to replace the source structure with. " +
-                        "All uses of 'structure_name' (variables, fields, typedefs) will be updated to this type."
-                ))
+                Map.entry(
+                    "replacement_name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "For action='replace_type': name of the structure to replace the source structure with. " +
+                            "All uses of 'structure_name' (variables, fields, typedefs) will be updated to this type."
+                    )
+                )
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -325,17 +513,21 @@ public class StructTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram, GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         if (currentProgram == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("No program currently loaded")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("No program currently loaded").build();
         }
 
         String action = (String) arguments.get("action");
         if (action == null || action.isEmpty()) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("action parameter is required ('create', 'modify', 'auto_create', 'rename_field', or 'field_xrefs')")
+                .addTextContent(
+                    "action parameter is required ('create', 'modify', 'auto_create', 'rename_field', or 'field_xrefs')"
+                )
                 .build();
         }
 
@@ -366,7 +558,9 @@ public class StructTool implements McpTool {
                 return executeReplaceType(arguments, currentProgram);
             default:
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Invalid action. Use 'create', 'modify', 'merge', 'set_field', 'name_gap', 'auto_create', 'rename_field', 'field_xrefs', 'search_comments', 'find_enum_use', or 'replace_type'")
+                    .addTextContent(
+                        "Invalid action. Use 'create', 'modify', 'merge', 'set_field', 'name_gap', 'auto_create', 'rename_field', 'field_xrefs', 'search_comments', 'find_enum_use', or 'replace_type'"
+                    )
                     .build();
         }
     }
@@ -401,34 +595,34 @@ public class StructTool implements McpTool {
             }
 
             if (result == null) {
-                return McpSchema.CallToolResult.builder()
-                    .addTextContent("Failed to create structure")
-                    .build();
+                return McpSchema.CallToolResult.builder().addTextContent("Failed to create structure").build();
             }
 
             committed = true;
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Successfully created structure '" + result.getName() +
-                    "' with " + result.getNumComponents() + " components, size " +
-                    result.getLength() + " bytes at category " + result.getCategoryPath())
+                .addTextContent(
+                    "Successfully created structure '" +
+                        result.getName() +
+                        "' with " +
+                        result.getNumComponents() +
+                        " components, size " +
+                        result.getLength() +
+                        " bytes at category " +
+                        result.getCategoryPath()
+                )
                 .build();
-
         } catch (Exception e) {
             String msg = "Error creating structure: " + e.getMessage();
             Msg.error(this, msg, e);
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(msg)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(msg).build();
         } finally {
             currentProgram.endTransaction(txId, committed);
         }
     }
 
-    private Structure createEmptyStruct(DataTypeManager dtm, String name, int size,
-                                        String category, boolean packed) {
-        CategoryPath categoryPath = category != null && !category.isEmpty()
-            ? new CategoryPath(category)
-            : CategoryPath.ROOT;
+    private Structure createEmptyStruct(DataTypeManager dtm, String name, int size, String category, boolean packed) {
+        CategoryPath categoryPath =
+            category != null && !category.isEmpty() ? new CategoryPath(category) : CategoryPath.ROOT;
 
         StructureDataType struct = new StructureDataType(categoryPath, name, size, dtm);
 
@@ -446,8 +640,11 @@ public class StructTool implements McpTool {
         return null;
     }
 
-    private Structure createStructFromCDefinition(DataTypeManager dtm, String cDefinition,
-                                                   String category) throws Exception {
+    private Structure createStructFromCDefinition(
+        DataTypeManager dtm,
+        String cDefinition,
+        String category
+    ) throws Exception {
         String normalizedDef = cDefinition.trim();
         if (!normalizedDef.endsWith(";")) {
             normalizedDef += ";";
@@ -456,15 +653,16 @@ public class StructTool implements McpTool {
         CParser parser = new CParser(dtm);
 
         try {
-            ByteArrayInputStream inputStream = new ByteArrayInputStream(
-                normalizedDef.getBytes(StandardCharsets.UTF_8));
+            ByteArrayInputStream inputStream = new ByteArrayInputStream(normalizedDef.getBytes(StandardCharsets.UTF_8));
             parser.parse(inputStream);
 
             Map<String, DataType> composites = parser.getComposites();
 
             if (composites.isEmpty()) {
-                throw new Exception("No structure definition found in the provided C code. " +
-                    "Make sure to use format: 'struct Name { type field; ... };'");
+                throw new Exception(
+                    "No structure definition found in the provided C code. " +
+                        "Make sure to use format: 'struct Name { type field; ... };'"
+                );
             }
 
             Structure parsedStruct = selectParsedStructure(composites, null);
@@ -482,10 +680,8 @@ public class StructTool implements McpTool {
             }
 
             return null;
-
         } catch (ghidra.app.util.cparser.C.ParseException pe) {
-            throw new Exception("C parse error: " + pe.getMessage() +
-                ". Check your struct definition syntax.");
+            throw new Exception("C parse error: " + pe.getMessage() + ". Check your struct definition syntax.");
         }
     }
 
@@ -517,8 +713,12 @@ public class StructTool implements McpTool {
             Structure existingStruct = findStructure(dtm, structureName);
             if (existingStruct == null) {
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Structure '" + structureName + "' not found. " +
-                        "Use create_structure to create a new structure.")
+                    .addTextContent(
+                        "Structure '" +
+                            structureName +
+                            "' not found. " +
+                            "Use create_structure to create a new structure."
+                    )
                     .build();
             }
 
@@ -532,7 +732,14 @@ public class StructTool implements McpTool {
             }
 
             boolean allowEmptyStruct = allowEmpty != null && allowEmpty;
-            Structure result = applyNewDefinition(dtm, existingStruct, newStruct, newName, categoryPath, allowEmptyStruct);
+            Structure result = applyNewDefinition(
+                dtm,
+                existingStruct,
+                newStruct,
+                newName,
+                categoryPath,
+                allowEmptyStruct
+            );
 
             if (result == null) {
                 return McpSchema.CallToolResult.builder()
@@ -542,17 +749,20 @@ public class StructTool implements McpTool {
 
             committed = true;
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Successfully modified structure '" + result.getName() +
-                    "': now has " + result.getNumComponents() + " components, size " +
-                    result.getLength() + " bytes")
+                .addTextContent(
+                    "Successfully modified structure '" +
+                        result.getName() +
+                        "': now has " +
+                        result.getNumComponents() +
+                        " components, size " +
+                        result.getLength() +
+                        " bytes"
+                )
                 .build();
-
         } catch (Exception e) {
             String msg = "Error modifying structure: " + e.getMessage();
             Msg.error(this, msg, e);
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(msg)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(msg).build();
         } finally {
             currentProgram.endTransaction(txId, committed);
         }
@@ -597,8 +807,11 @@ public class StructTool implements McpTool {
 
             if (existingStruct.isPackingEnabled()) {
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Cannot safely merge into a packed structure ('" + existingStruct.getName() +
-                        "'). Use replace_structure or set_structure_field instead.")
+                    .addTextContent(
+                        "Cannot safely merge into a packed structure ('" +
+                            existingStruct.getName() +
+                            "'). Use replace_structure or set_structure_field instead."
+                    )
                     .build();
             }
 
@@ -634,17 +847,20 @@ public class StructTool implements McpTool {
 
             committed = true;
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Successfully merged fields into structure '" + existingStruct.getName() +
-                    "': now has " + existingStruct.getNumComponents() + " components, size " +
-                    existingStruct.getLength() + " bytes")
+                .addTextContent(
+                    "Successfully merged fields into structure '" +
+                        existingStruct.getName() +
+                        "': now has " +
+                        existingStruct.getNumComponents() +
+                        " components, size " +
+                        existingStruct.getLength() +
+                        " bytes"
+                )
                 .build();
-
         } catch (Exception e) {
             String msg = "Error merging structure fields: " + e.getMessage();
             Msg.error(this, msg, e);
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(msg)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(msg).build();
         } finally {
             currentProgram.endTransaction(txId, committed);
         }
@@ -693,24 +909,16 @@ public class StructTool implements McpTool {
                 .build();
         }
         if (fieldOffset < 0) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("field_offset must be >= 0")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("field_offset must be >= 0").build();
         }
         if (pointerLevel < 0) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("pointer_level must be >= 0")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("pointer_level must be >= 0").build();
         }
         if (arrayCount != null && arrayCount < 1) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("array_count must be >= 1")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("array_count must be >= 1").build();
         }
         if (explicitLength != null && explicitLength < 1) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("field_length must be >= 1")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("field_length must be >= 1").build();
         }
 
         int txId = currentProgram.startTransaction("Set Structure Field");
@@ -739,8 +947,11 @@ public class StructTool implements McpTool {
                 int elemLen = resolvedType.getLength();
                 if (elemLen <= 0) {
                     return McpSchema.CallToolResult.builder()
-                        .addTextContent("Cannot build array of variable-length type '" + resolvedType.getName() +
-                            "'. Provide a fixed-length base type (or avoid array_count).")
+                        .addTextContent(
+                            "Cannot build array of variable-length type '" +
+                                resolvedType.getName() +
+                                "'. Provide a fixed-length base type (or avoid array_count)."
+                        )
                         .build();
                 }
                 resolvedType = new ArrayDataType(resolvedType, arrayCount, elemLen);
@@ -749,13 +960,17 @@ public class StructTool implements McpTool {
             int length = explicitLength != null ? explicitLength : resolvedType.getLength();
             if (length <= 0) {
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Resolved data type '" + resolvedType.getName() + "' has variable/unknown length. " +
-                        "Provide field_length explicitly.")
+                    .addTextContent(
+                        "Resolved data type '" +
+                            resolvedType.getName() +
+                            "' has variable/unknown length. " +
+                            "Provide field_length explicitly."
+                    )
                     .build();
             }
 
             if (shouldGrow && struct.getLength() < fieldOffset + length) {
-                int needed = (fieldOffset + length) - struct.getLength();
+                int needed = fieldOffset + length - struct.getLength();
                 if (needed > 0) {
                     struct.growStructure(needed);
                 }
@@ -778,26 +993,38 @@ public class StructTool implements McpTool {
                     }
                 } catch (Exception e2) {
                     return McpSchema.CallToolResult.builder()
-                        .addTextContent("Failed to apply field at offset 0x" + Integer.toHexString(fieldOffset) +
-                            " in structure '" + struct.getName() + "': " + e2.getMessage())
+                        .addTextContent(
+                            "Failed to apply field at offset 0x" +
+                                Integer.toHexString(fieldOffset) +
+                                " in structure '" +
+                                struct.getName() +
+                                "': " +
+                                e2.getMessage()
+                        )
                         .build();
                 }
             }
 
             committed = true;
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Successfully set field at +0x" + Integer.toHexString(fieldOffset) +
-                    " in structure '" + struct.getName() + "' to type '" + resolvedType.getName() + "'" +
-                    (fieldName != null && !fieldName.isBlank() ? " name '" + fieldName + "'" : "") +
-                    " (" + length + " bytes)")
+                .addTextContent(
+                    "Successfully set field at +0x" +
+                        Integer.toHexString(fieldOffset) +
+                        " in structure '" +
+                        struct.getName() +
+                        "' to type '" +
+                        resolvedType.getName() +
+                        "'" +
+                        (fieldName != null && !fieldName.isBlank() ? " name '" + fieldName + "'" : "") +
+                        " (" +
+                        length +
+                        " bytes)"
+                )
                 .build();
-
         } catch (Exception e) {
             String msg = "Error setting structure field: " + e.getMessage();
             Msg.error(this, msg, e);
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(msg)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(msg).build();
         } finally {
             currentProgram.endTransaction(txId, committed);
         }
@@ -858,7 +1085,7 @@ public class StructTool implements McpTool {
             }
 
             if (shouldGrow && struct.getLength() < fieldOffset + fieldLength) {
-                int needed = (fieldOffset + fieldLength) - struct.getLength();
+                int needed = fieldOffset + fieldLength - struct.getLength();
                 if (needed > 0) {
                     struct.growStructure(needed);
                 }
@@ -874,9 +1101,14 @@ public class StructTool implements McpTool {
                     boolean overlaps = compStart < endExclusive && compEndExclusive > start;
                     if (overlaps && !comp.isUndefined()) {
                         return McpSchema.CallToolResult.builder()
-                            .addTextContent("Refusing to overwrite non-undefined component at +0x" +
-                                Integer.toHexString(comp.getOffset()) + " (" + comp.getDataType().getName() + "). " +
-                                "Pass allow_overwrite=true to force.")
+                            .addTextContent(
+                                "Refusing to overwrite non-undefined component at +0x" +
+                                    Integer.toHexString(comp.getOffset()) +
+                                    " (" +
+                                    comp.getDataType().getName() +
+                                    "). " +
+                                    "Pass allow_overwrite=true to force."
+                            )
                             .build();
                     }
                 }
@@ -888,16 +1120,22 @@ public class StructTool implements McpTool {
 
             committed = true;
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Successfully named gap in structure '" + struct.getName() + "' at +0x" +
-                    Integer.toHexString(fieldOffset) + " (" + fieldLength + " bytes) as '" + fieldName + "'")
+                .addTextContent(
+                    "Successfully named gap in structure '" +
+                        struct.getName() +
+                        "' at +0x" +
+                        Integer.toHexString(fieldOffset) +
+                        " (" +
+                        fieldLength +
+                        " bytes) as '" +
+                        fieldName +
+                        "'"
+                )
                 .build();
-
         } catch (Exception e) {
             String msg = "Error naming structure gap: " + e.getMessage();
             Msg.error(this, msg, e);
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(msg)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(msg).build();
         } finally {
             currentProgram.endTransaction(txId, committed);
         }
@@ -942,11 +1180,7 @@ public class StructTool implements McpTool {
     }
 
     private Structure findStructure(DataTypeManager dtm, String structureName) {
-        String[] searchPaths = {
-            "/" + structureName,
-            "/auto_structs/" + structureName,
-            structureName
-        };
+        String[] searchPaths = { "/" + structureName, "/auto_structs/" + structureName, structureName };
 
         for (String path : searchPaths) {
             DataType dt = dtm.getDataType(path);
@@ -966,7 +1200,11 @@ public class StructTool implements McpTool {
         return null;
     }
 
-    private Structure parseStructFromCDefinition(DataTypeManager dtm, String cDefinition, String expectedStructName) throws Exception {
+    private Structure parseStructFromCDefinition(
+        DataTypeManager dtm,
+        String cDefinition,
+        String expectedStructName
+    ) throws Exception {
         String normalizedDef = cDefinition.trim();
         if (!normalizedDef.endsWith(";")) {
             normalizedDef += ";";
@@ -975,29 +1213,32 @@ public class StructTool implements McpTool {
         CParser parser = new CParser(dtm);
 
         try {
-            ByteArrayInputStream inputStream = new ByteArrayInputStream(
-                normalizedDef.getBytes(StandardCharsets.UTF_8));
+            ByteArrayInputStream inputStream = new ByteArrayInputStream(normalizedDef.getBytes(StandardCharsets.UTF_8));
             parser.parse(inputStream);
 
             Map<String, DataType> composites = parser.getComposites();
 
             if (composites.isEmpty()) {
-                throw new Exception("No structure definition found in the provided C code. " +
-                    "Make sure to use format: 'struct Name { type field; ... };'");
+                throw new Exception(
+                    "No structure definition found in the provided C code. " +
+                        "Make sure to use format: 'struct Name { type field; ... };'"
+                );
             }
 
             return selectParsedStructure(composites, expectedStructName);
-
         } catch (ghidra.app.util.cparser.C.ParseException pe) {
-            throw new Exception("C parse error: " + pe.getMessage() +
-                ". Check your struct definition syntax.");
+            throw new Exception("C parse error: " + pe.getMessage() + ". Check your struct definition syntax.");
         }
     }
 
-    private Structure applyNewDefinition(DataTypeManager dtm, Structure existingStruct,
-                                         Structure newStruct, String newName,
-                                         ghidra.program.model.data.CategoryPath categoryPath,
-                                         boolean allowEmptyStruct) throws Exception {
+    private Structure applyNewDefinition(
+        DataTypeManager dtm,
+        Structure existingStruct,
+        Structure newStruct,
+        String newName,
+        ghidra.program.model.data.CategoryPath categoryPath,
+        boolean allowEmptyStruct
+    ) throws Exception {
         // IMPORTANT: The C parser may return a Structure object that is the same DataType instance
         // as the struct we're modifying (or otherwise shares backing storage via the DTM).
         // If we delete components before snapshotting, we can accidentally wipe the parsed definition.
@@ -1005,8 +1246,10 @@ public class StructTool implements McpTool {
 
         int existingDefinedCount = existingStruct.getDefinedComponents().length;
         if (!allowEmptyStruct && snapshot.components.isEmpty() && existingDefinedCount > 0) {
-            throw new Exception("Parsed structure definition contained no fields; refusing to replace a non-empty " +
-                "structure with an empty one. If you really want an empty struct, pass allow_empty=true.");
+            throw new Exception(
+                "Parsed structure definition contained no fields; refusing to replace a non-empty " +
+                    "structure with an empty one. If you really want an empty struct, pass allow_empty=true."
+            );
         }
 
         existingStruct.deleteAll();
@@ -1046,7 +1289,10 @@ public class StructTool implements McpTool {
                 existingStruct.setCategoryPath(categoryPath);
             }
         } catch (Exception e) {
-            Msg.warn(this, "Could not preserve category path for '" + existingStruct.getName() + "': " + e.getMessage());
+            Msg.warn(
+                this,
+                "Could not preserve category path for '" + existingStruct.getName() + "': " + e.getMessage()
+            );
         }
 
         if (newName != null && !newName.isEmpty() && !newName.equals(existingStruct.getName())) {
@@ -1057,8 +1303,14 @@ public class StructTool implements McpTool {
             }
         }
 
-        Msg.info(this, "Modified structure: " + existingStruct.getName() +
-            " with " + existingStruct.getNumComponents() + " components");
+        Msg.info(
+            this,
+            "Modified structure: " +
+                existingStruct.getName() +
+                " with " +
+                existingStruct.getNumComponents() +
+                " components"
+        );
 
         return existingStruct;
     }
@@ -1069,18 +1321,23 @@ public class StructTool implements McpTool {
 
         List<ComponentSnapshot> snapshots = new ArrayList<>(defined.length);
         for (DataTypeComponent comp : defined) {
-            snapshots.add(new ComponentSnapshot(
-                comp.getOffset(),
-                comp.getDataType(),
-                comp.getLength(),
-                comp.getFieldName(),
-                comp.getComment()
-            ));
+            snapshots.add(
+                new ComponentSnapshot(
+                    comp.getOffset(),
+                    comp.getDataType(),
+                    comp.getLength(),
+                    comp.getFieldName(),
+                    comp.getComment()
+                )
+            );
         }
         return new StructureSnapshot(packed, snapshots);
     }
 
-    private Structure selectParsedStructure(Map<String, DataType> composites, String expectedStructName) throws Exception {
+    private Structure selectParsedStructure(
+        Map<String, DataType> composites,
+        String expectedStructName
+    ) throws Exception {
         List<Structure> parsedStructs = new ArrayList<>();
         for (DataType dt : composites.values()) {
             if (dt instanceof Structure) {
@@ -1113,8 +1370,12 @@ public class StructTool implements McpTool {
             for (Structure s : parsedStructs) {
                 names.add(s.getName());
             }
-            throw new Exception("C code defined multiple structures, but none matched expected name '" +
-                expectedStructName + "'. Defined structures: " + names);
+            throw new Exception(
+                "C code defined multiple structures, but none matched expected name '" +
+                    expectedStructName +
+                    "'. Defined structures: " +
+                    names
+            );
         }
 
         if (parsedStructs.size() > 1) {
@@ -1122,8 +1383,11 @@ public class StructTool implements McpTool {
             for (Structure s : parsedStructs) {
                 names.add(s.getName());
             }
-            throw new Exception("C code defined multiple structures; please provide only one structure definition. " +
-                "Defined structures: " + names);
+            throw new Exception(
+                "C code defined multiple structures; please provide only one structure definition. " +
+                    "Defined structures: " +
+                    names
+            );
         }
 
         return parsedStructs.get(0);
@@ -1150,13 +1414,16 @@ public class StructTool implements McpTool {
         StructureResult result = createAndApplyStructure(currentProgram, functionIdentifier, variableName);
 
         return McpSchema.CallToolResult.builder()
-            .addTextContent(result.success ?
-                "Successfully created and applied structure: " + result.message :
-                "Failed to create structure: " + result.errorMessage)
+            .addTextContent(
+                result.success
+                    ? "Successfully created and applied structure: " + result.message
+                    : "Failed to create structure: " + result.errorMessage
+            )
             .build();
     }
 
     private static class StructureResult {
+
         final boolean success;
         final String message;
         final String errorMessage;
@@ -1175,7 +1442,15 @@ public class StructTool implements McpTool {
 
         try {
             SwingUtilities.invokeAndWait(() ->
-                performStructureCreation(program, functionIdentifier, variableName, success, successMessage, errorMessage));
+                performStructureCreation(
+                    program,
+                    functionIdentifier,
+                    variableName,
+                    success,
+                    successMessage,
+                    errorMessage
+                )
+            );
         } catch (Exception e) {
             String msg = "Failed to create structure on Swing thread: " + e.getMessage();
             errorMessage.append(msg);
@@ -1185,8 +1460,14 @@ public class StructTool implements McpTool {
         return new StructureResult(success.get(), successMessage.toString(), errorMessage.toString());
     }
 
-    private void performStructureCreation(Program program, String functionIdentifier, String variableName,
-                                        AtomicBoolean success, StringBuilder successMessage, StringBuilder errorMessage) {
+    private void performStructureCreation(
+        Program program,
+        String functionIdentifier,
+        String variableName,
+        AtomicBoolean success,
+        StringBuilder successMessage,
+        StringBuilder errorMessage
+    ) {
         int txId = program.startTransaction("Auto Create Structure");
         boolean committed = false;
 
@@ -1201,8 +1482,11 @@ public class StructTool implements McpTool {
 
             try (DecompilerSession session = decompilerService.open(program)) {
                 DecompInterface decompiler = session.decompiler();
-                DecompileResults results = decompiler.decompileFunction(function,
-                    session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+                DecompileResults results = decompiler.decompileFunction(
+                    function,
+                    session.options().getDefaultTimeout(),
+                    TaskMonitor.DUMMY
+                );
 
                 if (!results.decompileCompleted()) {
                     errorMessage.append("Decompilation failed for function: ").append(function.getName());
@@ -1217,16 +1501,21 @@ public class StructTool implements McpTool {
                     return;
                 }
 
-                boolean applied = createAndApplyStructureImpl(program, function, highVar, decompiler, highFunction,
-                    successMessage, errorMessage);
+                boolean applied = createAndApplyStructureImpl(
+                    program,
+                    function,
+                    highVar,
+                    decompiler,
+                    highFunction,
+                    successMessage,
+                    errorMessage
+                );
 
                 if (applied) {
                     success.set(true);
                     committed = true;
                 }
-
             }
-
         } catch (Exception e) {
             String msg = "Error during structure creation: " + e.getMessage();
             errorMessage.append(msg);
@@ -1236,18 +1525,30 @@ public class StructTool implements McpTool {
         }
     }
 
-    private boolean createAndApplyStructureImpl(Program program, Function function, HighVariable highVar,
-                                             DecompInterface decompiler, HighFunction highFunction,
-                                             StringBuilder successMessage, StringBuilder errorMessage) throws Exception {
-
+    private boolean createAndApplyStructureImpl(
+        Program program,
+        Function function,
+        HighVariable highVar,
+        DecompInterface decompiler,
+        HighFunction highFunction,
+        StringBuilder successMessage,
+        StringBuilder errorMessage
+    ) throws Exception {
         Structure structDT = null;
         try {
             Class<?> fillHelperClass = Class.forName("ghidra.app.decompiler.util.FillOutStructureHelper");
-            Object fillHelper = fillHelperClass.getConstructor(Program.class, TaskMonitor.class)
+            Object fillHelper = fillHelperClass
+                .getConstructor(Program.class, TaskMonitor.class)
                 .newInstance(program, TaskMonitor.DUMMY);
 
-            java.lang.reflect.Method processMethod = fillHelperClass.getMethod("processStructure",
-                HighVariable.class, Function.class, boolean.class, boolean.class, DecompInterface.class);
+            java.lang.reflect.Method processMethod = fillHelperClass.getMethod(
+                "processStructure",
+                HighVariable.class,
+                Function.class,
+                boolean.class,
+                boolean.class,
+                DecompInterface.class
+            );
 
             structDT = (Structure) processMethod.invoke(fillHelper, highVar, function, false, true, decompiler);
         } catch (Exception e) {
@@ -1268,12 +1569,18 @@ public class StructTool implements McpTool {
 
         if (var != null && var instanceof ghidra.program.model.listing.AutoParameterImpl) {
             updateFunctionParameter(function, var.getName(), ptrStruct);
-            successMessage.append("Updated function parameter '").append(var.getName())
-                         .append("' with structure type: ").append(structDT.getName());
+            successMessage
+                .append("Updated function parameter '")
+                .append(var.getName())
+                .append("' with structure type: ")
+                .append(structDT.getName());
         } else {
             HighFunctionDBUtil.updateDBVariable(highVar.getSymbol(), null, ptrStruct, SourceType.USER_DEFINED);
-            successMessage.append("Updated local variable '").append(highVar.getSymbol().getName())
-                         .append("' with structure type: ").append(structDT.getName());
+            successMessage
+                .append("Updated local variable '")
+                .append(highVar.getSymbol().getName())
+                .append("' with structure type: ")
+                .append(structDT.getName());
         }
 
         Msg.info(this, "Successfully created and applied structure: " + structDT.getName());
@@ -1358,9 +1665,9 @@ public class StructTool implements McpTool {
         return null;
     }
 
-    private void updateFunctionParameter(Function function, String paramName,
-                                       DataType newType) throws InvalidInputException, DuplicateNameException {
-
+    private void updateFunctionParameter(Function function, String paramName, DataType newType)
+        throws InvalidInputException, DuplicateNameException
+    {
         Parameter[] parameters = function.getParameters();
         Parameter[] newParams = new Parameter[parameters.length];
 
@@ -1450,14 +1757,24 @@ public class StructTool implements McpTool {
             if (offsetNum != null) {
                 int offset = offsetNum.intValue();
                 if (offset < 0 || offset >= structure.getLength()) {
-                     return McpSchema.CallToolResult.builder()
-                        .addTextContent("Offset " + offset + " is out of bounds for structure '" + structureName + "' (length " + structure.getLength() + ")")
+                    return McpSchema.CallToolResult.builder()
+                        .addTextContent(
+                            "Offset " +
+                                offset +
+                                " is out of bounds for structure '" +
+                                structureName +
+                                "' (length " +
+                                structure.getLength() +
+                                ")"
+                        )
                         .build();
                 }
                 component = structure.getComponentAt(offset);
                 if (component == null) {
-                     return McpSchema.CallToolResult.builder()
-                        .addTextContent("No component found at offset " + offset + " in structure '" + structureName + "'")
+                    return McpSchema.CallToolResult.builder()
+                        .addTextContent(
+                            "No component found at offset " + offset + " in structure '" + structureName + "'"
+                        )
                         .build();
                 }
             } else {
@@ -1480,24 +1797,26 @@ public class StructTool implements McpTool {
             try {
                 component.setFieldName(newFieldName);
             } catch (Exception e) {
-                 return McpSchema.CallToolResult.builder()
+                return McpSchema.CallToolResult.builder()
                     .addTextContent("Failed to set field name: " + e.getMessage())
                     .build();
             }
 
             committed = true;
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Successfully renamed field in structure '" + structure.getName() + "': " +
-                                (previousName != null ? previousName : ("offset " + component.getOffset())) +
-                                " -> " + newFieldName)
+                .addTextContent(
+                    "Successfully renamed field in structure '" +
+                        structure.getName() +
+                        "': " +
+                        (previousName != null ? previousName : "offset " + component.getOffset()) +
+                        " -> " +
+                        newFieldName
+                )
                 .build();
-
         } catch (Exception e) {
             String msg = "Error renaming structure field: " + e.getMessage();
             Msg.error(this, msg, e);
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(msg)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(msg).build();
         } finally {
             currentProgram.endTransaction(txId, committed);
         }
@@ -1570,21 +1889,33 @@ public class StructTool implements McpTool {
 
         int resolvedFieldOffset = fieldComponent.getOffset();
         int fieldSize = fieldComponent.getLength();
-        String resolvedFieldName = fieldComponent.getFieldName() != null ?
-            fieldComponent.getFieldName() : "(offset_" + resolvedFieldOffset + ")";
+        String resolvedFieldName =
+            fieldComponent.getFieldName() != null
+                ? fieldComponent.getFieldName()
+                : "(offset_" + resolvedFieldOffset + ")";
 
         // Build result
         StringBuilder result = new StringBuilder();
-        result.append("Struct Field Cross-References for ")
-              .append(struct.getName()).append(".").append(resolvedFieldName)
-              .append(" (offset +0x").append(String.format("%X", resolvedFieldOffset))
-              .append(", ").append(fieldSize).append(" bytes):\n\n");
+        result
+            .append("Struct Field Cross-References for ")
+            .append(struct.getName())
+            .append(".")
+            .append(resolvedFieldName)
+            .append(" (offset +0x")
+            .append(String.format("%X", resolvedFieldOffset))
+            .append(", ")
+            .append(fieldSize)
+            .append(" bytes):\n\n");
 
         List<FieldReference> allReferences = new ArrayList<>();
 
         // Run type-based query (decompiler analysis)
         List<FieldReference> typeBasedRefs = findTypeBasedReferences(
-            currentProgram, struct, resolvedFieldName, resolvedFieldOffset);
+            currentProgram,
+            struct,
+            resolvedFieldName,
+            resolvedFieldOffset
+        );
 
         if (!typeBasedRefs.isEmpty()) {
             result.append("=== Type-Based References ===\n");
@@ -1594,11 +1925,14 @@ public class StructTool implements McpTool {
         // Run instance-based query if address provided
         if (instanceAddress != null) {
             List<FieldReference> instanceRefs = findInstanceBasedReferences(
-                currentProgram, instanceAddress, resolvedFieldOffset, fieldSize);
+                currentProgram,
+                instanceAddress,
+                resolvedFieldOffset,
+                fieldSize
+            );
 
             if (!instanceRefs.isEmpty()) {
-                result.append("\n=== Instance-Based References (at ")
-                      .append(instanceAddress).append(") ===\n");
+                result.append("\n=== Instance-Based References (at ").append(instanceAddress).append(") ===\n");
                 allReferences.addAll(instanceRefs);
             }
         }
@@ -1618,8 +1952,10 @@ public class StructTool implements McpTool {
                 FieldReference ref = allReferences.get(i);
 
                 // Print function header for new functions
-                if (ref.source.equals("DECOMPILER") &&
-                    (currentFunction == null || !currentFunction.equals(ref.functionName))) {
+                if (
+                    ref.source.equals("DECOMPILER") &&
+                    (currentFunction == null || !currentFunction.equals(ref.functionName))
+                ) {
                     currentFunction = ref.functionName;
                     result.append("\nFunction: ").append(ref.functionName);
                     if (ref.functionAddress != null) {
@@ -1632,17 +1968,14 @@ public class StructTool implements McpTool {
                 displayCount++;
             }
 
-            result.append("\nShowing ").append(displayCount).append(" of ")
-                  .append(totalCount).append(" references");
+            result.append("\nShowing ").append(displayCount).append(" of ").append(totalCount).append(" references");
             if (offset > 0) {
                 result.append(" (offset: ").append(offset).append(")");
             }
             result.append("\n");
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     /**
@@ -1747,11 +2080,11 @@ public class StructTool implements McpTool {
      * Find type-based references using decompiler analysis.
      */
     private List<FieldReference> findTypeBasedReferences(
-            Program program,
-            Structure targetStruct,
-            String targetFieldName,
-            int targetFieldOffset) {
-
+        Program program,
+        Structure targetStruct,
+        String targetFieldName,
+        int targetFieldOffset
+    ) {
         List<FieldReference> references = new ArrayList<>();
 
         try (DecompilerSession session = decompilerService.open(program)) {
@@ -1770,7 +2103,10 @@ public class StructTool implements McpTool {
                 try {
                     // Decompile with timeout
                     DecompileResults results = decompiler.decompileFunction(
-                        function, session.options().getDefaultTimeout(), TaskMonitor.DUMMY);
+                        function,
+                        session.options().getDefaultTimeout(),
+                        TaskMonitor.DUMMY
+                    );
 
                     if (!results.decompileCompleted()) {
                         continue;
@@ -1782,9 +2118,14 @@ public class StructTool implements McpTool {
                     }
 
                     // Walk token tree looking for field accesses
-                    walkClangTokens(tokenGroup, targetStruct, targetFieldOffset,
-                        function.getName(), function.getEntryPoint(), references);
-
+                    walkClangTokens(
+                        tokenGroup,
+                        targetStruct,
+                        targetFieldOffset,
+                        function.getName(),
+                        function.getEntryPoint(),
+                        references
+                    );
                 } catch (Exception e) {
                     // Skip functions that fail to decompile
                     continue;
@@ -1799,13 +2140,13 @@ public class StructTool implements McpTool {
      * Recursively walk the Clang token tree looking for ClangFieldToken nodes.
      */
     private void walkClangTokens(
-            ClangNode node,
-            Structure targetStruct,
-            int targetFieldOffset,
-            String functionName,
-            Address functionAddress,
-            List<FieldReference> results) {
-
+        ClangNode node,
+        Structure targetStruct,
+        int targetFieldOffset,
+        String functionName,
+        Address functionAddress,
+        List<FieldReference> results
+    ) {
         if (node instanceof ClangFieldToken) {
             ClangFieldToken fieldToken = (ClangFieldToken) node;
 
@@ -1814,9 +2155,7 @@ public class StructTool implements McpTool {
             int fieldOffset = fieldToken.getOffset();
 
             // Check if this matches our target
-            if (isMatchingStructType(parentType, targetStruct) &&
-                fieldOffset == targetFieldOffset) {
-
+            if (isMatchingStructType(parentType, targetStruct) && fieldOffset == targetFieldOffset) {
                 // Determine access type from context
                 String accessType = determineAccessType(fieldToken);
 
@@ -1826,22 +2165,16 @@ public class StructTool implements McpTool {
                 // Get context (the field access text)
                 String context = fieldToken.toString();
 
-                results.add(new FieldReference(
-                    minAddress,
-                    functionName,
-                    functionAddress,
-                    accessType,
-                    context,
-                    "DECOMPILER"
-                ));
+                results.add(
+                    new FieldReference(minAddress, functionName, functionAddress, accessType, context, "DECOMPILER")
+                );
             }
         }
 
         // Recursively process children
         int numChildren = node.numChildren();
         for (int i = 0; i < numChildren; i++) {
-            walkClangTokens(node.Child(i), targetStruct, targetFieldOffset,
-                functionName, functionAddress, results);
+            walkClangTokens(node.Child(i), targetStruct, targetFieldOffset, functionName, functionAddress, results);
         }
     }
 
@@ -1892,11 +2225,11 @@ public class StructTool implements McpTool {
      * Find instance-based references using ReferenceManager.
      */
     private List<FieldReference> findInstanceBasedReferences(
-            Program program,
-            Address baseAddress,
-            int fieldOffset,
-            int fieldSize) {
-
+        Program program,
+        Address baseAddress,
+        int fieldOffset,
+        int fieldSize
+    ) {
         List<FieldReference> references = new ArrayList<>();
 
         // Calculate field address
@@ -1924,18 +2257,12 @@ public class StructTool implements McpTool {
                 String context = refType.toString() + " at " + fromAddr;
 
                 // Avoid duplicate entries for multi-byte fields
-                boolean isDuplicate = references.stream()
+                boolean isDuplicate = references
+                    .stream()
                     .anyMatch(r -> r.address.equals(fromAddr) && r.source.equals("ADDRESS"));
 
                 if (!isDuplicate) {
-                    references.add(new FieldReference(
-                        fromAddr,
-                        funcName,
-                        funcAddr,
-                        accessType,
-                        context,
-                        "ADDRESS"
-                    ));
+                    references.add(new FieldReference(fromAddr, funcName, funcAddr, accessType, context, "ADDRESS"));
                 }
             }
         }
@@ -2010,16 +2337,18 @@ public class StructTool implements McpTool {
                 String comment = comp.getComment();
                 String fieldName = comp.getFieldName();
 
-                boolean matched = (comment != null && comment.toLowerCase().contains(searchPattern));
+                boolean matched = comment != null && comment.toLowerCase().contains(searchPattern);
                 if (!matched && searchNames && fieldName != null) {
                     matched = fieldName.toLowerCase().contains(searchPattern);
                 }
 
                 if (matched) {
-                    String desc = String.format("  offset +0x%X: %s %s",
+                    String desc = String.format(
+                        "  offset +0x%X: %s %s",
                         comp.getOffset(),
                         comp.getDataType().getName(),
-                        fieldName != null ? fieldName : "(unnamed)");
+                        fieldName != null ? fieldName : "(unnamed)"
+                    );
                     if (comment != null && !comment.isEmpty()) {
                         desc += "  /* " + comment + " */";
                     }
@@ -2028,8 +2357,12 @@ public class StructTool implements McpTool {
             }
 
             if (!matchingFields.isEmpty()) {
-                result.append("Structure: ").append(struct.getPathName())
-                      .append("  (size ").append(struct.getLength()).append(" bytes)\n");
+                result
+                    .append("Structure: ")
+                    .append(struct.getPathName())
+                    .append("  (size ")
+                    .append(struct.getLength())
+                    .append(" bytes)\n");
                 for (String field : matchingFields) {
                     result.append(field).append("\n");
                     matchCount++;
@@ -2044,9 +2377,7 @@ public class StructTool implements McpTool {
             result.append("Total matching fields: ").append(matchCount).append("\n");
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     // ========== FIND_ENUM_USE ACTION ==========
@@ -2072,8 +2403,7 @@ public class StructTool implements McpTool {
         while (allTypes.hasNext()) {
             DataType dt = allTypes.next();
             if (dt instanceof ghidra.program.model.data.Enum) {
-                if (dt.getName().equalsIgnoreCase(enumName) ||
-                        dt.getPathName().equalsIgnoreCase(enumName)) {
+                if (dt.getName().equalsIgnoreCase(enumName) || dt.getPathName().equalsIgnoreCase(enumName)) {
                     targetEnum = (ghidra.program.model.data.Enum) dt;
                     break;
                 }
@@ -2109,14 +2439,15 @@ public class StructTool implements McpTool {
             List<String> matchingFields = new ArrayList<>();
             for (DataTypeComponent comp : struct.getDefinedComponents()) {
                 DataType baseType = unwrapToBaseType(comp.getDataType());
-                if (baseType instanceof ghidra.program.model.data.Enum &&
-                        baseType.getName().equals(finalEnumName)) {
+                if (baseType instanceof ghidra.program.model.data.Enum && baseType.getName().equals(finalEnumName)) {
                     String fieldName = comp.getFieldName();
                     String comment = comp.getComment();
-                    String desc = String.format("  offset +0x%X: %s %s",
+                    String desc = String.format(
+                        "  offset +0x%X: %s %s",
                         comp.getOffset(),
                         comp.getDataType().getName(),
-                        fieldName != null ? fieldName : "(unnamed)");
+                        fieldName != null ? fieldName : "(unnamed)"
+                    );
                     if (comment != null && !comment.isEmpty()) {
                         desc += "  /* " + comment + " */";
                     }
@@ -2125,8 +2456,12 @@ public class StructTool implements McpTool {
             }
 
             if (!matchingFields.isEmpty()) {
-                result.append("Structure: ").append(struct.getPathName())
-                      .append("  (size ").append(struct.getLength()).append(" bytes)\n");
+                result
+                    .append("Structure: ")
+                    .append(struct.getPathName())
+                    .append("  (size ")
+                    .append(struct.getLength())
+                    .append(" bytes)\n");
                 for (String field : matchingFields) {
                     result.append(field).append("\n");
                     matchCount++;
@@ -2141,9 +2476,7 @@ public class StructTool implements McpTool {
             result.append("Total matching fields: ").append(matchCount).append("\n");
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     /**
@@ -2215,15 +2548,14 @@ public class StructTool implements McpTool {
             dtm.replaceDataType(existingStruct, replacementStruct, false);
             committed = true;
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Successfully replaced all uses of '" + structureName +
-                    "' with '" + replacementName + "'")
+                .addTextContent(
+                    "Successfully replaced all uses of '" + structureName + "' with '" + replacementName + "'"
+                )
                 .build();
         } catch (Exception e) {
             String msg = "Error replacing data type: " + e.getMessage();
             Msg.error(this, msg, e);
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(msg)
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(msg).build();
         } finally {
             currentProgram.endTransaction(txId, committed);
         }

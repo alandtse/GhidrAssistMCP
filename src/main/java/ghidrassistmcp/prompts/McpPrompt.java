@@ -3,17 +3,15 @@
  */
 package ghidrassistmcp.prompts;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Interface for MCP prompts that provide pre-built analysis workflows.
  */
 public interface McpPrompt {
-
     /**
      * Get the prompt name
      */

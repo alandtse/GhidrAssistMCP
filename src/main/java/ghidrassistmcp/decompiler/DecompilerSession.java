@@ -5,6 +5,7 @@ import ghidra.app.decompiler.DecompileOptions;
 
 /** Owns a configured decompiler interface and guarantees native resource cleanup. */
 public final class DecompilerSession implements AutoCloseable {
+
     private final DecompInterface decompiler;
     private final DecompileOptions options;
     private boolean closed;

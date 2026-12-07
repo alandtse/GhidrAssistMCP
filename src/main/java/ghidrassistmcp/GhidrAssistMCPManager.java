@@ -1,14 +1,5 @@
 package ghidrassistmcp;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-
 import ghidra.app.services.ProgramManager;
 import ghidra.framework.main.FrontEndTool;
 import ghidra.framework.model.DomainFile;
@@ -19,9 +10,18 @@ import ghidra.framework.preferences.Preferences;
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
 import ghidra.util.SystemUtilities;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** One application runtime, independent of the number or lifetime of CodeBrowser views. */
 public final class GhidrAssistMCPManager implements McpEventListener {
+
     private static GhidrAssistMCPManager instance;
     private static final String PREFIX = "GhidrAssistMCP.";
     private final GhidrAssistMCPBackend backend;
@@ -77,8 +77,7 @@ public final class GhidrAssistMCPManager implements McpEventListener {
         shutdownIfUnowned();
     }
 
-    public boolean registerTool(PluginTool tool, GhidrAssistMCPPlugin plugin,
-                                GhidrAssistMCPProvider provider) {
+    public boolean registerTool(PluginTool tool, GhidrAssistMCPPlugin plugin, GhidrAssistMCPProvider provider) {
         if (tool == null || registeredTools.contains(tool)) {
             return false;
         }
@@ -87,8 +86,7 @@ public final class GhidrAssistMCPManager implements McpEventListener {
         migrateToolSettings(tool);
         addProvider(tool, provider);
         setActiveTool(tool);
-        onSessionEvent("CodeBrowser attached: " + tool.getName() +
-            " (" + registeredTools.size() + " browser views)");
+        onSessionEvent("CodeBrowser attached: " + tool.getName() + " (" + registeredTools.size() + " browser views)");
         scheduleStart();
         return registeredTools.size() == 1;
     }
@@ -107,8 +105,7 @@ public final class GhidrAssistMCPManager implements McpEventListener {
         if (activePlugin == removed) {
             activePlugin = null;
         }
-        onSessionEvent("CodeBrowser detached: " + tool.getName() +
-            " (" + registeredTools.size() + " browser views)");
+        onSessionEvent("CodeBrowser detached: " + tool.getName() + " (" + registeredTools.size() + " browser views)");
         shutdownIfUnowned();
     }
 
@@ -150,8 +147,10 @@ public final class GhidrAssistMCPManager implements McpEventListener {
     }
 
     /** Automatically attached runtime views must preserve any existing tool configuration changes. */
-    static void addTransientPlugin(PluginTool tool, String pluginClass)
-            throws ghidra.framework.plugintool.util.PluginException {
+    static void addTransientPlugin(
+        PluginTool tool,
+        String pluginClass
+    ) throws ghidra.framework.plugintool.util.PluginException {
         if (!javax.swing.SwingUtilities.isEventDispatchThread()) {
             throw new IllegalStateException("Runtime views must be attached on the Swing event thread");
         }
@@ -178,12 +177,15 @@ public final class GhidrAssistMCPManager implements McpEventListener {
                 throw new IllegalStateException("The Ghidra project changed before the program could be opened");
             }
             PluginTool browser = getActiveTool();
-            if (browser == null || browser.getProject() != project ||
-                browser.getService(ProgramManager.class) == null) {
+            if (
+                browser == null || browser.getProject() != project || browser.getService(ProgramManager.class) == null
+            ) {
                 browser = project.getToolServices().launchTool("CodeBrowser", List.of());
             }
             if (browser == null || browser.getService(ProgramManager.class) == null) {
-                throw new IllegalStateException("CodeBrowser could not be launched. Import its tool template in Ghidra.");
+                throw new IllegalStateException(
+                    "CodeBrowser could not be launched. Import its tool template in Ghidra."
+                );
             }
             if (!isRegistered(browser)) {
                 try {
@@ -279,8 +281,11 @@ public final class GhidrAssistMCPManager implements McpEventListener {
     public GhidrAssistMCPPlugin getActivePlugin() {
         GhidrAssistMCPPlugin plugin = activePlugin;
         PluginTool selected = getActiveTool();
-        return plugin != null && plugins.containsValue(plugin) ? plugin :
-            selected == null ? null : plugins.get(selected);
+        return plugin != null && plugins.containsValue(plugin)
+            ? plugin
+            : selected == null
+              ? null
+              : plugins.get(selected);
     }
 
     public Program getCurrentProgram() {
@@ -309,8 +314,7 @@ public final class GhidrAssistMCPManager implements McpEventListener {
                     case 0 -> path.equals(name);
                     case 1 -> program.getName().equals(name);
                     case 2 -> program.getName().equalsIgnoreCase(name);
-                    default -> program.getName().toLowerCase(Locale.ROOT)
-                        .contains(name.toLowerCase(Locale.ROOT));
+                    default -> program.getName().toLowerCase(Locale.ROOT).contains(name.toLowerCase(Locale.ROOT));
                 };
                 if (match) {
                     matches.add(program);
@@ -318,8 +322,9 @@ public final class GhidrAssistMCPManager implements McpEventListener {
             }
             if (!matches.isEmpty()) {
                 if (matches.size() != 1) {
-                    throw new IllegalArgumentException("Ambiguous program: " + name +
-                        ". Use the full project path from list_open_programs.");
+                    throw new IllegalArgumentException(
+                        "Ambiguous program: " + name + ". Use the full project path from list_open_programs."
+                    );
                 }
                 return matches.get(0);
             }
@@ -327,19 +332,50 @@ public final class GhidrAssistMCPManager implements McpEventListener {
         return null;
     }
 
-    public GhidrAssistMCPBackend getBackend() { return backend; }
-    public McpLogModel getLog() { return log; }
-    public int getRegisteredToolCount() { return registeredTools.size(); }
-    public boolean hasFrontEndOwner() { return frontEnd != null; }
-    /** Application project owner; project controls must never use a CodeBrowser as owner. */
-    public FrontEndTool getFrontEndTool() { return frontEnd; }
-    public boolean isServerRunning() { return server != null; }
-    public String getCurrentHost() { return currentHost; }
-    public int getCurrentPort() { return currentPort; }
-    public boolean isServerEnabled() { return serverEnabled; }
+    public GhidrAssistMCPBackend getBackend() {
+        return backend;
+    }
 
-    public void applyConfiguration(String host, int port, boolean enabled, boolean asyncEnabled,
-                                   Map<String, Boolean> toolStates) {
+    public McpLogModel getLog() {
+        return log;
+    }
+
+    public int getRegisteredToolCount() {
+        return registeredTools.size();
+    }
+
+    public boolean hasFrontEndOwner() {
+        return frontEnd != null;
+    }
+
+    /** Application project owner; project controls must never use a CodeBrowser as owner. */
+    public FrontEndTool getFrontEndTool() {
+        return frontEnd;
+    }
+
+    public boolean isServerRunning() {
+        return server != null;
+    }
+
+    public String getCurrentHost() {
+        return currentHost;
+    }
+
+    public int getCurrentPort() {
+        return currentPort;
+    }
+
+    public boolean isServerEnabled() {
+        return serverEnabled;
+    }
+
+    public void applyConfiguration(
+        String host,
+        int port,
+        boolean enabled,
+        boolean asyncEnabled,
+        Map<String, Boolean> toolStates
+    ) {
         if (host == null || host.isBlank() || port < 1 || port > 65535) {
             throw new IllegalArgumentException("A host and port between 1 and 65535 are required");
         }
@@ -362,7 +398,10 @@ public final class GhidrAssistMCPManager implements McpEventListener {
         providers.values().forEach(GhidrAssistMCPProvider::refreshConfiguration);
         onLogMessage("Configuration saved: " + host + ":" + port + " enabled=" + enabled);
         if (!disposed && restart) {
-            lifecycle.execute(() -> { stopServer(); startServer(); });
+            lifecycle.execute(() -> {
+                stopServer();
+                startServer();
+            });
         } else if (!disposed) {
             scheduleStart();
         }
@@ -385,11 +424,11 @@ public final class GhidrAssistMCPManager implements McpEventListener {
             currentPort = 8080;
         }
         serverEnabled = Boolean.parseBoolean(Preferences.getProperty(PREFIX + "Server Enabled", "true"));
-        backend.setAsyncExecutionEnabled(Boolean.parseBoolean(
-            Preferences.getProperty(PREFIX + "Async Execution Enabled", "true")));
+        backend.setAsyncExecutionEnabled(
+            Boolean.parseBoolean(Preferences.getProperty(PREFIX + "Async Execution Enabled", "true"))
+        );
         // This fork's GUI default: a small eval_python-centred surface to save client tokens.
-        backend.setAgenticMode(Boolean.parseBoolean(
-            Preferences.getProperty(PREFIX + "Agentic Mode", "true")));
+        backend.setAgenticMode(Boolean.parseBoolean(Preferences.getProperty(PREFIX + "Agentic Mode", "true")));
         Map<String, Boolean> states = new HashMap<>(backend.getToolEnabledStates());
         Map<String, String> legacyNames = backend.getToolLegacyNames();
         states.replaceAll((name, value) -> {
@@ -450,7 +489,11 @@ public final class GhidrAssistMCPManager implements McpEventListener {
             server = candidate;
             onSessionEvent("Server started on " + currentHost + ":" + currentPort);
         } catch (Exception e) {
-            try { candidate.stop(); } catch (Exception ignored) { /* best effort after failed start */ }
+            try {
+                candidate.stop();
+            } catch (Exception ignored) {
+                /* best effort after failed start */
+            }
             onSessionEvent("Server startup failed: " + e.getMessage());
             Msg.error(this, "Failed to start MCP server", e);
         }
@@ -470,12 +513,23 @@ public final class GhidrAssistMCPManager implements McpEventListener {
         }
     }
 
-    @Override public void onToolRequest(String name, String parameters) {
+    @Override
+    public void onToolRequest(String name, String parameters) {
         log.append("REQ: " + name + " " + McpLogModel.abbreviate(parameters));
     }
-    @Override public void onToolResponse(String name, String response) {
+
+    @Override
+    public void onToolResponse(String name, String response) {
         log.append("RES: " + name + " " + McpLogModel.abbreviate(response));
     }
-    @Override public void onSessionEvent(String event) { log.append("SESSION: " + event); }
-    @Override public void onLogMessage(String message) { log.append(message); }
+
+    @Override
+    public void onSessionEvent(String event) {
+        log.append("SESSION: " + event);
+    }
+
+    @Override
+    public void onLogMessage(String message) {
+        log.append(message);
+    }
 }

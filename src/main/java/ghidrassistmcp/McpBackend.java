@@ -3,19 +3,17 @@
  */
 package ghidrassistmcp;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import ghidra.util.task.TaskMonitor;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Interface for the MCP backend that handles tool management and execution.
  * This provides separation between the HTTP transport layer and business logic.
  */
 public interface McpBackend {
-
     /**
      * Register a new MCP tool
      */
@@ -37,10 +35,15 @@ public interface McpBackend {
     McpSchema.CallToolResult callTool(String toolName, Map<String, Object> arguments);
 
     /** Opt-in tools finish on the originating MCP request, with or without a progress token. */
-    default boolean supportsRequestMonitoring(String toolName) { return false; }
+    default boolean supportsRequestMonitoring(String toolName) {
+        return false;
+    }
 
-    default McpSchema.CallToolResult callToolMonitored(String toolName,
-            Map<String, Object> arguments, TaskMonitor monitor) {
+    default McpSchema.CallToolResult callToolMonitored(
+        String toolName,
+        Map<String, Object> arguments,
+        TaskMonitor monitor
+    ) {
         return callTool(toolName, arguments);
     }
 

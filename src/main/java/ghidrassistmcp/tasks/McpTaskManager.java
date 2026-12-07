@@ -3,26 +3,25 @@
  */
 package ghidrassistmcp.tasks;
 
+import ghidra.util.Msg;
+import io.modelcontextprotocol.spec.McpSchema;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-
-import ghidra.util.Msg;
-import io.modelcontextprotocol.spec.McpSchema;
 
 /**
  * Manages asynchronous MCP task execution and tracking.
@@ -73,20 +72,31 @@ public class McpTaskManager {
      * Create a new task manager with specified thread pool size
      */
     public McpTaskManager(int threadPoolSize) {
-        this.executor = new ThreadPoolExecutor(threadPoolSize, threadPoolSize, 0L,
-            TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(128), r -> {
-            Thread t = new Thread(r);
-            t.setName("MCP-Task-" + t.threadId());
-            t.setDaemon(true);
-            return t;
-        }, new ThreadPoolExecutor.AbortPolicy());
+        this.executor = new ThreadPoolExecutor(
+            threadPoolSize,
+            threadPoolSize,
+            0L,
+            TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<>(128),
+            r -> {
+                Thread t = new Thread(r);
+                t.setName("MCP-Task-" + t.threadId());
+                t.setDaemon(true);
+                return t;
+            },
+            new ThreadPoolExecutor.AbortPolicy()
+        );
         this.watchdog = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "MCP-Task-Watchdog");
             t.setDaemon(true);
             return t;
         });
-        this.watchdog.scheduleAtFixedRate(this::sweepTimeouts,
-            WATCHDOG_INTERVAL_SECONDS, WATCHDOG_INTERVAL_SECONDS, TimeUnit.SECONDS);
+        this.watchdog.scheduleAtFixedRate(
+            this::sweepTimeouts,
+            WATCHDOG_INTERVAL_SECONDS,
+            WATCHDOG_INTERVAL_SECONDS,
+            TimeUnit.SECONDS
+        );
         Msg.info(this, "McpTaskManager initialized with " + threadPoolSize + " threads");
     }
 
@@ -116,37 +126,56 @@ public class McpTaskManager {
      * @param taskExecutor A supplier that executes the tool and returns the result
      * @return The created task
      */
-    public McpTask submitTask(String toolName, Map<String, Object> arguments,
-                               Supplier<McpSchema.CallToolResult> taskExecutor) {
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        Supplier<McpSchema.CallToolResult> taskExecutor
+    ) {
         return submitTask(toolName, arguments, DEFAULT_TASK_TIMEOUT_SECONDS, task -> taskExecutor.get());
     }
 
-    public McpTask submitTask(String toolName, Map<String, Object> arguments,
-                               McpProgramContext programContext,
-                               Supplier<McpSchema.CallToolResult> taskExecutor) {
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        McpProgramContext programContext,
+        Supplier<McpSchema.CallToolResult> taskExecutor
+    ) {
         return submitTask(toolName, arguments, programContext, task -> taskExecutor.get());
     }
 
-    public McpTask submitTask(String toolName, Map<String, Object> arguments,
-                               Function<McpTask, McpSchema.CallToolResult> taskExecutor) {
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        Function<McpTask, McpSchema.CallToolResult> taskExecutor
+    ) {
         return submitTask(toolName, arguments, McpProgramContext.empty(), taskExecutor);
     }
 
-    public McpTask submitTask(String toolName, Map<String, Object> arguments,
-                               McpProgramContext programContext,
-                               Function<McpTask, McpSchema.CallToolResult> taskExecutor) {
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        McpProgramContext programContext,
+        Function<McpTask, McpSchema.CallToolResult> taskExecutor
+    ) {
         return submitTask(toolName, arguments, DEFAULT_TASK_TIMEOUT_SECONDS, programContext, taskExecutor);
     }
 
-    public McpTask submitTask(String toolName, Map<String, Object> arguments,
-            McpProgramContext programContext,
-            Function<McpTask, McpSchema.CallToolResult> taskExecutor, Runnable cleanup) {
-        return submitTask(toolName, arguments, DEFAULT_TASK_TIMEOUT_SECONDS, programContext,
-            taskExecutor, cleanup);
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        McpProgramContext programContext,
+        Function<McpTask, McpSchema.CallToolResult> taskExecutor,
+        Runnable cleanup
+    ) {
+        return submitTask(toolName, arguments, DEFAULT_TASK_TIMEOUT_SECONDS, programContext, taskExecutor, cleanup);
     }
 
-    public McpTask submitTask(String toolName, Map<String, Object> arguments, int timeoutSeconds,
-                               Supplier<McpSchema.CallToolResult> taskExecutor) {
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        int timeoutSeconds,
+        Supplier<McpSchema.CallToolResult> taskExecutor
+    ) {
         return submitTask(toolName, arguments, timeoutSeconds, task -> taskExecutor.get());
     }
 
@@ -155,14 +184,22 @@ public class McpTaskManager {
      *
      * @param timeoutSeconds clamped to [{@link #MIN_TASK_TIMEOUT_SECONDS}, {@link #MAX_TASK_TIMEOUT_SECONDS}]
      */
-    public McpTask submitTask(String toolName, Map<String, Object> arguments, int timeoutSeconds,
-                               Function<McpTask, McpSchema.CallToolResult> taskExecutor) {
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        int timeoutSeconds,
+        Function<McpTask, McpSchema.CallToolResult> taskExecutor
+    ) {
         return submitTask(toolName, arguments, timeoutSeconds, McpProgramContext.empty(), taskExecutor);
     }
 
-    public McpTask submitTask(String toolName, Map<String, Object> arguments, int timeoutSeconds,
-                               McpProgramContext programContext,
-                               Function<McpTask, McpSchema.CallToolResult> taskExecutor) {
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        int timeoutSeconds,
+        McpProgramContext programContext,
+        Function<McpTask, McpSchema.CallToolResult> taskExecutor
+    ) {
         return submitTask(toolName, arguments, timeoutSeconds, programContext, taskExecutor, () -> {});
     }
 
@@ -175,10 +212,14 @@ public class McpTaskManager {
      *
      * @param timeoutSeconds clamped to [{@link #MIN_TASK_TIMEOUT_SECONDS}, {@link #MAX_TASK_TIMEOUT_SECONDS}]
      */
-    public McpTask submitTask(String toolName, Map<String, Object> arguments, int timeoutSeconds,
-                               McpProgramContext programContext,
-                               Function<McpTask, McpSchema.CallToolResult> taskExecutor,
-                               Runnable cleanup) {
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        int timeoutSeconds,
+        McpProgramContext programContext,
+        Function<McpTask, McpSchema.CallToolResult> taskExecutor,
+        Runnable cleanup
+    ) {
         cleanupOldTasks();
         McpTask task = new McpTask(toolName, arguments, programContext);
         task.setTimeoutSeconds(Math.max(MIN_TASK_TIMEOUT_SECONDS, Math.min(MAX_TASK_TIMEOUT_SECONDS, timeoutSeconds)));
@@ -226,12 +267,21 @@ public class McpTaskManager {
             tasks.remove(task.getTaskId(), task);
             throw e;
         }
-        Msg.info(this, "Task submitted: " + task.getTaskId() + " for tool: " + toolName +
-            " (timeout=" + task.getTimeoutSeconds() + "s)");
+        Msg.info(
+            this,
+            "Task submitted: " +
+                task.getTaskId() +
+                " for tool: " +
+                toolName +
+                " (timeout=" +
+                task.getTimeoutSeconds() +
+                "s)"
+        );
         return task;
     }
 
     private static final class ExecutionCleanup {
+
         private final Runnable callback;
         private final AtomicBoolean cleaned = new AtomicBoolean();
         private boolean started;
@@ -279,8 +329,18 @@ public class McpTaskManager {
                 long elapsedSeconds = ChronoUnit.SECONDS.between(task.getCreatedAt(), now);
                 if (elapsedSeconds > task.getTimeoutSeconds()) {
                     task.markTimedOut();
-                    Msg.warn(this, "Task timed out: " + task.getTaskId() + " (" + task.getToolName() +
-                        ") after " + elapsedSeconds + "s (limit " + task.getTimeoutSeconds() + "s)");
+                    Msg.warn(
+                        this,
+                        "Task timed out: " +
+                            task.getTaskId() +
+                            " (" +
+                            task.getToolName() +
+                            ") after " +
+                            elapsedSeconds +
+                            "s (limit " +
+                            task.getTimeoutSeconds() +
+                            "s)"
+                    );
                 }
             }
 
@@ -298,12 +358,17 @@ public class McpTaskManager {
                     continue;
                 }
                 future.cancel(true);
-                task.markCancelled("Auto-cancelled: exceeded " + task.getTimeoutSeconds() +
-                    "s timeout and the worker pool was saturated. If this task's own logic held an open " +
-                    "transaction, Ghidra's outer-transaction semantics may roll it back — re-verify any " +
-                    "expected changes rather than trusting the task's last progress message.");
-                Msg.warn(this, "Task force-cancelled under pool pressure: " + task.getTaskId() +
-                    " (" + task.getToolName() + ")");
+                task.markCancelled(
+                    "Auto-cancelled: exceeded " +
+                        task.getTimeoutSeconds() +
+                        "s timeout and the worker pool was saturated. If this task's own logic held an open " +
+                        "transaction, Ghidra's outer-transaction semantics may roll it back — re-verify any " +
+                        "expected changes rather than trusting the task's last progress message."
+                );
+                Msg.warn(
+                    this,
+                    "Task force-cancelled under pool pressure: " + task.getTaskId() + " (" + task.getToolName() + ")"
+                );
             }
         } catch (Exception e) {
             Msg.error(this, "Watchdog sweep failed", e);
@@ -361,20 +426,27 @@ public class McpTaskManager {
 
         if (task.getStatus() == McpTask.Status.CANCELLED) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent(McpTask.DEFAULT_CANCEL_REASON.equals(task.getProgressMessage())
-                    ? "Task was cancelled"
-                    : "Task was cancelled: " + task.getProgressMessage())
+                .addTextContent(
+                    McpTask.DEFAULT_CANCEL_REASON.equals(task.getProgressMessage())
+                        ? "Task was cancelled"
+                        : "Task was cancelled: " + task.getProgressMessage()
+                )
                 .isError(true)
                 .build();
         }
 
         if (task.getStatus() == McpTask.Status.TIMED_OUT) {
             return McpSchema.CallToolResult.builder()
-                .addTextContent("Task exceeded its " + task.getTimeoutSeconds() + "s timeout: " +
-                    task.getProgressMessage() + " Poll get_task_status again shortly — if the pool " +
-                    "later saturates this task will be force-cancelled; otherwise it may still complete " +
-                    "and its real result will replace this response. Consider re-running with a smaller " +
-                    "scope, or an explicit timeout_seconds argument if the work is legitimately long.")
+                .addTextContent(
+                    "Task exceeded its " +
+                        task.getTimeoutSeconds() +
+                        "s timeout: " +
+                        task.getProgressMessage() +
+                        " Poll get_task_status again shortly — if the pool " +
+                        "later saturates this task will be force-cancelled; otherwise it may still complete " +
+                        "and its real result will replace this response. Consider re-running with a smaller " +
+                        "scope, or an explicit timeout_seconds argument if the work is legitimately long."
+                )
                 .build();
         }
 
@@ -418,7 +490,9 @@ public class McpTaskManager {
             return new ArrayList<>(tasks.values());
         }
 
-        return tasks.values().stream()
+        return tasks
+            .values()
+            .stream()
             .filter(t -> t.getStatus() == statusFilter)
             .collect(Collectors.toList());
     }
@@ -430,12 +504,36 @@ public class McpTaskManager {
         StringBuilder sb = new StringBuilder();
         sb.append("MCP Tasks Summary:\n\n");
 
-        long pending = tasks.values().stream().filter(t -> t.getStatus() == McpTask.Status.PENDING).count();
-        long running = tasks.values().stream().filter(t -> t.getStatus() == McpTask.Status.RUNNING).count();
-        long completed = tasks.values().stream().filter(t -> t.getStatus() == McpTask.Status.COMPLETED).count();
-        long failed = tasks.values().stream().filter(t -> t.getStatus() == McpTask.Status.FAILED).count();
-        long cancelled = tasks.values().stream().filter(t -> t.getStatus() == McpTask.Status.CANCELLED).count();
-        long timedOut = tasks.values().stream().filter(t -> t.getStatus() == McpTask.Status.TIMED_OUT).count();
+        long pending = tasks
+            .values()
+            .stream()
+            .filter(t -> t.getStatus() == McpTask.Status.PENDING)
+            .count();
+        long running = tasks
+            .values()
+            .stream()
+            .filter(t -> t.getStatus() == McpTask.Status.RUNNING)
+            .count();
+        long completed = tasks
+            .values()
+            .stream()
+            .filter(t -> t.getStatus() == McpTask.Status.COMPLETED)
+            .count();
+        long failed = tasks
+            .values()
+            .stream()
+            .filter(t -> t.getStatus() == McpTask.Status.FAILED)
+            .count();
+        long cancelled = tasks
+            .values()
+            .stream()
+            .filter(t -> t.getStatus() == McpTask.Status.CANCELLED)
+            .count();
+        long timedOut = tasks
+            .values()
+            .stream()
+            .filter(t -> t.getStatus() == McpTask.Status.TIMED_OUT)
+            .count();
 
         sb.append("Total: ").append(tasks.size()).append("\n");
         sb.append("  Pending: ").append(pending).append("\n");
@@ -444,20 +542,31 @@ public class McpTaskManager {
         sb.append("  Failed: ").append(failed).append("\n");
         sb.append("  Cancelled: ").append(cancelled).append("\n");
         sb.append("  TimedOut: ").append(timedOut).append("\n");
-        sb.append("Worker pool: ").append(executor.getActiveCount()).append("/")
-          .append(executor.getCorePoolSize()).append(" active\n\n");
+        sb.append("Worker pool: ")
+            .append(executor.getActiveCount())
+            .append("/")
+            .append(executor.getCorePoolSize())
+            .append(" active\n\n");
 
         if (!tasks.isEmpty()) {
             sb.append("Tasks:\n");
-            tasks.values().stream()
+            tasks
+                .values()
+                .stream()
                 .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt())) // Most recent first
                 .limit(20) // Limit to 20 most recent
                 .forEach(task -> {
-                    sb.append("  - ").append(task.getTaskId().substring(0, 8)).append("...")
-                      .append(" | ").append(task.getToolName())
-                      .append(" | ").append(task.getStatus())
-                      .append(" | ").append(task.getProgressPercent()).append("%")
-                      .append("\n");
+                    sb.append("  - ")
+                        .append(task.getTaskId().substring(0, 8))
+                        .append("...")
+                        .append(" | ")
+                        .append(task.getToolName())
+                        .append(" | ")
+                        .append(task.getStatus())
+                        .append(" | ")
+                        .append(task.getProgressPercent())
+                        .append("%")
+                        .append("\n");
                 });
         }
 
@@ -476,19 +585,23 @@ public class McpTaskManager {
         // Time-based: anything terminal and older than retention. TIMED_OUT tasks have no
         // completedAt (the worker may still be running), so fall back to when the timeout
         // itself elapsed as the reference point.
-        List<String> toRemove = tasks.entrySet().stream()
+        List<String> toRemove = tasks
+            .entrySet()
+            .stream()
             .filter(e -> e.getValue().isTerminal())
-            .filter(e -> effectiveTerminalAt(e.getValue()) != null && effectiveTerminalAt(e.getValue()).isBefore(cutoff))
+            .filter(
+                e -> effectiveTerminalAt(e.getValue()) != null && effectiveTerminalAt(e.getValue()).isBefore(cutoff)
+            )
             .map(Map.Entry::getKey)
             .collect(Collectors.toList());
 
         // Size-based: if still over the cap after time eviction, drop oldest terminal tasks
-        long remainingTerminal = tasks.values().stream()
-            .filter(McpTask::isTerminal)
-            .count() - toRemove.size();
+        long remainingTerminal = tasks.values().stream().filter(McpTask::isTerminal).count() - toRemove.size();
         if (remainingTerminal > MAX_TERMINAL_TASKS) {
             long excess = remainingTerminal - MAX_TERMINAL_TASKS;
-            tasks.entrySet().stream()
+            tasks
+                .entrySet()
+                .stream()
                 .filter(e -> e.getValue().isTerminal())
                 .filter(e -> !toRemove.contains(e.getKey()))
                 .filter(e -> effectiveTerminalAt(e.getValue()) != null)

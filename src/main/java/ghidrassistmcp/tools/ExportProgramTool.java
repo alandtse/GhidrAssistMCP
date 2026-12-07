@@ -3,11 +3,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-
 import ghidra.app.util.exporter.BinaryExporter;
 import ghidra.app.util.exporter.Exporter;
 import ghidra.app.util.exporter.ExporterException;
@@ -16,6 +11,10 @@ import ghidra.program.model.listing.Program;
 import ghidra.util.task.TaskMonitor;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Exports the active program to a host file.
@@ -29,9 +28,11 @@ public class ExportProgramTool implements McpTool {
 
     @Override
     public String getDescription() {
-        return "Export the program to disk. Supports format 'binary' (raw bytes) or 'original_file'. " +
-               "Use after patching bytes to write a modified binary. " +
-               "SECURITY: This tool writes to the host filesystem and is disabled by default.";
+        return (
+            "Export the program to disk. Supports format 'binary' (raw bytes) or 'original_file'. " +
+            "Use after patching bytes to write a modified binary. " +
+            "SECURITY: This tool writes to the host filesystem and is disabled by default."
+        );
     }
 
     @Override
@@ -51,20 +52,21 @@ public class ExportProgramTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "output_path", Map.of(
-                    "type", "string",
-                    "description", "Absolute output path on the host filesystem"),
-                "format", Map.of(
-                    "type", "string",
-                    "description", "Export format",
-                    "enum", List.of("binary", "original_file")),
-                "overwrite", Map.of(
-                    "type", "boolean",
-                    "description", "Overwrite existing file. Default: false")
+                "output_path",
+                Map.of("type", "string", "description", "Absolute output path on the host filesystem"),
+                "format",
+                Map.of("type", "string", "description", "Export format", "enum", List.of("binary", "original_file")),
+                "overwrite",
+                Map.of("type", "boolean", "description", "Overwrite existing file. Default: false")
             ),
-            List.of("output_path"), null, null, null);
+            List.of("output_path"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -114,19 +116,26 @@ public class ExportProgramTool implements McpTool {
                 return textResult("Export failed (exporter returned false). Check Ghidra logs for details.");
             }
 
-            return textResult("Export successful\n" +
-                "Program: " + currentProgram.getName() + "\n" +
-                "Format: " + format + "\n" +
-                "Output: " + outputFile.getAbsolutePath() + "\n" +
-                "Bytes written: " + outputFile.length());
+            return textResult(
+                "Export successful\n" +
+                    "Program: " +
+                    currentProgram.getName() +
+                    "\n" +
+                    "Format: " +
+                    format +
+                    "\n" +
+                    "Output: " +
+                    outputFile.getAbsolutePath() +
+                    "\n" +
+                    "Bytes written: " +
+                    outputFile.length()
+            );
         } catch (ExporterException | IOException e) {
             return textResult("Export failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
     private static McpSchema.CallToolResult textResult(String message) {
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(message)
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(message).build();
     }
 }

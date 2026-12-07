@@ -4,9 +4,6 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.CodeUnit;
 import ghidra.program.model.listing.CodeUnitIterator;
@@ -15,6 +12,8 @@ import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Consolidated MCP tool for comment operations.
@@ -44,33 +43,50 @@ public class CommentsTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.ofEntries(
-                Map.entry("action", Map.of(
-                    "type", "string",
-                    "description", "Comment operation to perform",
-                    "enum", List.of("get", "set", "list", "remove")
-                )),
-                Map.entry("address", Map.of(
-                    "type", "string",
-                    "description", "Address for get/set/remove operations"
-                )),
-                Map.entry("function_name", Map.of(
-                    "type", "string",
-                    "description", "Function name for get (function comment) or list (all comments in function)"
-                )),
-                Map.entry("comment", Map.of(
-                    "type", "string",
-                    "description", "Comment text (required for set)"
-                )),
-                Map.entry("comment_type", Map.of(
-                    "type", "string",
-                    "description", "Comment type: eol, pre, post, plate, repeatable (default: eol)",
-                    "enum", List.of("eol", "pre", "post", "plate", "repeatable"),
-                    "default", "eol"
-                ))
+                Map.entry(
+                    "action",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Comment operation to perform",
+                        "enum",
+                        List.of("get", "set", "list", "remove")
+                    )
+                ),
+                Map.entry("address", Map.of("type", "string", "description", "Address for get/set/remove operations")),
+                Map.entry(
+                    "function_name",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Function name for get (function comment) or list (all comments in function)"
+                    )
+                ),
+                Map.entry("comment", Map.of("type", "string", "description", "Comment text (required for set)")),
+                Map.entry(
+                    "comment_type",
+                    Map.of(
+                        "type",
+                        "string",
+                        "description",
+                        "Comment type: eol, pre, post, plate, repeatable (default: eol)",
+                        "enum",
+                        List.of("eol", "pre", "post", "plate", "repeatable"),
+                        "default",
+                        "eol"
+                    )
+                )
             ),
-            List.of("action"), null, null, null);
+            List.of("action"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -211,7 +227,9 @@ public class CommentsTool implements McpTool {
                 codeUnit.setComment(commentType, comment);
                 program.endTransaction(txId, true);
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Set " + getCommentTypeName(commentType) + " comment at " + addressStr + ": \"" + comment + "\"")
+                    .addTextContent(
+                        "Set " + getCommentTypeName(commentType) + " comment at " + addressStr + ": \"" + comment + "\""
+                    )
                     .build();
             } catch (Exception e) {
                 program.endTransaction(txId, false);
@@ -257,10 +275,22 @@ public class CommentsTool implements McpTool {
         int count = 0;
         while (codeUnits.hasNext()) {
             CodeUnit cu = codeUnits.next();
-            for (CommentType ct : new CommentType[]{CommentType.EOL, CommentType.PRE, CommentType.POST, CommentType.PLATE, CommentType.REPEATABLE}) {
+            for (CommentType ct : new CommentType[] {
+                CommentType.EOL,
+                CommentType.PRE,
+                CommentType.POST,
+                CommentType.PLATE,
+                CommentType.REPEATABLE,
+            }) {
                 String c = cu.getComment(ct);
                 if (c != null && !c.isEmpty()) {
-                    result.append(cu.getAddress()).append(" [").append(getCommentTypeName(ct)).append("]: ").append(c).append("\n");
+                    result
+                        .append(cu.getAddress())
+                        .append(" [")
+                        .append(getCommentTypeName(ct))
+                        .append("]: ")
+                        .append(c)
+                        .append("\n");
                     count++;
                 }
             }
@@ -272,9 +302,7 @@ public class CommentsTool implements McpTool {
             result.append("\nTotal: ").append(count).append(" address comments");
         }
 
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(result.toString())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(result.toString()).build();
     }
 
     private McpSchema.CallToolResult executeRemove(Map<String, Object> arguments, Program program) {
@@ -331,21 +359,35 @@ public class CommentsTool implements McpTool {
     private CommentType parseCommentType(String commentTypeStr) {
         if (commentTypeStr == null) return CommentType.EOL;
         switch (commentTypeStr.toLowerCase()) {
-            case "pre": case "pre_comment": return CommentType.PRE;
-            case "post": case "post_comment": return CommentType.POST;
-            case "plate": case "plate_comment": return CommentType.PLATE;
-            case "repeatable": case "repeatable_comment": return CommentType.REPEATABLE;
-            default: return CommentType.EOL;
+            case "pre":
+            case "pre_comment":
+                return CommentType.PRE;
+            case "post":
+            case "post_comment":
+                return CommentType.POST;
+            case "plate":
+            case "plate_comment":
+                return CommentType.PLATE;
+            case "repeatable":
+            case "repeatable_comment":
+                return CommentType.REPEATABLE;
+            default:
+                return CommentType.EOL;
         }
     }
 
     private String getCommentTypeName(CommentType ct) {
         switch (ct) {
-            case PRE: return "pre";
-            case POST: return "post";
-            case PLATE: return "plate";
-            case REPEATABLE: return "repeatable";
-            default: return "EOL";
+            case PRE:
+                return "pre";
+            case POST:
+                return "post";
+            case PLATE:
+                return "plate";
+            case REPEATABLE:
+                return "repeatable";
+            default:
+                return "EOL";
         }
     }
 

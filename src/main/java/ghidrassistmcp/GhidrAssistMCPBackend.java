@@ -3,17 +3,7 @@
  */
 package ghidrassistmcp;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.LinkedHashMap;
-import java.util.Collections;
-import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Function;
-
+import com.fasterxml.jackson.databind.ObjectMapper;
 import ghidra.framework.model.DomainFile;
 import ghidra.program.model.listing.Program;
 import ghidra.util.Msg;
@@ -38,7 +28,6 @@ import ghidrassistmcp.tasks.McpProgramContext;
 import ghidrassistmcp.tasks.McpTask;
 import ghidrassistmcp.tasks.McpTaskManager;
 import ghidrassistmcp.tools.AnalysisControlTool;
-import ghidrassistmcp.tools.RationalizedToolCatalog;
 import ghidrassistmcp.tools.AnalysisOptionsTool;
 import ghidrassistmcp.tools.AnalyzeProgramTool;
 import ghidrassistmcp.tools.AssembleCodeTool;
@@ -53,13 +42,9 @@ import ghidrassistmcp.tools.DisassembleAtTool;
 import ghidrassistmcp.tools.EnumTool;
 import ghidrassistmcp.tools.EquateTool;
 import ghidrassistmcp.tools.EvalPythonTool;
-import ghidrassistmcp.tools.GetBasicBlocksTool;
-import ghidrassistmcp.tools.ImportFileTool;
-import ghidrassistmcp.tools.OpenProgramTool;
-import ghidrassistmcp.tools.ProjectFilesTool;
 import ghidrassistmcp.tools.ExportProgramTool;
+import ghidrassistmcp.tools.GetBasicBlocksTool;
 import ghidrassistmcp.tools.GetCodeTool;
-import ghidrassistmcp.tools.GetPseudocodeBatchTool;
 import ghidrassistmcp.tools.GetCurrentAddressTool;
 import ghidrassistmcp.tools.GetCurrentFunctionTool;
 import ghidrassistmcp.tools.GetEntryPointsTool;
@@ -68,23 +53,28 @@ import ghidrassistmcp.tools.GetFunctionSignatureTool;
 import ghidrassistmcp.tools.GetFunctionStackLayoutTool;
 import ghidrassistmcp.tools.GetFunctionStatisticsTool;
 import ghidrassistmcp.tools.GetHexdumpTool;
+import ghidrassistmcp.tools.GetPseudocodeBatchTool;
 import ghidrassistmcp.tools.GetTaskStatusTool;
+import ghidrassistmcp.tools.GhidraScriptsTool;
+import ghidrassistmcp.tools.ImportFileTool;
 import ghidrassistmcp.tools.ListDataTool;
 import ghidrassistmcp.tools.ListExportsTool;
-import ghidrassistmcp.tools.ListProgramsTool;
 import ghidrassistmcp.tools.ListFunctionsTool;
 import ghidrassistmcp.tools.ListImportsTool;
 import ghidrassistmcp.tools.ListNamespacesTool;
+import ghidrassistmcp.tools.ListProgramsTool;
 import ghidrassistmcp.tools.ListRelocationsTool;
 import ghidrassistmcp.tools.ListSegmentsTool;
 import ghidrassistmcp.tools.ListStringsTool;
 import ghidrassistmcp.tools.ListTasksTool;
+import ghidrassistmcp.tools.OpenProgramTool;
+import ghidrassistmcp.tools.PatchBytesTool;
 import ghidrassistmcp.tools.ProgramInfoTool;
+import ghidrassistmcp.tools.ProjectFilesTool;
+import ghidrassistmcp.tools.RationalizedToolCatalog;
 import ghidrassistmcp.tools.RenameSymbolBatchTool;
 import ghidrassistmcp.tools.RenameSymbolTool;
-import ghidrassistmcp.tools.PatchBytesTool;
 import ghidrassistmcp.tools.SaveProgramTool;
-import ghidrassistmcp.tools.GhidraScriptsTool;
 import ghidrassistmcp.tools.SearchBytesTool;
 import ghidrassistmcp.tools.SearchFunctionsByNameTool;
 import ghidrassistmcp.tools.SearchStringsTool;
@@ -92,9 +82,18 @@ import ghidrassistmcp.tools.StructTool;
 import ghidrassistmcp.tools.TypesTool;
 import ghidrassistmcp.tools.VariablesTool;
 import ghidrassistmcp.tools.XrefsTool;
-import io.modelcontextprotocol.spec.McpSchema;
 import io.modelcontextprotocol.json.schema.JsonSchemaValidator;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 
 /**
  * Implementation of the MCP backend that manages tools and program state.
@@ -108,18 +107,30 @@ public class GhidrAssistMCPBackend implements McpBackend {
     // Lists only CORE_TOOLS when on; the GUI turns it on by default (see GhidrAssistMCPManager).
     private volatile boolean agenticMode = false;
     private static final java.util.Set<String> CORE_TOOLS = java.util.Set.of(
-        "list_open_programs", "eval_python", "get_task_status", "list_tasks", "cancel_task",
+        "list_open_programs",
+        "eval_python",
+        "get_task_status",
+        "list_tasks",
+        "cancel_task",
         // saving inside eval_python fails on its outer transaction, so saves need their own call
         "save_program",
         // script manager — list/read/write/run Ghidra scripts from MCP
-        "list_scripts", "get_script_source", "create_script", "delete_script", "run_script",
+        "list_scripts",
+        "get_script_source",
+        "create_script",
+        "delete_script",
+        "run_script",
         // list/open project programs and VT sessions — bootstrap a session without the GUI
-        "list_project_files", "open_program", "open_vt_session", "close_vt_session"
+        "list_project_files",
+        "open_program",
+        "open_vt_session",
+        "close_vt_session"
     );
     private final List<McpEventListener> eventListeners = new CopyOnWriteArrayList<>();
     private final List<Runnable> toolCatalogListeners = new CopyOnWriteArrayList<>();
     private final ObjectMapper schemaMapper = new ObjectMapper();
-    private final JsonSchemaValidator schemaValidator = io.modelcontextprotocol.json.McpJsonDefaults.getSchemaValidator();
+    private final JsonSchemaValidator schemaValidator =
+        io.modelcontextprotocol.json.McpJsonDefaults.getSchemaValidator();
     private volatile GhidrAssistMCPManager manager;
     private volatile boolean asyncExecutionEnabled = true;
     private final McpTaskManager taskManager;
@@ -152,27 +163,27 @@ public class GhidrAssistMCPBackend implements McpBackend {
         this.cache = new McpCache();
 
         // Register built-in tools (renamed: list_* â†’ get_*, etc.)
-        registerTool(new ProgramInfoTool());         // get_binary_info
-        registerTool(new ListProgramsTool());        // list_binaries
-        registerTool(new ListFunctionsTool());       // get_functions
-        registerTool(new GetFunctionInfoTool());     // analyze_function
+        registerTool(new ProgramInfoTool()); // get_binary_info
+        registerTool(new ListProgramsTool()); // list_binaries
+        registerTool(new ListFunctionsTool()); // get_functions
+        registerTool(new GetFunctionInfoTool()); // analyze_function
         registerTool(new GetFunctionSignatureTool());
-        registerTool(new ListSegmentsTool());        // get_segments
-        registerTool(new ListImportsTool());         // get_imports
-        registerTool(new ListExportsTool());         // get_exports
-        registerTool(new ListStringsTool());         // get_strings
-        registerTool(new ListDataTool());            // get_data_vars
-        registerTool(new ListNamespacesTool());       // get_namespaces
-        registerTool(new ListRelocationsTool());     // get_relocations
+        registerTool(new ListSegmentsTool()); // get_segments
+        registerTool(new ListImportsTool()); // get_imports
+        registerTool(new ListExportsTool()); // get_exports
+        registerTool(new ListStringsTool()); // get_strings
+        registerTool(new ListDataTool()); // get_data_vars
+        registerTool(new ListNamespacesTool()); // get_namespaces
+        registerTool(new ListRelocationsTool()); // get_relocations
         registerTool(new GetCurrentAddressTool());
         registerTool(new GetCurrentFunctionTool());
-        registerTool(new GetHexdumpTool());          // get_data_at
+        registerTool(new GetHexdumpTool()); // get_data_at
 
         // Register consolidated tools (replace individual tools)
-        registerTool(new CommentsTool());            // comments (replaces set_comment)
+        registerTool(new CommentsTool()); // comments (replaces set_comment)
         registerTool(new VariablesTool(decompilerService)); // variables (replaces set_local_variable_type + set_function_prototype)
-        registerTool(new TypesTool());               // types (replaces get/set/delete/list_data_type[s])
-        registerTool(new XrefsTool());               // xrefs (absorbs get_call_graph)
+        registerTool(new TypesTool()); // types (replaces get/set/delete/list_data_type[s])
+        registerTool(new XrefsTool()); // xrefs (absorbs get_call_graph)
         registerTool(new StructTool(decompilerService)); // struct (advanced struct operations)
 
         // Register standalone tools
@@ -182,8 +193,8 @@ public class GhidrAssistMCPBackend implements McpBackend {
         registerTool(new RenameSymbolTool(decompilerService));
         registerTool(new RenameSymbolBatchTool(decompilerService)); // batch_rename
         registerTool(new SearchBytesTool());
-        registerTool(new BookmarksTool());           // bookmarks (actions: list/set/remove)
-        registerTool(new ClassTool());               // classes
+        registerTool(new BookmarksTool()); // bookmarks (actions: list/set/remove)
+        registerTool(new ClassTool()); // classes
 
         // Register new tools (Phase 4 — feature parity)
         registerTool(new SearchFunctionsByNameTool());
@@ -191,22 +202,22 @@ public class GhidrAssistMCPBackend implements McpBackend {
         registerTool(new GetFunctionStackLayoutTool());
         registerTool(new SearchStringsTool());
         registerTool(new CreateDataVarTool());
-        registerTool(new CreateFunctionTool());       // create_function
-        registerTool(new DisassembleAtTool());         // disassemble_at
+        registerTool(new CreateFunctionTool()); // create_function
+        registerTool(new DisassembleAtTool()); // disassemble_at
         registerTool(new GetEntryPointsTool());
 
         // Register project-level tools
-        registerTool(new OpenProgramTool());          // open_program: open/list project files in CodeBrowser
-        registerTool(new CloseProgramTool());         // close_program: close open programs in CodeBrowser
-        registerTool(new SaveProgramTool());          // save_program: persist pending changes to the project
-        registerTool(new ProjectFilesTool());         // project_files: list/delete project files and folders
-        registerTool(new AssembleCodeTool());         // assemble_code: assemble instructions and optionally patch bytes
-        registerTool(new PatchBytesTool());           // patch_bytes: write patched bytes into program memory
+        registerTool(new OpenProgramTool()); // open_program: open/list project files in CodeBrowser
+        registerTool(new CloseProgramTool()); // close_program: close open programs in CodeBrowser
+        registerTool(new SaveProgramTool()); // save_program: persist pending changes to the project
+        registerTool(new ProjectFilesTool()); // project_files: list/delete project files and folders
+        registerTool(new AssembleCodeTool()); // assemble_code: assemble instructions and optionally patch bytes
+        registerTool(new PatchBytesTool()); // patch_bytes: write patched bytes into program memory
 
         // Register Auto Analysis tools
-        registerTool(new AnalysisOptionsTool());      // analysis_options: list/set/reset/save/apply presets
-        registerTool(new AnalyzeProgramTool());       // analyze_program: run Auto Analysis
-        registerTool(new AnalysisControlTool());      // analysis_control: status/cancel queued analysis
+        registerTool(new AnalysisOptionsTool()); // analysis_options: list/set/reset/save/apply presets
+        registerTool(new AnalyzeProgramTool()); // analyze_program: run Auto Analysis
+        registerTool(new AnalysisControlTool()); // analysis_control: status/cancel queued analysis
 
         // Register tools that are disabled by default (security-sensitive)
         registerTool(new ImportFileTool());
@@ -233,8 +244,7 @@ public class GhidrAssistMCPBackend implements McpBackend {
         toolEnabledStates.clear();
         for (McpTool canonical : RationalizedToolCatalog.rationalize(originalTools)) {
             registerTool(canonical);
-            toolEnabledStates.put(canonical.getName(),
-                originalDefaults.getOrDefault(canonical.getLegacyName(), true));
+            toolEnabledStates.put(canonical.getName(), originalDefaults.getOrDefault(canonical.getLegacyName(), true));
         }
         legacyAliases.keySet().removeAll(tools.keySet());
         Msg.info(this, "GhidrAssistMCP Backend initialized with " + tools.size() + " tools");
@@ -270,22 +280,24 @@ public class GhidrAssistMCPBackend implements McpBackend {
 
                 // Build tool annotations based on McpTool interface methods
                 McpSchema.ToolAnnotations annotations = new McpSchema.ToolAnnotations(
-                    null,  // title - will use tool name
+                    null, // title - will use tool name
                     tool.isReadOnly(),
                     tool.isDestructive(),
                     tool.isIdempotent(),
                     tool.isOpenWorld(),
-                    null   // returnDirect
+                    null // returnDirect
                 );
 
-                toolList.add(McpSchema.Tool.builder()
-                    .name(tool.getName())
-                    .title(tool.getName())
-                    .description(tool.getDescription())
-                    .inputSchema(augmentedSchema)
-                    .outputSchema(getToolOutputSchema(tool))
-                    .annotations(annotations)
-                    .build());
+                toolList.add(
+                    McpSchema.Tool.builder()
+                        .name(tool.getName())
+                        .title(tool.getName())
+                        .description(tool.getDescription())
+                        .inputSchema(augmentedSchema)
+                        .outputSchema(getToolOutputSchema(tool))
+                        .annotations(annotations)
+                        .build()
+                );
             }
         }
         // Sort tools alphabetically by name for consistent ordering
@@ -302,22 +314,48 @@ public class GhidrAssistMCPBackend implements McpBackend {
     }
 
     /** Arguments every long-running tool accepts: the watchdog override and the sync escape hatch. */
-    private static McpSchema.JsonSchema augmentSchemaWithTaskControls(McpSchema.JsonSchema schema,
-            int defaultTimeoutSeconds) {
-        Map<String, Object> props = schema.properties() == null
-            ? new HashMap<>() : new HashMap<>(schema.properties());
-        props.putIfAbsent("timeout_seconds", Map.of(
-            "type", "integer",
-            "description", "Watchdog timeout for the async task, " + McpTaskManager.MIN_TASK_TIMEOUT_SECONDS +
-                "-" + McpTaskManager.MAX_TASK_TIMEOUT_SECONDS + " seconds. Default: " + defaultTimeoutSeconds,
-            "minimum", McpTaskManager.MIN_TASK_TIMEOUT_SECONDS,
-            "maximum", McpTaskManager.MAX_TASK_TIMEOUT_SECONDS));
-        props.putIfAbsent("sync", Map.of(
-            "type", "boolean",
-            "description", "Run synchronously and return the result directly instead of a task handle.",
-            "default", false));
-        return new McpSchema.JsonSchema(schema.type(), props, schema.required(),
-            schema.additionalProperties(), schema.defs(), schema.definitions());
+    private static McpSchema.JsonSchema augmentSchemaWithTaskControls(
+        McpSchema.JsonSchema schema,
+        int defaultTimeoutSeconds
+    ) {
+        Map<String, Object> props = schema.properties() == null ? new HashMap<>() : new HashMap<>(schema.properties());
+        props.putIfAbsent(
+            "timeout_seconds",
+            Map.of(
+                "type",
+                "integer",
+                "description",
+                "Watchdog timeout for the async task, " +
+                    McpTaskManager.MIN_TASK_TIMEOUT_SECONDS +
+                    "-" +
+                    McpTaskManager.MAX_TASK_TIMEOUT_SECONDS +
+                    " seconds. Default: " +
+                    defaultTimeoutSeconds,
+                "minimum",
+                McpTaskManager.MIN_TASK_TIMEOUT_SECONDS,
+                "maximum",
+                McpTaskManager.MAX_TASK_TIMEOUT_SECONDS
+            )
+        );
+        props.putIfAbsent(
+            "sync",
+            Map.of(
+                "type",
+                "boolean",
+                "description",
+                "Run synchronously and return the result directly instead of a task handle.",
+                "default",
+                false
+            )
+        );
+        return new McpSchema.JsonSchema(
+            schema.type(),
+            props,
+            schema.required(),
+            schema.additionalProperties(),
+            schema.defs(),
+            schema.definitions()
+        );
     }
 
     /** Long operations may return either their final result or a custom task handle. */
@@ -327,15 +365,24 @@ public class GhidrAssistMCPBackend implements McpBackend {
             return declared;
         }
         Map<String, Object> taskHandle = Map.of(
-            "type", "object",
-            "properties", Map.of(
-                "task_id", Map.of("type", "string"),
-                "tool", Map.of("type", "string"),
-                "status", Map.of("type", "string", "enum",
-                    List.of("pending", "running", "completed", "failed", "cancelled")),
-                "poll_interval_ms", Map.of("type", "integer", "minimum", 1)),
-            "required", List.of("task_id", "tool", "status", "poll_interval_ms"),
-            "additionalProperties", false);
+            "type",
+            "object",
+            "properties",
+            Map.of(
+                "task_id",
+                Map.of("type", "string"),
+                "tool",
+                Map.of("type", "string"),
+                "status",
+                Map.of("type", "string", "enum", List.of("pending", "running", "completed", "failed", "cancelled")),
+                "poll_interval_ms",
+                Map.of("type", "integer", "minimum", 1)
+            ),
+            "required",
+            List.of("task_id", "tool", "status", "poll_interval_ms"),
+            "additionalProperties",
+            false
+        );
         // Keep one stable catalog contract when async execution is toggled in Settings.
         return Map.of("type", "object", "oneOf", List.of(declared, taskHandle));
     }
@@ -348,9 +395,12 @@ public class GhidrAssistMCPBackend implements McpBackend {
         // Create the program_name property schema
         Map<String, Object> programNameSchema = new HashMap<>();
         programNameSchema.put("type", "string");
-        programNameSchema.put("description", "Optional: Name or Ghidra project path of the program/binary to operate on. " +
-            "Use list_open_programs and prefer the listed Project Path when multiple programs share a name. " +
-            "If not specified, uses the currently active program.");
+        programNameSchema.put(
+            "description",
+            "Optional: Name or Ghidra project path of the program/binary to operate on. " +
+                "Use list_open_programs and prefer the listed Project Path when multiple programs share a name. " +
+                "If not specified, uses the currently active program."
+        );
 
         if (originalSchema == null) {
             // Create a schema with just program_name
@@ -396,15 +446,20 @@ public class GhidrAssistMCPBackend implements McpBackend {
     }
 
     @Override
-    public McpSchema.CallToolResult callToolMonitored(String toolName,
-            Map<String, Object> arguments, TaskMonitor monitor) {
+    public McpSchema.CallToolResult callToolMonitored(
+        String toolName,
+        Map<String, Object> arguments,
+        TaskMonitor monitor
+    ) {
         return callToolInternal(toolName, arguments, Objects.requireNonNull(monitor));
     }
 
-    private McpSchema.CallToolResult callToolInternal(String toolName,
-            Map<String, Object> arguments, TaskMonitor requestMonitor) {
-        arguments = arguments == null ? Map.of() :
-            Collections.unmodifiableMap(new LinkedHashMap<>(arguments));
+    private McpSchema.CallToolResult callToolInternal(
+        String toolName,
+        Map<String, Object> arguments,
+        TaskMonitor requestMonitor
+    ) {
+        arguments = arguments == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(arguments));
         McpTool tool = tools.get(toolName);
         if (tool == null) {
             tool = legacyAliases.get(toolName);
@@ -430,19 +485,19 @@ public class GhidrAssistMCPBackend implements McpBackend {
                 .build();
         }
 
-        Runnable releaseLease = () -> { };
-        Runnable releaseOperation = () -> { };
+        Runnable releaseLease = () -> {};
+        Runnable releaseOperation = () -> {};
         try {
             releaseOperation = tool.isProjectLifecycleOperation()
-                ? projectOperationGate.acquireTransition() : projectOperationGate.acquireOperation(toolName);
+                ? projectOperationGate.acquireTransition()
+                : projectOperationGate.acquireOperation(toolName);
             // Notify listeners of the request
             notifyToolRequest(toolName, arguments);
 
             Msg.info(this, "Executing tool: " + toolName);
 
             @SuppressWarnings("unchecked")
-            Map<String, Object> inputSchema = schemaMapper.convertValue(
-                getToolInputSchema(tool), Map.class);
+            Map<String, Object> inputSchema = schemaMapper.convertValue(getToolInputSchema(tool), Map.class);
             var validation = schemaValidator.validate(inputSchema, arguments);
             if (!validation.valid()) {
                 return errorResult("Invalid arguments for " + toolName + ": " + validation.errorMessage());
@@ -450,28 +505,39 @@ public class GhidrAssistMCPBackend implements McpBackend {
 
             // Resolve the target program - check if program_name is specified
             Program targetProgram = tool.supportsProgramSelection()
-                    ? resolveTargetProgram(arguments) : getCurrentProgram();
+                ? resolveTargetProgram(arguments)
+                : getCurrentProgram();
             if (tool.requiresProgramContext(arguments) && targetProgram == null) {
                 return errorResult("No program is open. Use list_project_files and open_program first.");
             }
 
-            if (targetProgram != null && tool.requiresProgramContext(arguments)
-                    && !"close_program".equals(tool.getLegacyName())) {
+            if (
+                targetProgram != null &&
+                tool.requiresProgramContext(arguments) &&
+                !"close_program".equals(tool.getLegacyName())
+            ) {
                 releaseLease = retainProgram(targetProgram);
             }
 
             // Check cache for cacheable tools
-            String cacheDiscriminator = tool.isCacheable() && targetProgram != null
+            String cacheDiscriminator =
+                tool.isCacheable() && targetProgram != null
                     ? tool.getCacheDiscriminator(arguments, targetProgram, this)
                     : "";
             if (tool.isCacheable() && targetProgram != null) {
-                String cacheKey = cache.generateKey(toolName, arguments, McpCache.programIdentity(targetProgram),
-                    cacheDiscriminator);
+                String cacheKey = cache.generateKey(
+                    toolName,
+                    arguments,
+                    McpCache.programIdentity(targetProgram),
+                    cacheDiscriminator
+                );
                 McpSchema.CallToolResult cachedResult = cache.get(cacheKey, targetProgram);
                 if (cachedResult != null) {
                     Msg.info(this, "Cache hit for tool: " + toolName);
-                    McpSchema.CallToolResult decorated = addActiveContextToResult(cachedResult,
-                        captureProgramContext(targetProgram));
+                    McpSchema.CallToolResult decorated = addActiveContextToResult(
+                        cachedResult,
+                        captureProgramContext(targetProgram)
+                    );
                     notifyToolResponse(toolName, decorated);
                     return decorated;
                 }
@@ -482,32 +548,48 @@ public class GhidrAssistMCPBackend implements McpBackend {
             // synchronous path even for long-running tools (saves a get_task_status round-trip
             // for scripts the caller knows will complete quickly).
             boolean syncOverride = Boolean.TRUE.equals(arguments.get("sync"));
-            if (tool.isLongRunning() && asyncExecutionEnabled && !syncOverride &&
-                    (requestMonitor == null || Boolean.TRUE.equals(arguments.get("background")))) {
-                return executeToolAsync(tool, toolName, arguments,
-                    tool.requiresProgramContext(arguments) ? targetProgram : null);
+            if (
+                tool.isLongRunning() &&
+                asyncExecutionEnabled &&
+                !syncOverride &&
+                (requestMonitor == null || Boolean.TRUE.equals(arguments.get("background")))
+            ) {
+                return executeToolAsync(
+                    tool,
+                    toolName,
+                    arguments,
+                    tool.requiresProgramContext(arguments) ? targetProgram : null
+                );
             }
 
             // Execute synchronously for normal tools
-            long modificationNumber = tool.isCacheable() && targetProgram != null
-                    ? targetProgram.getModificationNumber() : 0;
-            McpSchema.CallToolResult rawResult = requestMonitor == null
-                ? tool.execute(arguments, targetProgram, this)
-                : tool.executeMonitored(arguments, targetProgram, this, requestMonitor);
+            long modificationNumber =
+                tool.isCacheable() && targetProgram != null ? targetProgram.getModificationNumber() : 0;
+            McpSchema.CallToolResult rawResult =
+                requestMonitor == null
+                    ? tool.execute(arguments, targetProgram, this)
+                    : tool.executeMonitored(arguments, targetProgram, this, requestMonitor);
             McpSchema.CallToolResult result = normalizeLegacyResult(tool, rawResult, arguments);
 
             // Cache raw successful results only while the program revision remains stable.
-            if (tool.isCacheable() && targetProgram != null && result != null
-                    && !Boolean.TRUE.equals(result.isError())
-                    && modificationNumber == targetProgram.getModificationNumber()) {
-                String cacheKey = cache.generateKey(toolName, arguments, McpCache.programIdentity(targetProgram),
-                    cacheDiscriminator);
+            if (
+                tool.isCacheable() &&
+                targetProgram != null &&
+                result != null &&
+                !Boolean.TRUE.equals(result.isError()) &&
+                modificationNumber == targetProgram.getModificationNumber()
+            ) {
+                String cacheKey = cache.generateKey(
+                    toolName,
+                    arguments,
+                    McpCache.programIdentity(targetProgram),
+                    cacheDiscriminator
+                );
                 cache.put(cacheKey, result, targetProgram);
                 Msg.debug(this, "Cached result for tool: " + toolName);
             }
 
-            result = addActiveContextToResult(result,
-                resolveResultProgramContext(tool, arguments, targetProgram));
+            result = addActiveContextToResult(result, resolveResultProgramContext(tool, arguments, targetProgram));
 
             // Notify listeners of the response
             notifyToolResponse(toolName, result);
@@ -534,34 +616,42 @@ public class GhidrAssistMCPBackend implements McpBackend {
     }
 
     /** Bridge established legacy failure messages until implementations return typed errors. */
-    private McpSchema.CallToolResult normalizeLegacyResult(McpTool tool,
-            McpSchema.CallToolResult result, Map<String, Object> arguments) {
+    private McpSchema.CallToolResult normalizeLegacyResult(
+        McpTool tool,
+        McpSchema.CallToolResult result,
+        Map<String, Object> arguments
+    ) {
         if (result == null) {
             return errorResult("Tool returned no result: " + tool.getName());
         }
         if ("get_task_status".equals(tool.getLegacyName())) {
             McpTask task = taskManager.getTask((String) arguments.get("task_id"));
             if (task != null && task.getStatus() == McpTask.Status.FAILED) {
-                return task.getResult() != null ? task.getResult()
-                    : new McpSchema.CallToolResult(result.content(), true,
-                        result.structuredContent(), result.meta());
+                return task.getResult() != null
+                    ? task.getResult()
+                    : new McpSchema.CallToolResult(result.content(), true, result.structuredContent(), result.meta());
             }
         }
         // Retrieved comments and script source can legitimately begin with error-like text.
-        if (java.util.Set.of("get_comment", "get_function_comment", "get_script_source")
-                .contains(tool.getName()) || Boolean.TRUE.equals(result.isError())
-                || result.content().isEmpty()
-                || !(result.content().get(0) instanceof McpSchema.TextContent text)) {
+        if (
+            java.util.Set.of("get_comment", "get_function_comment", "get_script_source").contains(tool.getName()) ||
+            Boolean.TRUE.equals(result.isError()) ||
+            result.content().isEmpty() ||
+            !(result.content().get(0) instanceof McpSchema.TextContent text)
+        ) {
             return result;
         }
         String firstLine = text.text().stripLeading().split("\\R", 2)[0];
-        boolean failure = firstLine.matches("(?i)^(Error(?:\\b|:)|Failed\\b|Cannot\\b|"
-            + "Unable to\\b|Could not\\b|Invalid\\b|Unknown (?:action|format)\\b|"
-            + "Missing required\\b|No program (?:currently )?(?:loaded|open)|"
-            + "Decompilation failed\\b|(?:Function|Variable|Structure|Data type|Task|Program|"
-            + "Bookmark|Class|Script).*not found\\b|.*(?:is|are) required\\b).*");
-        return failure ? new McpSchema.CallToolResult(result.content(), true,
-            result.structuredContent(), result.meta()) : result;
+        boolean failure = firstLine.matches(
+            "(?i)^(Error(?:\\b|:)|Failed\\b|Cannot\\b|" +
+                "Unable to\\b|Could not\\b|Invalid\\b|Unknown (?:action|format)\\b|" +
+                "Missing required\\b|No program (?:currently )?(?:loaded|open)|" +
+                "Decompilation failed\\b|(?:Function|Variable|Structure|Data type|Task|Program|" +
+                "Bookmark|Class|Script).*not found\\b|.*(?:is|are) required\\b).*"
+        );
+        return failure
+            ? new McpSchema.CallToolResult(result.content(), true, result.structuredContent(), result.meta())
+            : result;
     }
 
     private static McpSchema.CallToolResult errorResult(String message) {
@@ -571,17 +661,28 @@ public class GhidrAssistMCPBackend implements McpBackend {
     /**
      * Execute a long-running tool asynchronously and return a task ID.
      */
-    private McpSchema.CallToolResult executeToolAsync(McpTool tool, String toolName,
-                                                       Map<String, Object> arguments, Program targetProgram) {
+    private McpSchema.CallToolResult executeToolAsync(
+        McpTool tool,
+        String toolName,
+        Map<String, Object> arguments,
+        Program targetProgram
+    ) {
         return submitToolTask(toolName, arguments, targetProgram, task ->
-            normalizeLegacyResult(tool, tool.execute(arguments, targetProgram, this, task), arguments));
+            normalizeLegacyResult(tool, tool.execute(arguments, targetProgram, this, task), arguments)
+        );
     }
 
     /** Submit work bound to the caller's target and return the standard pollable task handle. */
-    public McpSchema.CallToolResult submitToolTask(String toolName, Map<String, Object> arguments,
-            Program targetProgram, Function<McpTask, McpSchema.CallToolResult> executor) {
+    public McpSchema.CallToolResult submitToolTask(
+        String toolName,
+        Map<String, Object> arguments,
+        Program targetProgram,
+        Function<McpTask, McpSchema.CallToolResult> executor
+    ) {
         int timeoutSeconds = McpTaskManager.clampTimeoutSeconds(
-            arguments.get("timeout_seconds"), defaultTimeoutSeconds(toolName));
+            arguments.get("timeout_seconds"),
+            defaultTimeoutSeconds(toolName)
+        );
         McpTask task = submitTask(toolName, arguments, timeoutSeconds, targetProgram, taskContext -> {
             McpSchema.CallToolResult result = executor.apply(taskContext);
             // Polling decorates the stored raw result with the same context snapshot.
@@ -591,17 +692,39 @@ public class GhidrAssistMCPBackend implements McpBackend {
 
         // Return task information immediately
         return McpSchema.CallToolResult.builder()
-            .addTextContent("Task submitted for async execution.\n\n" +
-                "Task ID: " + task.getTaskId() + "\n" +
-                "Tool: " + toolName + "\n" +
-                "Status: " + task.getStatus() + "\n" +
-                "Timeout: " + timeoutSeconds + "s (override with \"timeout_seconds\" in arguments, " +
-                McpTaskManager.MIN_TASK_TIMEOUT_SECONDS + "-" + McpTaskManager.MAX_TASK_TIMEOUT_SECONDS + ")\n\n" +
-                "Use get_task_status with this task_id to check progress and retrieve results.\n" +
-                "Use cancel_task to cancel if needed.")
-            .structuredContent(Map.of("task_id", task.getTaskId(), "tool", toolName,
-                "status", task.getStatus().name().toLowerCase(java.util.Locale.ROOT),
-                "poll_interval_ms", 1000))
+            .addTextContent(
+                "Task submitted for async execution.\n\n" +
+                    "Task ID: " +
+                    task.getTaskId() +
+                    "\n" +
+                    "Tool: " +
+                    toolName +
+                    "\n" +
+                    "Status: " +
+                    task.getStatus() +
+                    "\n" +
+                    "Timeout: " +
+                    timeoutSeconds +
+                    "s (override with \"timeout_seconds\" in arguments, " +
+                    McpTaskManager.MIN_TASK_TIMEOUT_SECONDS +
+                    "-" +
+                    McpTaskManager.MAX_TASK_TIMEOUT_SECONDS +
+                    ")\n\n" +
+                    "Use get_task_status with this task_id to check progress and retrieve results.\n" +
+                    "Use cancel_task to cancel if needed."
+            )
+            .structuredContent(
+                Map.of(
+                    "task_id",
+                    task.getTaskId(),
+                    "tool",
+                    toolName,
+                    "status",
+                    task.getStatus().name().toLowerCase(java.util.Locale.ROOT),
+                    "poll_interval_ms",
+                    1000
+                )
+            )
             .build();
     }
 
@@ -615,24 +738,36 @@ public class GhidrAssistMCPBackend implements McpBackend {
     /**
      * Submit an async task while retaining a stable snapshot of its target program.
      */
-    public McpTask submitTask(String toolName, Map<String, Object> arguments,
-                              Program targetProgram,
-                              Function<McpTask, McpSchema.CallToolResult> taskExecutor) {
-        return submitTask(toolName, arguments, McpTaskManager.DEFAULT_TASK_TIMEOUT_SECONDS,
-            targetProgram, taskExecutor);
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        Program targetProgram,
+        Function<McpTask, McpSchema.CallToolResult> taskExecutor
+    ) {
+        return submitTask(
+            toolName,
+            arguments,
+            McpTaskManager.DEFAULT_TASK_TIMEOUT_SECONDS,
+            targetProgram,
+            taskExecutor
+        );
     }
 
     /**
      * Submit an async task with an explicit watchdog timeout, retaining a stable snapshot of
      * its target program.
      */
-    public McpTask submitTask(String toolName, Map<String, Object> arguments, int timeoutSeconds,
-                              Program targetProgram,
-                              Function<McpTask, McpSchema.CallToolResult> taskExecutor) {
+    public McpTask submitTask(
+        String toolName,
+        Map<String, Object> arguments,
+        int timeoutSeconds,
+        Program targetProgram,
+        Function<McpTask, McpSchema.CallToolResult> taskExecutor
+    ) {
         Runnable releaseOperation = projectOperationGate.acquireOperation("job " + toolName);
-        Runnable releaseProgram = () -> { };
+        Runnable releaseProgram = () -> {};
         try {
-            releaseProgram = targetProgram != null ? retainProgram(targetProgram) : () -> { };
+            releaseProgram = targetProgram != null ? retainProgram(targetProgram) : () -> {};
             final Runnable programLease = releaseProgram;
             Runnable release = () -> {
                 try {
@@ -641,8 +776,14 @@ public class GhidrAssistMCPBackend implements McpBackend {
                     releaseOperation.run();
                 }
             };
-            return taskManager.submitTask(toolName, arguments, timeoutSeconds,
-                captureProgramContext(targetProgram), taskExecutor, release);
+            return taskManager.submitTask(
+                toolName,
+                arguments,
+                timeoutSeconds,
+                captureProgramContext(targetProgram),
+                taskExecutor,
+                release
+            );
         } catch (RuntimeException error) {
             try {
                 releaseProgram.run();
@@ -719,8 +860,7 @@ public class GhidrAssistMCPBackend implements McpBackend {
         promptRegistry.registerPrompt(new DocumentFunctionPrompt(decompilerService));
         promptRegistry.registerPrompt(new TraceDataFlowPrompt(decompilerService));
         promptRegistry.registerPrompt(new TraceNetworkDataPrompt(decompilerService));
-        promptRegistry.registerPrompt(
-            new ghidrassistmcp.prompts.CompareFunctionsPrompt(decompilerService));
+        promptRegistry.registerPrompt(new ghidrassistmcp.prompts.CompareFunctionsPrompt(decompilerService));
         promptRegistry.registerPrompt(new ghidrassistmcp.prompts.ReverseEngineerStructPrompt());
         Msg.info(this, "Registered " + promptRegistry.getPromptCount() + " MCP prompts");
     }
@@ -742,10 +882,10 @@ public class GhidrAssistMCPBackend implements McpBackend {
     /** Generate a prompt while project changes are excluded and its program remains open. */
     public McpSchema.GetPromptResult generatePrompt(McpPrompt prompt, Map<String, String> arguments) {
         Runnable releaseOperation = projectOperationGate.acquireOperation("prompt " + prompt.getName());
-        Runnable releaseProgram = () -> { };
+        Runnable releaseProgram = () -> {};
         try {
             Program program = getCurrentProgram();
-            releaseProgram = program != null ? retainProgram(program) : () -> { };
+            releaseProgram = program != null ? retainProgram(program) : () -> {};
             return prompt.generatePrompt(arguments, program);
         } finally {
             try {
@@ -792,10 +932,16 @@ public class GhidrAssistMCPBackend implements McpBackend {
         String selector = params.get("name");
         Runnable releaseOperation = projectOperationGate.acquireOperation("resource " + resource.getName());
         try {
-            Program program = selector != null
-                ? resolveProgram(java.net.URLDecoder.decode(selector.replace("+", "%2B"), java.nio.charset.StandardCharsets.UTF_8))
-                : getCurrentProgram();
-            Runnable release = program != null ? retainProgram(program) : () -> { };
+            Program program =
+                selector != null
+                    ? resolveProgram(
+                          java.net.URLDecoder.decode(
+                              selector.replace("+", "%2B"),
+                              java.nio.charset.StandardCharsets.UTF_8
+                          )
+                      )
+                    : getCurrentProgram();
+            Runnable release = program != null ? retainProgram(program) : () -> {};
             try {
                 return resourceRegistry.readResource(uri, program);
             } finally {
@@ -842,8 +988,8 @@ public class GhidrAssistMCPBackend implements McpBackend {
     public McpSchema.ServerCapabilities getCapabilities() {
         return McpSchema.ServerCapabilities.builder()
             .tools(true)
-            .resources(false, false)  // subscribe=false, listChanged=false
-            .prompts(false)           // listChanged=false
+            .resources(false, false) // subscribe=false, listChanged=false
+            .prompts(false) // listChanged=false
             .build();
     }
 
@@ -883,7 +1029,9 @@ public class GhidrAssistMCPBackend implements McpBackend {
                 boolean matchesSelector = switch (matchMode) {
                     case 0 -> name.equals(path) || name.equals(candidate.getName());
                     case 1 -> name.equalsIgnoreCase(path) || name.equalsIgnoreCase(candidate.getName());
-                    default -> candidate.getName().toLowerCase(java.util.Locale.ROOT)
+                    default -> candidate
+                        .getName()
+                        .toLowerCase(java.util.Locale.ROOT)
                         .contains(name.toLowerCase(java.util.Locale.ROOT));
                 };
                 if (matchesSelector) {
@@ -894,12 +1042,16 @@ public class GhidrAssistMCPBackend implements McpBackend {
                 return matches.get(0);
             }
             if (matches.size() > 1) {
-                throw new IllegalArgumentException("Program selector is ambiguous: " + selector +
-                    ". Use a unique Project Path from list_open_programs.");
+                throw new IllegalArgumentException(
+                    "Program selector is ambiguous: " +
+                        selector +
+                        ". Use a unique Project Path from list_open_programs."
+                );
             }
         }
-        throw new IllegalArgumentException("Program not found: " + selector +
-            ". Use list_open_programs to select an open program.");
+        throw new IllegalArgumentException(
+            "Program not found: " + selector + ". Use list_open_programs to select an open program."
+        );
     }
 
     /**
@@ -929,7 +1081,14 @@ public class GhidrAssistMCPBackend implements McpBackend {
     public void addEventListener(McpEventListener listener) {
         if (listener != null) {
             eventListeners.add(listener);
-            Msg.info(this, "Added MCP event listener: " + listener.getClass().getSimpleName() + " (total listeners: " + eventListeners.size() + ")");
+            Msg.info(
+                this,
+                "Added MCP event listener: " +
+                    listener.getClass().getSimpleName() +
+                    " (total listeners: " +
+                    eventListeners.size() +
+                    ")"
+            );
         }
     }
 
@@ -1039,9 +1198,11 @@ public class GhidrAssistMCPBackend implements McpBackend {
      * Resolve the context that belongs to a response. Completed task results retain the target
      * from their original invocation rather than inheriting the program active while polling.
      */
-    private McpProgramContext resolveResultProgramContext(McpTool tool,
-                                                           Map<String, Object> arguments,
-                                                           Program targetProgram) {
+    private McpProgramContext resolveResultProgramContext(
+        McpTool tool,
+        Map<String, Object> arguments,
+        Program targetProgram
+    ) {
         if ("get_task_status".equals(tool.getLegacyName())) {
             Object taskId = arguments.get("task_id");
             if (taskId instanceof String id) {
@@ -1051,7 +1212,8 @@ public class GhidrAssistMCPBackend implements McpBackend {
                 }
             }
         }
-        return tool.requiresProgramContext(arguments) ? captureProgramContext(targetProgram)
+        return tool.requiresProgramContext(arguments)
+            ? captureProgramContext(targetProgram)
             : McpProgramContext.empty();
     }
 
@@ -1059,8 +1221,10 @@ public class GhidrAssistMCPBackend implements McpBackend {
      * Add active context information to tool results to help LLM understand which binary is in focus.
      * This prepends context metadata to the first text content in the result.
      */
-    private McpSchema.CallToolResult addActiveContextToResult(McpSchema.CallToolResult result,
-                                                               McpProgramContext targetProgram) {
+    private McpSchema.CallToolResult addActiveContextToResult(
+        McpSchema.CallToolResult result,
+        McpProgramContext targetProgram
+    ) {
         if (result == null || result.content() == null || result.content().isEmpty()) {
             return result;
         }
@@ -1076,15 +1240,16 @@ public class GhidrAssistMCPBackend implements McpBackend {
 
         if (targetProgram.hasProgram()) {
             contextInfo.append("Operating on: ").append(targetProgram.displayName());
-            if (Objects.equals(targetProgram.programName(), activeProgram.programName())
-                    && !targetProgram.identifiesSameProgram(activeProgram)
-                    && targetProgram.projectPath() != null) {
+            if (
+                Objects.equals(targetProgram.programName(), activeProgram.programName()) &&
+                !targetProgram.identifiesSameProgram(activeProgram) &&
+                targetProgram.projectPath() != null
+            ) {
                 contextInfo.append(" (").append(targetProgram.projectPath()).append(")");
             }
 
             // If active program is different, mention it
-            if (activeProgram.hasProgram() &&
-                    !targetProgram.identifiesSameProgram(activeProgram)) {
+            if (activeProgram.hasProgram() && !targetProgram.identifiesSameProgram(activeProgram)) {
                 contextInfo.append(" | Active window: ").append(activeProgram.displayName());
             }
         } else if (activeProgram.hasProgram()) {
@@ -1106,13 +1271,11 @@ public class GhidrAssistMCPBackend implements McpBackend {
         List<McpSchema.Content> contents = new ArrayList<>(result.content());
         for (int i = 0; i < contents.size(); i++) {
             if (contents.get(i) instanceof McpSchema.TextContent text) {
-                contents.set(i, new McpSchema.TextContent(text.annotations(),
-                    contextInfo + text.text(), text.meta()));
+                contents.set(i, new McpSchema.TextContent(text.annotations(), contextInfo + text.text(), text.meta()));
                 break;
             }
         }
-        return new McpSchema.CallToolResult(contents, result.isError(),
-            result.structuredContent(), result.meta());
+        return new McpSchema.CallToolResult(contents, result.isError(), result.structuredContent(), result.meta());
     }
 
     /**
@@ -1177,10 +1340,15 @@ public class GhidrAssistMCPBackend implements McpBackend {
         }
         // Hidden direct-backend aliases are allowed only when every child is enabled.
         // They are never registered in the wire catalog, and cannot bypass policy.
-        List<McpTool> children = tools.values().stream()
-            .filter(tool -> tool.getLegacyName().equals(toolName)).toList();
-        return !children.isEmpty() && children.stream()
-            .allMatch(tool -> toolEnabledStates.getOrDefault(tool.getName(), true));
+        List<McpTool> children = tools
+            .values()
+            .stream()
+            .filter(tool -> tool.getLegacyName().equals(toolName))
+            .toList();
+        return (
+            !children.isEmpty() &&
+            children.stream().allMatch(tool -> toolEnabledStates.getOrDefault(tool.getName(), true))
+        );
     }
 
     /**
@@ -1221,18 +1389,21 @@ public class GhidrAssistMCPBackend implements McpBackend {
     public List<McpSchema.Tool> getAllTools() {
         List<McpSchema.Tool> toolList = new ArrayList<>();
         for (McpTool tool : tools.values()) {
-            toolList.add(McpSchema.Tool.builder()
-                .name(tool.getName())
-                .title(tool.getName())
-                .description(tool.getDescription())
-                .inputSchema(getToolInputSchema(tool))
-                .outputSchema(getToolOutputSchema(tool))
-                .build());
+            toolList.add(
+                McpSchema.Tool.builder()
+                    .name(tool.getName())
+                    .title(tool.getName())
+                    .description(tool.getDescription())
+                    .inputSchema(getToolInputSchema(tool))
+                    .outputSchema(getToolOutputSchema(tool))
+                    .build()
+            );
         }
         // Sort tools alphabetically by name for consistent ordering
         toolList.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
         return toolList;
     }
+
     public void addToolCatalogListener(Runnable listener) {
         toolCatalogListeners.add(listener);
     }
@@ -1258,5 +1429,4 @@ public class GhidrAssistMCPBackend implements McpBackend {
         toolCatalogListeners.clear();
         eventListeners.clear();
     }
-
 }

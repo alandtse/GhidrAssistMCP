@@ -1,22 +1,5 @@
 package ghidrassistmcp.project;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Supplier;
-
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import docking.DefaultActionContext;
 import generic.util.LockFactory;
 import ghidra.framework.main.FrontEndTool;
@@ -32,9 +15,25 @@ import ghidra.framework.options.SaveState;
 import ghidra.framework.plugintool.PluginTool;
 import ghidra.util.SystemUtilities;
 import ghidra.util.task.TaskMonitor;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
 
 /** GUI project lifecycle for the project-manager-owned MCP runtime. */
 public final class GhidraProjectController implements ProjectController {
+
     // Ghidra 12.0/12.1 DefaultProject persists project/workspace metadata in this file.
     private static final String PROJECT_STATE_FILE = "projectState";
     static final String SAVE_CHECKPOINT_KEY = "GhidrAssistMCP.ProjectControl";
@@ -56,8 +55,9 @@ public final class GhidraProjectController implements ProjectController {
         return host.onEdt(() -> {
             ProjectManager manager = host.projectManager();
             requireNoActiveProject(manager);
-            if (manager.projectExists(locator) || locator.getMarkerFile().exists()
-                    || locator.getProjectDir().exists()) {
+            if (
+                manager.projectExists(locator) || locator.getMarkerFile().exists() || locator.getProjectDir().exists()
+            ) {
                 throw new IOException("Project already exists; no files were overwritten: " + locator.getMarkerFile());
             }
             Project created = manager.createProject(locator, null, true);
@@ -70,8 +70,12 @@ public final class GhidraProjectController implements ProjectController {
     }
 
     @Override
-    public Map<String, Object> openProject(String location, String name, boolean restoreState,
-                                          boolean saveCurrent) throws Exception {
+    public Map<String, Object> openProject(
+        String location,
+        String name,
+        boolean restoreState,
+        boolean saveCurrent
+    ) throws Exception {
         ProjectLocator target = locator(location, name, false);
         Project previous = host.onEdt(() -> host.projectManager().getActiveProject());
         if (previous != null && !previous.isClosed() && sameProject(target, previous.getProjectLocator())) {
@@ -84,8 +88,11 @@ public final class GhidraProjectController implements ProjectController {
             });
         }
         if (previous != null && !saveCurrent) {
-            throw new IllegalStateException("Project '" + previous.getName() +
-                "' is already open. Use open_project with save_current=true to save it and switch projects.");
+            throw new IllegalStateException(
+                "Project '" +
+                    previous.getName() +
+                    "' is already open. Use open_project with save_current=true to save it and switch projects."
+            );
         }
         if (!target.getMarkerFile().isFile() || !target.getProjectDir().isDirectory()) {
             throw new IOException("Ghidra project not found: " + target.getMarkerFile());
@@ -125,17 +132,23 @@ public final class GhidraProjectController implements ProjectController {
                 } else {
                     outcome = "The active project is " + host.projectManager().getActiveProject().getProjectLocator();
                 }
-                throw new IOException("Could not open " + target.getMarkerFile() + ": " +
-                    failure.getMessage() + ". " + outcome, failure);
+                throw new IOException(
+                    "Could not open " + target.getMarkerFile() + ": " + failure.getMessage() + ". " + outcome,
+                    failure
+                );
             }
         });
     }
 
     private static boolean sameProject(ProjectLocator target, ProjectLocator current) throws IOException {
         if (target.equals(current)) return true;
-        return target.getMarkerFile().isFile() && current.getMarkerFile().isFile() &&
-            target.getProjectDir().isDirectory() && current.getProjectDir().isDirectory() &&
-            Files.isSameFile(target.getProjectDir().toPath(), current.getProjectDir().toPath());
+        return (
+            target.getMarkerFile().isFile() &&
+            current.getMarkerFile().isFile() &&
+            target.getProjectDir().isDirectory() &&
+            current.getProjectDir().isDirectory() &&
+            Files.isSameFile(target.getProjectDir().toPath(), current.getProjectDir().toPath())
+        );
     }
 
     /** Called on the EDT. Never close a project a concurrent GUI action opened. */
@@ -188,27 +201,36 @@ public final class GhidraProjectController implements ProjectController {
         requireBackgroundThread();
         Project project = host.onEdt(() -> host.projectManager().getActiveProject());
         if (project == null) {
-            return new LinkedHashMap<>(Map.of("status", "already_closed", "name", "",
-                "location", "", "project_path", ""));
+            return new LinkedHashMap<>(
+                Map.of("status", "already_closed", "name", "", "location", "", "project_path", "")
+            );
         }
         return close(project, save, discardChanges, false);
     }
 
-    private Map<String, Object> close(Project project, boolean save, boolean discardChanges,
-                                      boolean saveToolConfigurations) throws Exception {
+    private Map<String, Object> close(
+        Project project,
+        boolean save,
+        boolean discardChanges,
+        boolean saveToolConfigurations
+    ) throws Exception {
         Map<String, Object> result = result(project, "closed");
         try (LockedData data = lockOpenData(project)) {
             boolean changed = host.onEdt(() -> {
                 requireCurrent(project);
                 if (saveToolConfigurations) host.saveChangedToolConfigurations(project);
                 if (!discardChanges && host.hasUnsavedToolConfiguration(project)) {
-                    throw new IllegalStateException("A tool has unsaved configuration. Save its configuration in Ghidra before closing, or use discard_changes=true.");
+                    throw new IllegalStateException(
+                        "A tool has unsaved configuration. Save its configuration in Ghidra before closing, or use discard_changes=true."
+                    );
                 }
                 return project.hasChanged();
             });
             if (!save && !discardChanges && (changed || data.hasChanges())) {
-                throw new IllegalStateException("Project or open data has unsaved changes. "
-                    + "Use close_project with save=true or discard_changes=true.");
+                throw new IllegalStateException(
+                    "Project or open data has unsaved changes. " +
+                        "Use close_project with save=true or discard_changes=true."
+                );
             }
             if (!save && !discardChanges) {
                 String previousCheckpoint = host.onEdt(() -> {
@@ -224,11 +246,17 @@ public final class GhidraProjectController implements ProjectController {
             host.onEdt(() -> {
                 requireCurrent(project);
                 data.verifyOpenData(project.getOpenData());
-                if (!discardChanges && (project.hasChanged() || data.hasChanges()
-                        || project.getOpenData().stream().anyMatch(DomainFile::isChanged)
-                        || host.hasUnsavedToolConfiguration(project)
-                        || host.hasUnsavedPluginData(project))) {
-                    throw new IllegalStateException("Project or tool plugin data remains unsaved. Save it in Ghidra before closing, or use discard_changes=true. The project remains open.");
+                if (
+                    !discardChanges &&
+                    (project.hasChanged() ||
+                        data.hasChanges() ||
+                        project.getOpenData().stream().anyMatch(DomainFile::isChanged) ||
+                        host.hasUnsavedToolConfiguration(project) ||
+                        host.hasUnsavedPluginData(project))
+                ) {
+                    throw new IllegalStateException(
+                        "Project or tool plugin data remains unsaved. Save it in Ghidra before closing, or use discard_changes=true. The project remains open."
+                    );
                 }
                 host.closeDisplayedProject(project, discardChanges);
                 if (!project.isClosed() || host.projectManager().getActiveProject() == project) {
@@ -258,13 +286,17 @@ public final class GhidraProjectController implements ProjectController {
             throw new IllegalStateException("The active Ghidra project changed; operation stopped");
         }
         if (host.hasRunningCommands(project)) {
-            throw new IllegalStateException("A Ghidra tool is running a command. Wait for it to finish before saving or closing the project.");
+            throw new IllegalStateException(
+                "A Ghidra tool is running a command. Wait for it to finish before saving or closing the project."
+            );
         }
     }
 
     private static void requireNoActiveProject(ProjectManager manager) {
         if (manager.getActiveProject() != null) {
-            throw new IllegalStateException("A Ghidra project is already open. Use close_project before opening or creating another project.");
+            throw new IllegalStateException(
+                "A Ghidra project is already open. Use close_project before opening or creating another project."
+            );
         }
     }
 
@@ -284,7 +316,9 @@ public final class GhidraProjectController implements ProjectController {
                 DomainObject object = file.getOpenedDomainObject(consumer);
                 if (object == null) {
                     if (file.isChanged()) {
-                        throw new IllegalStateException("Changed project data is no longer open: " + file.getPathname());
+                        throw new IllegalStateException(
+                            "Changed project data is no longer open: " + file.getPathname()
+                        );
                     }
                     continue;
                 }
@@ -302,7 +336,11 @@ public final class GhidraProjectController implements ProjectController {
             }
             return data;
         } catch (Exception error) {
-            try { data.close(); } catch (RuntimeException cleanup) { error.addSuppressed(cleanup); }
+            try {
+                data.close();
+            } catch (RuntimeException cleanup) {
+                error.addSuppressed(cleanup);
+            }
             throw error;
         }
     }
@@ -314,7 +352,9 @@ public final class GhidraProjectController implements ProjectController {
             // Check every changed file before the first save, avoiding predictable partial saves.
             for (int i = 0; i < data.files.size(); i++) {
                 if (data.objects.get(i).isChanged() && !data.files.get(i).canSave()) {
-                    throw new IOException("Changed project data is read-only or cannot be saved: " + data.files.get(i).getPathname());
+                    throw new IOException(
+                        "Changed project data is read-only or cannot be saved: " + data.files.get(i).getPathname()
+                    );
                 }
             }
             for (int i = 0; i < data.files.size(); i++) {
@@ -323,7 +363,10 @@ public final class GhidraProjectController implements ProjectController {
                 if (!object.isChanged()) {
                     continue;
                 }
-                host.onEdt(() -> { requireCurrent(project); return null; });
+                host.onEdt(() -> {
+                    requireCurrent(project);
+                    return null;
+                });
                 file.save(TaskMonitor.DUMMY);
                 if (object.isChanged() || file.isChanged()) {
                     throw new IOException("Project data remains changed after saving: " + file.getPathname());
@@ -341,8 +384,15 @@ public final class GhidraProjectController implements ProjectController {
             });
             return saved;
         } catch (Exception error) {
-            throw new IOException("Project save failed after " + saved + " file(s) saved"
-                + (savedPaths.isEmpty() ? "" : " " + savedPaths) + ": " + error.getMessage(), error);
+            throw new IOException(
+                "Project save failed after " +
+                    saved +
+                    " file(s) saved" +
+                    (savedPaths.isEmpty() ? "" : " " + savedPaths) +
+                    ": " +
+                    error.getMessage(),
+                error
+            );
         }
     }
 
@@ -382,35 +432,52 @@ public final class GhidraProjectController implements ProjectController {
             var element = (org.w3c.dom.Element) states.item(i);
             var saveState = element.getParentNode();
             var projectData = saveState.getParentNode();
-            if ("SAVE_STATE".equals(saveState.getNodeName())
-                    && projectData instanceof org.w3c.dom.Element data
-                    && "PROJECT_DATA_XML_NAME".equals(data.getTagName())
-                    && SAVE_CHECKPOINT_KEY.equals(data.getAttribute("NAME"))
-                    && data.getParentNode() == root
-                    && "string".equals(element.getAttribute("TYPE"))
-                    && SAVE_CHECKPOINT_FIELD.equals(element.getAttribute("NAME"))
-                    && checkpoint.equals(element.getAttribute("VALUE"))) {
+            if (
+                "SAVE_STATE".equals(saveState.getNodeName()) &&
+                projectData instanceof org.w3c.dom.Element data &&
+                "PROJECT_DATA_XML_NAME".equals(data.getTagName()) &&
+                SAVE_CHECKPOINT_KEY.equals(data.getAttribute("NAME")) &&
+                data.getParentNode() == root &&
+                "string".equals(element.getAttribute("TYPE")) &&
+                SAVE_CHECKPOINT_FIELD.equals(element.getAttribute("NAME")) &&
+                checkpoint.equals(element.getAttribute("VALUE"))
+            ) {
                 persisted = true;
                 break;
             }
         }
         if (!"PROJECT".equals(root.getTagName()) || !persisted) {
-            throw new IOException("Project/workspace metadata was not saved: " + stateFile
-                + ". Retry save_project before closing, or explicitly discard_changes.");
+            throw new IOException(
+                "Project/workspace metadata was not saved: " +
+                    stateFile +
+                    ". Retry save_project before closing, or explicitly discard_changes."
+            );
         }
     }
 
     private static ProjectLocator locator(String location, String name, boolean creating) {
-        if (location == null || location.isBlank() || !Path.of(location).isAbsolute()
-                || !Files.isDirectory(Path.of(location))) {
+        if (
+            location == null ||
+            location.isBlank() ||
+            !Path.of(location).isAbsolute() ||
+            !Files.isDirectory(Path.of(location))
+        ) {
             throw new IllegalArgumentException("location must be an absolute existing parent directory");
         }
-        if (name == null || name.isBlank() || name.equals(".")
-                || name.equals("..") || name.contains("/") || name.contains("\\")) {
+        if (
+            name == null ||
+            name.isBlank() ||
+            name.equals(".") ||
+            name.equals("..") ||
+            name.contains("/") ||
+            name.contains("\\")
+        ) {
             throw new IllegalArgumentException("name must be a non-empty simple project name");
         }
         if (creating && (!name.equals(name.trim()) || name.endsWith(".gpr") || name.endsWith(".rep"))) {
-            throw new IllegalArgumentException("name must be a simple project name without surrounding whitespace or a .gpr/.rep suffix");
+            throw new IllegalArgumentException(
+                "name must be a simple project name without surrounding whitespace or a .gpr/.rep suffix"
+            );
         }
         return new ProjectLocator(Path.of(location).toAbsolutePath().normalize().toString(), name);
     }
@@ -432,17 +499,24 @@ public final class GhidraProjectController implements ProjectController {
     }
 
     private static final class LockedData implements AutoCloseable {
+
         final Set<DomainFile> observedFiles = Collections.newSetFromMap(new IdentityHashMap<>());
         final List<DomainFile> files = new ArrayList<>();
         final List<DomainObject> objects = new ArrayList<>();
         final List<Object> consumers = new ArrayList<>();
         final List<DomainObject> locked = new ArrayList<>();
-        boolean hasChanges() { return objects.stream().anyMatch(DomainObject::isChanged); }
+
+        boolean hasChanges() {
+            return objects.stream().anyMatch(DomainObject::isChanged);
+        }
+
         void verifyOpenData(List<DomainFile> currentFiles) {
             Set<DomainFile> current = Collections.newSetFromMap(new IdentityHashMap<>());
             current.addAll(currentFiles);
             if (!observedFiles.equals(current)) {
-                throw new IllegalStateException("Open project data changed while preparing to close. The project remains open; retry close_project.");
+                throw new IllegalStateException(
+                    "Open project data changed while preparing to close. The project remains open; retry close_project."
+                );
             }
             for (DomainFile file : currentFiles) {
                 if (file.isBusy()) {
@@ -450,25 +524,35 @@ public final class GhidraProjectController implements ProjectController {
                 }
             }
         }
-        @Override public void close() {
+
+        @Override
+        public void close() {
             RuntimeException failure = null;
             for (int i = locked.size() - 1; i >= 0; i--) {
-                try { locked.get(i).unlock(); }
-                catch (RuntimeException error) {
-                    if (failure == null) failure = error; else failure.addSuppressed(error);
+                try {
+                    locked.get(i).unlock();
+                } catch (RuntimeException error) {
+                    if (failure == null) failure = error;
+                    else failure.addSuppressed(error);
                 }
             }
             for (int i = objects.size() - 1; i >= 0; i--) {
-                try { objects.get(i).release(consumers.get(i)); }
-                catch (RuntimeException error) {
-                    if (failure == null) failure = error; else failure.addSuppressed(error);
+                try {
+                    objects.get(i).release(consumers.get(i));
+                } catch (RuntimeException error) {
+                    if (failure == null) failure = error;
+                    else failure.addSuppressed(error);
                 }
             }
             if (failure != null) throw failure;
         }
     }
 
-    @FunctionalInterface interface CheckedSupplier<T> { T get() throws Exception; }
+    @FunctionalInterface
+    interface CheckedSupplier<T> {
+        T get() throws Exception;
+    }
+
     interface Host {
         <T> T onEdt(CheckedSupplier<T> action) throws Exception;
         ProjectManager projectManager();
@@ -515,23 +599,41 @@ public final class GhidraProjectController implements ProjectController {
     }
 
     private static final class FrontEndHost implements Host {
+
         private final Supplier<FrontEndTool> owner;
-        FrontEndHost(Supplier<FrontEndTool> owner) { this.owner = java.util.Objects.requireNonNull(owner); }
+
+        FrontEndHost(Supplier<FrontEndTool> owner) {
+            this.owner = java.util.Objects.requireNonNull(owner);
+        }
+
         private FrontEndTool owner() {
             FrontEndTool tool = owner.get();
-            if (tool == null) throw new IllegalStateException("Project controls require the Ghidra GUI project manager");
+            if (tool == null) throw new IllegalStateException(
+                "Project controls require the Ghidra GUI project manager"
+            );
             return tool;
         }
-        @Override public ProjectManager projectManager() { return owner().getProjectManager(); }
-        @Override public void reconcileRecovery(Project project) {
+
+        @Override
+        public ProjectManager projectManager() {
+            return owner().getProjectManager();
+        }
+
+        @Override
+        public void reconcileRecovery(Project project) {
             ProjectRecovery.reconcile(owner(), project);
         }
-        @Override public void saveChangedToolConfigurations(Project project) throws IOException {
+
+        @Override
+        public void saveChangedToolConfigurations(Project project) throws IOException {
             Map<String, PluginTool> dirty = new LinkedHashMap<>();
             for (PluginTool tool : project.getToolManager().getRunningTools()) {
                 if (tool.hasConfigChanged() && dirty.putIfAbsent(tool.getToolName(), tool) != null) {
-                    throw new IOException("Multiple windows have unsaved settings for the same tool template: " +
-                        tool.getToolName() + ". Save the desired configurations in Ghidra before switching.");
+                    throw new IOException(
+                        "Multiple windows have unsaved settings for the same tool template: " +
+                            tool.getToolName() +
+                            ". Save the desired configurations in Ghidra before switching."
+                    );
                 }
             }
             var services = project.getToolServices();
@@ -549,25 +651,32 @@ public final class GhidraProjectController implements ProjectController {
                 if (tool.hasConfigChanged()) throw new IOException("Ghidra could not save tool configuration: " + name);
             }
         }
-        @Override public void setActiveProject(Project project) throws Exception {
+
+        @Override
+        public void setActiveProject(Project project) throws Exception {
             // Opening without restoring session data leaves the manager with no workspace.
             // WorkspacePanel requires an active one, even when no tools are restored.
             ToolManager tools = project.getToolManager();
             if (tools.getActiveWorkspace() == null) {
                 Workspace[] existing = tools.getWorkspaces();
-                Workspace workspace = existing.length == 0
-                    ? tools.createWorkspace(ToolManager.DEFAULT_WORKSPACE_NAME) : existing[0];
+                Workspace workspace =
+                    existing.length == 0 ? tools.createWorkspace(ToolManager.DEFAULT_WORKSPACE_NAME) : existing[0];
                 workspace.setActive();
             }
             owner().setActiveProject(project);
         }
-        @Override public void closeDisplayedProject(Project project, boolean discardChanges) throws Exception {
+
+        @Override
+        public void closeDisplayedProject(Project project, boolean discardChanges) throws Exception {
             FrontEndTool frontEnd = owner();
             if (!discardChanges) {
                 // The stock close action calls every registered ProjectListener, including the
                 // recovery snapshot manager, before detaching the project from the frontend.
-                var close = frontEnd.getDockingActionsByOwnerName("FrontEndPlugin").stream()
-                    .filter(action -> action.getName().equals("Close Project")).findFirst()
+                var close = frontEnd
+                    .getDockingActionsByOwnerName("FrontEndPlugin")
+                    .stream()
+                    .filter(action -> action.getName().equals("Close Project"))
+                    .findFirst()
                     .orElseThrow(() -> new IllegalStateException("Ghidra's Close Project action is unavailable"));
                 close.actionPerformed(new DefaultActionContext());
                 return;
@@ -575,30 +684,41 @@ public final class GhidraProjectController implements ProjectController {
             discardProject(frontEnd, project);
         }
 
-        @Override public boolean hasRunningCommands(Project project) {
+        @Override
+        public boolean hasRunningCommands(Project project) {
             if (owner().isExecutingCommand()) return true;
             for (var tool : project.getToolManager().getRunningTools()) {
                 if (tool.isExecutingCommand()) return true;
             }
             return false;
         }
-        @Override public boolean hasUnsavedToolConfiguration(Project project) {
+
+        @Override
+        public boolean hasUnsavedToolConfiguration(Project project) {
             for (var tool : project.getToolManager().getRunningTools()) {
                 if (tool.hasConfigChanged()) return true;
             }
             return false;
         }
-        @Override public boolean hasUnsavedPluginData(Project project) {
+
+        @Override
+        public boolean hasUnsavedPluginData(Project project) {
             for (var tool : project.getToolManager().getRunningTools()) {
                 if (tool.hasUnsavedData()) return true;
             }
             return false;
         }
-        @Override public <T> T onEdt(CheckedSupplier<T> action) throws Exception {
+
+        @Override
+        public <T> T onEdt(CheckedSupplier<T> action) throws Exception {
             AtomicReference<Exception> failure = new AtomicReference<>();
             T result = SystemUtilities.runSwingNow(() -> {
-                try { return action.get(); }
-                catch (Exception error) { failure.set(error); return null; }
+                try {
+                    return action.get();
+                } catch (Exception error) {
+                    failure.set(error);
+                    return null;
+                }
             });
             if (failure.get() != null) throw failure.get();
             return result;

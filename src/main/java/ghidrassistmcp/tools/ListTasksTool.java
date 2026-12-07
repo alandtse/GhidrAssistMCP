@@ -3,14 +3,13 @@
  */
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.GhidrAssistMCPBackend;
 import ghidrassistmcp.McpTool;
 import ghidrassistmcp.tasks.McpTask;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool that lists all async tasks and their status.
@@ -29,15 +28,24 @@ public class ListTasksTool implements McpTool {
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "status", Map.of(
-                    "type", "string",
-                    "description", "Optional: filter tasks by status",
-                    "enum", List.of("PENDING", "RUNNING", "COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT")
+                "status",
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    "Optional: filter tasks by status",
+                    "enum",
+                    List.of("PENDING", "RUNNING", "COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT")
                 )
             ),
-            List.of(), null, null, null);
+            List.of(),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
@@ -48,12 +56,14 @@ public class ListTasksTool implements McpTool {
     }
 
     @Override
-    public McpSchema.CallToolResult execute(Map<String, Object> arguments, Program currentProgram, GhidrAssistMCPBackend backend) {
+    public McpSchema.CallToolResult execute(
+        Map<String, Object> arguments,
+        Program currentProgram,
+        GhidrAssistMCPBackend backend
+    ) {
         var taskManager = backend.getTaskManager();
         if (taskManager == null) {
-            return McpSchema.CallToolResult.builder()
-                .addTextContent("Task manager not available")
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent("Task manager not available").build();
         }
 
         // Check for optional status filter
@@ -65,8 +75,11 @@ public class ListTasksTool implements McpTool {
                 statusFilter = McpTask.Status.valueOf(statusStr.toUpperCase());
             } catch (IllegalArgumentException e) {
                 return McpSchema.CallToolResult.builder()
-                    .addTextContent("Invalid status filter: " + statusStr +
-                        ". Valid values: PENDING, RUNNING, COMPLETED, FAILED, CANCELLED, TIMED_OUT")
+                    .addTextContent(
+                        "Invalid status filter: " +
+                            statusStr +
+                            ". Valid values: PENDING, RUNNING, COMPLETED, FAILED, CANCELLED, TIMED_OUT"
+                    )
                     .build();
             }
         }
@@ -85,14 +98,10 @@ public class ListTasksTool implements McpTool {
                 }
             }
 
-            return McpSchema.CallToolResult.builder()
-                .addTextContent(sb.toString())
-                .build();
+            return McpSchema.CallToolResult.builder().addTextContent(sb.toString()).build();
         }
 
         // Return full summary
-        return McpSchema.CallToolResult.builder()
-            .addTextContent(taskManager.getTasksSummary())
-            .build();
+        return McpSchema.CallToolResult.builder().addTextContent(taskManager.getTasksSummary()).build();
     }
 }

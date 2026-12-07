@@ -10,10 +10,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Permits can be released by a different thread after an asynchronous task really exits.
  */
 public final class ProjectOperationGate {
+
     private final Map<Object, String> activeOperations = new LinkedHashMap<>();
     private boolean transitionActive;
 
-    public Runnable acquireOperation() { return acquireOperation("MCP request"); }
+    public Runnable acquireOperation() {
+        return acquireOperation("MCP request");
+    }
 
     public synchronized Runnable acquireOperation(String name) {
         if (transitionActive) {
@@ -30,12 +33,18 @@ public final class ProjectOperationGate {
 
     public synchronized Runnable acquireTransition() {
         if (transitionActive) {
-            throw new IllegalStateException("A Ghidra project operation is already in progress. Retry after it completes.");
+            throw new IllegalStateException(
+                "A Ghidra project operation is already in progress. Retry after it completes."
+            );
         }
         if (!activeOperations.isEmpty()) {
-            throw new IllegalStateException("Cannot change or save the Ghidra project while "
-                + activeOperations.size() + (activeOperations.size() == 1 ? " MCP operation is active (" : " MCP operations are active (")
-                + String.join(", ", new TreeSet<>(activeOperations.values())) + "). Wait for them to finish, then retry.");
+            throw new IllegalStateException(
+                "Cannot change or save the Ghidra project while " +
+                    activeOperations.size() +
+                    (activeOperations.size() == 1 ? " MCP operation is active (" : " MCP operations are active (") +
+                    String.join(", ", new TreeSet<>(activeOperations.values())) +
+                    "). Wait for them to finish, then retry."
+            );
         }
         transitionActive = true;
         AtomicBoolean released = new AtomicBoolean();

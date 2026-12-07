@@ -8,7 +8,6 @@ package ghidrassistmcp;
  * This allows decoupling between the backend and UI components.
  */
 public interface McpEventListener {
-
     /**
      * Called when a tool request is received.
      * @param toolName The name of the tool being called

@@ -1,34 +1,47 @@
 package ghidrassistmcp.tools;
 
-import java.util.List;
-import java.util.Map;
-
 import ghidra.program.model.listing.Data;
 import ghidra.program.model.listing.DataIterator;
 import ghidra.program.model.listing.Program;
 import ghidrassistmcp.McpTool;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.List;
+import java.util.Map;
 
 public class SearchStringsTool implements McpTool {
 
     @Override
-    public boolean isCacheable() { return true; }
+    public boolean isCacheable() {
+        return true;
+    }
 
     @Override
-    public String getName() { return "search_strings"; }
+    public String getName() {
+        return "search_strings";
+    }
 
     @Override
-    public String getDescription() { return "Search for strings matching a pattern in the program"; }
+    public String getDescription() {
+        return "Search for strings matching a pattern in the program";
+    }
 
     @Override
     public McpSchema.JsonSchema getInputSchema() {
-        return new McpSchema.JsonSchema("object",
+        return new McpSchema.JsonSchema(
+            "object",
             Map.of(
-                "pattern", Map.of("type", "string", "description", "Search pattern to match against string content"),
-                "case_sensitive", Map.of("type", "boolean", "description", "Case sensitive search (default false)"),
-                "limit", Map.of("type", "integer", "description", "Maximum results (default 100)")
+                "pattern",
+                Map.of("type", "string", "description", "Search pattern to match against string content"),
+                "case_sensitive",
+                Map.of("type", "boolean", "description", "Case sensitive search (default false)"),
+                "limit",
+                Map.of("type", "integer", "description", "Maximum results (default 100)")
             ),
-            List.of("pattern"), null, null, null);
+            List.of("pattern"),
+            null,
+            null,
+            null
+        );
     }
 
     @Override
